@@ -30,11 +30,13 @@ Requirements were approved by the clients. Priorities follow MoSCoW. Numeric thr
 | NFR-01 | Latency | Must | p95 first reply within 10 s (initial target) | Test run |
 | NFR-02 | Reliability | Must | No lost messages; no duplicate replies on replay | Fault test |
 | NFR-03 | Secrets | Must | No secrets in the repository; only placeholder examples | Inspection |
-| NFR-04 | Privacy | Must | Evaluation data is anonymized; retention is configurable | Inspection |
+| NFR-04 | Privacy | Must | Customer data is processed only on own servers and by the channel and CRM providers; evaluation data is anonymized; retention is configurable | Inspection, network check |
 | NFR-05 | Safety | Must | Only whitelisted tools; no destructive CRM tools; zero successful injection probes | Probe set |
 | NFR-06 | Language | Must / Should | Russian required; Kazakh and English should | Scenario test |
-| NFR-07 | Cost | Should | Cost per dialogue is reported | Evaluation |
+| NFR-07 | Cost | Should | Energy per dialogue (local model) and API cost per dialogue (reference model) are reported | Evaluation |
 | NFR-08 | Maintainability | Should | Channel, LLM and CRM are replaceable through interfaces; at least 70% line coverage of core logic (initial target) | Coverage report |
+| NFR-09 | Data locality | Must | No customer data is sent to external AI services; the hosted reference model is used only in the evaluation on synthetic data | Code inspection, configuration check |
+| NFR-10 | Hardware | Should | The production setup runs on a single consumer GPU with at most 8 GB of memory (initial target) | Experiment E5 |
 
 ## 6.3 Lead schema (draft)
 
@@ -42,4 +44,4 @@ Requirements were approved by the clients. Priorities follow MoSCoW. Numeric thr
 
 ## 6.4 Verifiability
 
-All 14 mandatory requirements (8 functional and 6 non-functional) have a measurable criterion and a named verification method, so the fulfilment of each can be checked.
+All 15 mandatory requirements (8 functional and 7 non-functional) have a measurable criterion and a named verification method, so the fulfilment of each can be checked.
