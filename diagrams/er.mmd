@@ -1,0 +1,93 @@
+erDiagram
+  CONTACT ||--o{ CONVERSATION : has
+  CONVERSATION ||--o{ MESSAGE : contains
+  CONVERSATION ||--o| LEAD : produces
+  CONVERSATION ||--o{ HANDOFF : has
+  CONVERSATION ||--o{ LLM_TRACE : logs
+  MESSAGE ||--o{ LLM_TRACE : triggers
+  LEAD ||--o{ CRM_SYNC : synced_by
+
+  CONTACT {
+    uuid id PK
+    string channel "telegram | whatsapp"
+    string external_chat_id "UNIQUE with channel"
+    string phone "normalized E.164, nullable"
+    string name "nullable"
+    string language "ru | kk | en"
+    timestamp created_at
+  }
+  CONVERSATION {
+    uuid id PK
+    uuid contact_id FK
+    string state "New | Collecting | Confirming | Handoff | Silent | Done | Closed"
+    int state_version "optimistic lock"
+    bool auto_reply "false during handoff"
+    timestamp started_at
+    timestamp updated_at
+  }
+  MESSAGE {
+    uuid id PK
+    uuid conversation_id FK
+    string direction "in | out"
+    string channel_message_id "UNIQUE per channel, dedup"
+    text body
+    timestamp created_at
+  }
+  LEAD {
+    uuid id PK
+    uuid conversation_id FK "UNIQUE"
+    string intent
+    string product_category
+    jsonb product_details
+    string project_type
+    string urgency
+    string fulfilment
+    string city
+    string budget "nullable"
+    string qualification "HOT | WARM | COLD"
+    float confidence
+    jsonb missing_fields
+    text summary
+    int schema_version
+    timestamp updated_at
+  }
+  HANDOFF {
+    uuid id PK
+    uuid conversation_id FK
+    string reason
+    timestamp created_at
+    timestamp released_at "nullable"
+  }
+  CRM_SYNC {
+    uuid id PK
+    uuid lead_id FK
+    string crm "bitrix24 | mock"
+    string crm_lead_id "nullable"
+    string status "pending | ok | failed"
+    int attempts
+    text last_error
+    timestamp synced_at
+  }
+  LLM_TRACE {
+    uuid id PK
+    uuid conversation_id FK
+    uuid message_id FK
+    string model_name
+    string model_digest
+    string prompt_version
+    jsonb retrieved_chunk_ids
+    jsonb raw_output
+    bool schema_valid
+    int latency_ms
+    int tokens_in
+    int tokens_out
+    timestamp created_at
+  }
+  KB_DOCUMENT {
+    uuid id PK
+    string source "price list, FAQ, terms"
+    string version
+    string checksum
+    string qdrant_collection
+    timestamp loaded_at
+  }

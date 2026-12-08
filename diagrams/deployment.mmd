@@ -1,0 +1,31 @@
+flowchart LR
+  subgraph EXT["External services"]
+    TGS["Telegram servers"]
+    WAS["Meta WhatsApp Cloud API"]
+    B24S["Bitrix24 cloud"]
+  end
+  subgraph HOME["Home server - Ubuntu, Ryzen 5 2600, 16 GB RAM, GTX 1650 Super 4 GB"]
+    API["FastAPI app and workers (Docker)"]
+    RED[("Redis")]
+    PG[("PostgreSQL")]
+    QD[("Qdrant")]
+    EMBN["Ollama - bge-m3 embeddings"]
+    BK["Backups to HDD (systemd timer)"]
+  end
+  subgraph GPU["GPU node - gaming PC, RTX 3070 8 GB"]
+    OLLG["Ollama - LLM 7-9B, 4-bit"]
+  end
+  subgraph CLOUD["Rented GPU (experiments only)"]
+    RG["Ollama - larger candidates, synthetic data only"]
+  end
+  TGS <-->|"long polling / HTTPS"| API
+  WAS -->|"webhook via tunnel"| API
+  API -->|"REST"| B24S
+  API --- RED
+  API --- PG
+  API --- QD
+  API --- EMBN
+  API -->|"LAN or Tailscale, LLM_BASE_URL"| OLLG
+  PG --> BK
+  QD --> BK
+  EV["Evaluation harness"] -.-> RG

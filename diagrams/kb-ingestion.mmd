@@ -1,0 +1,12 @@
+flowchart TB
+  A["Operator uploads price list or FAQ (xlsx, csv, md)"] --> B["Parse rows and sections"]
+  B --> C{"Required columns present, prices > 0, no duplicates?"}
+  C -->|no| E["Report errors to operator, keep current version"]
+  C -->|yes| D["Normalize units, currency, product names"]
+  D --> F["Chunk: one product or one FAQ answer per chunk"]
+  F --> G["Embed chunks with bge-m3"]
+  G --> H["Write to new Qdrant collection kb_vN with payload (doc id, version, category)"]
+  H --> I{"Smoke test: 10 fixed questions find the expected chunk?"}
+  I -->|no| E
+  I -->|yes| J["Switch alias kb_current to kb_vN"]
+  J --> K["Save KB_DOCUMENT record, keep kb_vN-1 for rollback"]
