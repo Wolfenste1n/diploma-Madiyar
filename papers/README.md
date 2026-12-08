@@ -1,30 +1,28 @@
 # Sources (papers/)
 
-PDF copies of the sources cited in the literature review (docs/03) and on the References slide.
-Numbers match the presentation. Files that are not open access are not stored here; use the DOI link.
+PDF copies of the scientific sources cited in the literature review ([docs/03](../docs/03-literature-review.md)). Numbers match the reference list ([docs/references.md](../docs/references.md)). Verification details and the search protocol: [Sources_verification.xlsx](Sources_verification.xlsx).
 
 | # | Source | Identifier | File |
 |---|---|---|---|
-| 1 | Yao S. et al. (2023). ReAct: Synergizing Reasoning and Acting in Language Models. ICLR 2023 | arXiv:2210.03629 | 01_Yao2023_ReAct.pdf |
-| 2 | Schick T. et al. (2023). Toolformer: Language Models Can Teach Themselves to Use Tools. NeurIPS 2023 | arXiv:2302.04761 | 02_Schick2023_Toolformer.pdf |
-| 3 | Wang L. et al. (2024). A Survey on Large Language Model based Autonomous Agents. Frontiers of Computer Science | arXiv:2308.11432 | 03_Wang2024_LLM_Agents_Survey.pdf |
-| 4 | Gao Y. et al. (2023). Retrieval-Augmented Generation for Large Language Models: A Survey | arXiv:2312.10997 | 04_Gao2023_RAG_Survey.pdf |
-| 5 | Hudeček V., Dušek O. (2023). Are Large Language Models All You Need for Task-Oriented Dialogue? SIGDIAL 2023 | doi:10.18653/v1/2023.sigdial-1.21 | 05_Hudecek_Dusek2023_TOD_LLM.pdf |
-| 6 | Yao S. et al. (2024). tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains | arXiv:2406.12045 | 06_Yao2024_tau-bench.pdf |
-| 7 | Ji Z. et al. (2023). Survey of Hallucination in Natural Language Generation. ACM Computing Surveys 55(12) | arXiv:2202.03629 | 07_Ji2023_Hallucination_Survey.pdf |
-| 8 | Zheng L. et al. (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. NeurIPS 2023 D&B | arXiv:2306.05685 | 08_Zheng2023_LLM_as_a_Judge.pdf |
-| 9 | Greshake K. et al. (2023). Not What You've Signed Up For: ... Indirect Prompt Injection. AISec 2023 | arXiv:2302.12173 | 09_Greshake2023_Prompt_Injection.pdf |
-| 10 | Tam Z. R. et al. (2024). Let Me Speak Freely? ... Format Restrictions ... EMNLP 2024 Industry Track | arXiv:2408.02442 | 10_Tam2024_Format_Restrictions.pdf |
-| 11 | González-Flores L. et al. (2025). The relevance of lead prioritization: a B2B lead scoring model based on machine learning. Frontiers in AI | doi:10.3389/frai.2025.1554325 | 11_GonzalezFlores2025_Lead_Scoring.pdf |
-| 12 | Wu M., Andreev P. et al. (2023). The state of lead scoring models and their impact on sales performance. Information Technology and Management | doi:10.1007/s10799-023-00388-w | 12_Wu_Andreev2023_Lead_Scoring_Review.pdf (if open access) |
-| 13 | Lewis P. et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. NeurIPS 2020 | arXiv:2005.11401 | 13_Lewis2020_RAG.pdf |
+| 1 | Yao et al. (2023). ReAct. ICLR 2023 | arXiv:2210.03629 | 2210.03629v3.pdf |
+| 2 | Schick et al. (2023). Toolformer. NeurIPS 2023 | doi:10.52202/075280-2997 | 2302.04761v1.pdf |
+| 3 | Wang et al. (2024). A survey on LLM based autonomous agents. Front. Comput. Sci. | doi:10.1007/s11704-024-40231-1 | 2308.11432v7.pdf |
+| 4 | Gao et al. (2023). RAG for LLMs: A survey. arXiv preprint | arXiv:2312.10997 | 2312.10997v5.pdf |
+| 5 | Hudeček, Dušek (2023). SIGDIAL 2023 | doi:10.18653/v1/2023.sigdial-1.21 | 2023.sigdial-1.21.pdf |
+| 6 | Yao et al. (2025). τ-bench. ICLR 2025 | arXiv:2406.12045 | 2406.12045v1.pdf |
+| 7 | Ji et al. (2023). Survey of hallucination in NLG. ACM Comput. Surv. | doi:10.1145/3571730 | 2202.03629v7.pdf |
+| 8 | Zheng et al. (2023). LLM-as-a-Judge. NeurIPS 2023 D&B | doi:10.52202/075280-2020 | 2306.05685v4.pdf |
+| 9 | Greshake et al. (2023). Indirect prompt injection. AISec 2023 | doi:10.1145/3605764.3623985 | 2302.12173v2.pdf |
+| 10 | Tam et al. (2024). Format restrictions. EMNLP 2024 Industry | doi:10.18653/v1/2024.emnlp-industry.91 | 2408.02442v3.pdf |
+| 11 | González-Flores et al. (2025). B2B lead scoring. Front. Artif. Intell. | doi:10.3389/frai.2025.1554325 | frai-8-1554325.pdf |
+| 12 | Wu, Andreev, Benyoucef (2024). Lead scoring review. Inf. Technol. Manag. | doi:10.1007/s10799-023-00388-w | 10799_2023_Article_388.pdf |
+| 13 | Lewis et al. (2020). RAG. NeurIPS 2020 | arXiv:2005.11401 | 2005.11401v4.pdf |
+| 14 | Es et al. (2024). RAGAs. EACL 2024 Demos | doi:10.18653/v1/2024.eacl-demo.16 | to be added |
+| 15 | Chen et al. (2024). M3-Embedding. Findings of ACL 2024 | doi:10.18653/v1/2024.findings-acl.137 | to be added |
+| 16 | Liu et al. (2024). Lost in the Middle. TACL | doi:10.1162/tacl_a_00638 | to be added |
+| 17 | Lin et al. (2024). AWQ. MLSys 2024 | arXiv:2306.00978 | to be added |
+| 18 | Liu et al. (2024). Prompt injection attacks and defenses. USENIX Security 2024 | arXiv:2310.12815 | to be added |
+| 19 | Qin et al. (2024). ToolLLM. ICLR 2024 | arXiv:2307.16789 | to be added |
+| 20 | Li et al. (2024). FnCTOD. ACL 2024 | doi:10.18653/v1/2024.acl-long.471 | to be added |
 
-## Technical documentation (web pages, links only)
-
-| # | Source | Link |
-|---|---|---|
-| 14 | HighLevel Support. How to set up a Conversation AI bot | https://help.gohighlevel.com |
-| 15 | Meta. WhatsApp Business Platform, Cloud API | https://developers.facebook.com/docs/whatsapp/cloud-api |
-| 16 | Telegram. Bot API | https://core.telegram.org/bots/api |
-| 17 | Bitrix24. REST API | https://apidocs.bitrix24.com |
-| 18 | OWASP. Top 10 for LLM Applications | https://owasp.org/www-project-top-10-for-large-language-model-applications |
+Sources 21–25 are web documents (links only), listed in [docs/03, section 3.5](../docs/03-literature-review.md).
