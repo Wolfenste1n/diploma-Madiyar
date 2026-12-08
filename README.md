@@ -4,65 +4,87 @@
 - **RU:** Разработка LLM-агента для обработки и квалификации лидов из мессенджера с интеграцией в CRM-систему
 - **KZ:** Мессенджер арқылы келіп түскен лидтерді өңдеу және саралау үшін CRM жүйесімен біріктірілген LLM-агентін әзірлеу
 
-## Team and supervision
-
 | Role | Name |
 |---|---|
-| Student (individual project) | Madiyar Kenzhebayev, group SE-2407, Astana IT University |
+| Student (individual project) | Madiyar Kenzhebayev, SE-2407, Astana IT University |
 | Supervisor | Zhanna Bakirbaevna Sadirmekova, PhD, Associate Professor |
 
-Topic status: approved by the supervisor; committee approval pending.
+## Purpose
 
-## Problem, users, outcomes
+Small businesses receive leads in Telegram and WhatsApp. One manager cannot answer every message quickly, so leads wait, arrive with missing data or never reach the CRM. The agent talks to the customer, collects the data needed for qualification, classifies the lead (HOT, WARM, COLD), writes a structured lead card to Bitrix24 and hands the chat to a manager when needed.
 
-Leads arrive in Telegram and WhatsApp in free text; one manager cannot answer all of them in time and copies data into the CRM by hand. The project builds and evaluates an LLM agent that qualifies leads and writes validated lead cards to a CRM, with handoff to a human. Target users: customers, sales managers, and the operator (LeadUp agency). Pilot: Altay Santeh Opt, Astana.
+Pilot domain: plumbing and heating supplies (Altay Santeh Opt, Astana).
 
-Expected outcomes: a working MVP (Telegram, Bitrix24 adapter, handoff), an evaluation report against baselines, documentation and a reproducible setup.
+## Functionality
 
-Scope: Telegram, WhatsApp, Russian text, Bitrix24 adapter, human handoff, evaluation. Out of scope: Instagram, TikTok, voice, own CRM, fine-tuning.
+- Text dialogues in Telegram (WhatsApp in iteration 2), Russian first.
+- Questions only for missing lead fields; answers about products, prices and stock only from the client's knowledge base.
+- Lead card as validated JSON; one Bitrix24 lead per chat, no duplicates.
+- Handoff to a manager on request, complaint, low confidence or errors.
+- Traces of every model call and an evaluation harness with baselines.
 
-## Current status
+## Architecture in short
 
-**Stage: probationary period 1 (analysis and design). No runnable code yet.** Version for the consolidated report: tag `prob-period-1`.
+Local open-weight LLM in Ollama, retrieval with bge-m3 and Qdrant, Python and FastAPI, PostgreSQL, Redis queue, Telegram Bot API, WhatsApp Cloud API, Bitrix24 REST API. No customer data goes to external AI services; a hosted model is used only as a reference in the evaluation on synthetic data. Details: [docs/05](docs/05-technology-comparison.md), [docs/07](docs/07-architecture-and-diagrams.md).
 
-## Documentation (sections 1 to 11)
+## Quick start
 
-| Section | File |
+Full instructions: [docs/12-deployment.md](docs/12-deployment.md).
+
+```
+git clone https://github.com/Wolfenste1n/diploma-Madiyar.git
+cd diploma-Madiyar
+cp config/.env.example .env        # fill in tokens and LLM_BASE_URL
+docker compose up -d               # app, workers, PostgreSQL, Redis, Qdrant
+ollama pull bge-m3 && ollama pull <MODEL_NAME>
+docker compose exec app python -m retrieval.ingest data/kb_demo/
+docker compose exec app pytest
+```
+
+## Documentation
+
+| Document | File |
 |---|---|
-| 1 Project proposal | [docs/01-project-proposal.md](docs/01-project-proposal.md) |
-| 2 Evidence of relevance | [docs/02-evidence-of-relevance.md](docs/02-evidence-of-relevance.md) |
-| 3 Literature review | [docs/03-literature-review.md](docs/03-literature-review.md) |
-| 4 Existing system comparison | [docs/04-existing-system-comparison.md](docs/04-existing-system-comparison.md) |
-| 5 Technology comparison | [docs/05-technology-comparison.md](docs/05-technology-comparison.md) |
-| 6 Requirements specification | [docs/06-requirements-specification.md](docs/06-requirements-specification.md) |
-| 7 Architecture and diagrams | [docs/07-architecture-and-diagrams.md](docs/07-architecture-and-diagrams.md) |
-| 8 UX / prototype | [docs/08-ux-prototype.md](docs/08-ux-prototype.md) |
-| 9 Verification and evaluation plan | [docs/09-verification-and-evaluation-plan.md](docs/09-verification-and-evaluation-plan.md) |
-| 10 Project management and risks | [docs/10-project-management-and-risks.md](docs/10-project-management-and-risks.md) |
-| 11 Supervisor feedback | [docs/11-supervisor-feedback.md](docs/11-supervisor-feedback.md) |
-
-Consolidated report (PDF): [report/SE-2407_Kenzhebayev_ProbPeriod1.pdf](report/SE-2407_Kenzhebayev_ProbPeriod1.pdf)
+| Project proposal | [docs/01](docs/01-project-proposal.md) |
+| Evidence of relevance | [docs/02](docs/02-evidence-of-relevance.md) |
+| Literature review and references | [docs/03](docs/03-literature-review.md) |
+| Existing system comparison | [docs/04](docs/04-existing-system-comparison.md) |
+| Technology comparison, hardware options | [docs/05](docs/05-technology-comparison.md) |
+| Requirements specification | [docs/06](docs/06-requirements-specification.md) |
+| Architecture and diagrams | [docs/07](docs/07-architecture-and-diagrams.md) |
+| UX / prototype | [docs/08](docs/08-ux-prototype.md) |
+| Verification and evaluation plan | [docs/09](docs/09-verification-and-evaluation-plan.md) |
+| Project management and risks | [docs/10](docs/10-project-management-and-risks.md) |
+| Supervisor feedback | [docs/11](docs/11-supervisor-feedback.md) |
+| Deployment (administrator guide) | [docs/12](docs/12-deployment.md) |
+| Interfaces and API | [docs/13](docs/13-interfaces-and-api.md) |
+| Dependencies and licences | [docs/14](docs/14-dependencies-and-licenses.md) |
+| Known limitations | [docs/15](docs/15-known-limitations.md) |
+| Test cases | [docs/16](docs/16-test-cases.md) |
+| Operator guide (user guide) | [docs/17](docs/17-operator-guide.md) |
 
 ## Repository structure
 
 ```
-docs/        sections 1-11 and the task plan
-diagrams/    editable Mermaid sources (*.mmd); PNG exports in diagrams/png/
-prototype/   mockups of key scenarios
-papers/      source papers (PDF), sources table, index
-report/      consolidated report
-src/         application code (empty at this stage)
-tests/       automated tests (empty at this stage)
-config/      configuration examples (placeholders only)
+docs/        documentation listed above
+diagrams/    Mermaid sources (*.mmd) and PNG exports
+src/         application code: channels/, core/, retrieval/, llm/, crm/, eval/, jobs/
+tests/       unit, integration and end-to-end tests, test data
+migrations/  database schema
+config/      .env.example with placeholder values only
+data/        demo knowledge base (no real customer data)
 ```
 
-## Links
+## Status and releases
 
-- YouTrack project DIP: https://madiyar-diploma.youtrack.cloud/dashboard?id=177-0
-- Technologies (provisional): Python with FastAPI, PostgreSQL, Redis queue, hosted LLM API behind an interface, Telegram Bot API, WhatsApp Cloud API, Bitrix24 REST API.
+| Tag | Content |
+|---|---|
+| `prob-period-1` | Analysis and design (October 2026) |
+| `readiness-1` | Planned: core functionality and intermediate demo (December 2026 – January 2027) |
+| `pre-defense-2`, `final` | Planned |
 
 ## Working conventions
 
-- Every work item is a YouTrack task `DIP-<n>` with owner, expected outcome, acceptance criteria and deadline.
-- Branch `DIP-<n>-<slug>`; commit message `DIP-<n>: <what changed>`; changes go through a pull request that references the task.
-- Secrets and personal data are never committed; use `config/.env.example` with placeholders.
+- Every work item is a YouTrack task `DIP-<n>`; branch `DIP-<n>-<slug>`; commit `DIP-<n>: <what changed>`.
+- Changes go through a pull request that references the task and states how the work was checked.
+- Secrets and personal data are never committed; only `config/.env.example` with placeholders.
