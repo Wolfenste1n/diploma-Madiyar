@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph RUN["Production data flow (own servers)"]
+    IN["Customer message (name, phone, text)"] --> NORM["Normalize: language, phone, dedup"]
+    NORM --> DB[("PostgreSQL: messages, lead")]
+    NORM --> RET["Retrieve top-k chunks"]
+    RET --> LLM["Local LLM: reply + lead JSON"]
+    LLM --> VAL{"Schema and policy valid?"}
+    VAL -->|yes| DB
+    VAL -->|no, after retry| HO["Handoff to manager"]
+    DB --> CRM["Bitrix24: lead card"]
+  end
+  subgraph EVALF["Evaluation data flow"]
+    DB -->|"export with consent"| ANON["Anonymize: remove names, phones, addresses; manual check"]
+    ANON --> T1[("T1 real anonymized")]
+    SYN["Synthetic dialogues by author"] --> T2[("D, T2, T3, T4")]
+    T1 --> H["Evaluation harness"]
+    T2 --> H
+    T2 -->|"synthetic only"| REF["Hosted reference model"]
+    REF --> H
+    H --> RES["Metrics and error analysis"]
+  end
+  RET2["Retention job: delete old messages after N days"] -.-> DB

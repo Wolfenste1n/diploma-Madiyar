@@ -1,22 +1,22 @@
-flowchart LR
+flowchart TB
   Lead(["Lead / customer"])
+  subgraph CHN["Messengers"]
+    TG["Telegram Bot API"]
+    WA["WhatsApp Cloud API"]
+  end
+  subgraph OWN["Own infrastructure (home server and GPU node)"]
+    Core["Lead Qualification Agent"]
+    LLM["Local LLM inference (open-weight model)"]
+  end
   Manager(["Sales manager"])
   Operator(["Operator / LeadUp admin"])
-  subgraph SYS["Lead Qualification Agent"]
-    Core["Agent service"]
-  end
-  TG["Telegram Bot API"]
-  WA["WhatsApp Cloud API"]
-  LLM["LLM provider API"]
   CRM[("CRM - Bitrix24")]
-  Lead -->|messages| TG
-  Lead -->|messages| WA
-  TG -->|webhook| Core
-  WA -->|webhook| Core
-  Core -->|replies| TG
-  Core -->|replies| WA
-  Core -->|prompts and tool calls| LLM
+  REF["Hosted LLM API: reference model, evaluation only, synthetic data"]
+  Lead <-->|messages and replies| CHN
+  CHN <-->|updates, webhook, replies| Core
+  Core <-->|prompt and schema / JSON answer| LLM
   Core -->|create or update lead| CRM
   Core -->|handoff notification| Manager
   Manager -->|takes over chat, corrects labels| Core
-  Operator -->|config and metrics| Core
+  Operator -->|config, knowledge base, metrics| Core
+  Core -.->|evaluation runs only| REF

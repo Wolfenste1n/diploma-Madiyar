@@ -1,0 +1,56 @@
+sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant TG as Telegram
+  participant AD as Channel adapter
+  participant Q as Redis queue
+  participant W as Worker (conversation manager)
+  participant R as Retriever (bge-m3, Qdrant)
+  participant L as LLM (Ollama)
+  participant G as Guardrails
+  participant CRM as CRM adapter (Bitrix24)
+  actor M as Manager
+
+  C->>TG: message
+  AD->>TG: getUpdates (long polling)
+  TG-->>AD: update (update_id)
+  alt update_id already processed
+    AD-->>AD: ignore duplicate
+  else new update
+    AD->>Q: enqueue job (message saved)
+  end
+  Q->>W: job
+  W->>TG: send "typing..."
+  W->>R: search(question, top_k)
+  R-->>W: chunks with ids
+  W->>L: prompt + chunks + JSON schema (timeout 30 s)
+  alt reply within timeout
+    L-->>W: JSON (reply, lead fields)
+  else timeout or error
+    W->>L: retry once
+    opt second failure
+      W->>TG: "A manager will answer you soon"
+      W->>M: handoff notification (LLM unavailable)
+    end
+  end
+  W->>G: validate JSON and policy
+  alt valid
+    G-->>W: ok
+  else invalid schema or unsupported price
+    W->>L: retry once with the error message
+    opt still invalid
+      W->>M: handoff notification (invalid output)
+    end
+  end
+  W->>W: update state (code decides transition)
+  W->>TG: reply to customer
+  opt state = Done or handoff trigger
+    W->>CRM: upsert lead (key: channel + chat id)
+    alt Bitrix24 answers
+      CRM-->>W: crm_lead_id
+    else error
+      CRM->>CRM: retry 3 times with backoff
+      CRM-->>W: failed, sync status saved, operator alerted
+    end
+    W->>M: new lead or handoff notification
+  end

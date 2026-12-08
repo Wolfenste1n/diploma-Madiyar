@@ -1,38 +1,52 @@
-flowchart TB
+flowchart LR
   subgraph CH["Channels"]
     TGA["Telegram adapter"]
     WAA["WhatsApp adapter"]
+    NORM["Message normalizer"]
   end
-  NORM["Message normalizer"]
   Q[("Job queue - Redis")]
   subgraph CORE["Agent core"]
     CM["Conversation manager - state machine"]
     PB["Prompt builder"]
+    RET["Retriever - top-k search"]
     LC["LLM client interface"]
+    GR["Guardrails - JSON schema and policy checks"]
     TE["Tool executor - whitelist"]
-    GR["Guardrails - schema and policy validation"]
     HO["Handoff service"]
   end
-  KB[("Knowledge base")]
-  DB[("PostgreSQL - dialogues, leads, traces")]
+  subgraph INF["Local inference and data"]
+    EMB["Embedding model - bge-m3"]
+    VS[("Qdrant - knowledge base vectors")]
+    OLL["Ollama - quantized open-weight model"]
+    DB[("PostgreSQL - dialogues, leads, traces")]
+  end
   subgraph INT["Integrations"]
     CA["CRM adapter interface"]
     B24["Bitrix24 adapter"]
     MOCK["Mock CRM for tests"]
   end
-  EV["Evaluation harness and metrics"]
+  subgraph EVAL["Evaluation (offline)"]
+    EH["Evaluation harness and metrics"]
+    REFC["Reference client - hosted API, synthetic sets only"]
+  end
   TGA --> NORM
   WAA --> NORM
   NORM --> Q --> CM
-  CM --> PB --> LC
-  LC --> TE
+  CM --> PB
+  PB --> RET
+  RET --> EMB
+  RET --> VS
+  PB --> LC
+  LC --> OLL
+  LC --> GR
+  GR --> CM
+  CM --> TE
   TE --> CA
   CA --> B24
   CA --> MOCK
-  LC --> GR --> CM
-  PB --> KB
-  CM --> DB
   CM --> HO
-  CM --> TGA
-  CM --> WAA
-  DB --> EV
+  CM --> DB
+  CM -->|reply| NORM
+  DB --> EH
+  EH --> LC
+  EH -.-> REFC

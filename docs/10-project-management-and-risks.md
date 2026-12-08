@@ -37,6 +37,7 @@
 | DIP-16 | Dataset and labeling protocol | Major | 2026-12-05 | Student | see YouTrack |
 | DIP-17 | WhatsApp channel | Normal | 2026-12-12 | Student | see YouTrack |
 | DIP-18 | Baselines and evaluation harness | Major | 2026-12-19 | Student | see YouTrack |
+| DIP-19 | Documentation update for the local model and product documentation | Major | 2026-12-14 | Student | see YouTrack |
 
 The current state of every task, with expected outcome, acceptance criteria and links to commits, is kept in YouTrack; the plan is also stored as [DIP_task_plan.pdf](https://github.com/Wolfenste1n/diploma-Madiyar/blob/prob-period-1/docs/DIP_task_plan.pdf).
 
@@ -47,6 +48,7 @@ The current state of every task, with expected outcome, acceptance criteria and 
 | Pre-defense 1 (probationary period 1) | 24 October 2026 | Analysis, requirements, architecture, prototype, evaluation plan, repository and tracker |
 | MVP core | November 2026 | Telegram gateway, agent core, mock CRM, Bitrix24 adapter |
 | Extensions | December 2026 | WhatsApp channel, injection tests |
+| Readiness assessment | January 2027 (date to be confirmed) | Core functionality, intermediate demo, tag `readiness-1` |
 | Pre-defense 2 | May 2027 | End-to-end MVP, baselines measured |
 | Final defense | June 2027 | Full evaluation, ablations, documentation |
 
@@ -62,12 +64,16 @@ The current state of every task, with expected outcome, acceptance criteria and 
 | R5 | Personal data in dialogues | Medium | High | Anonymize before storage; written consent; configurable retention | High |
 | R6 | Client or experts unavailable | Medium | Medium | Use the second domain contact; document the limitation | Medium |
 | R7 | Scope too large for one student | Medium | High | MVP first; Instagram, photos, Kazakh stay stretch | Medium |
-| R8 | LLM cost or latency above target | Low | Medium | Shorter prompts, caching, model choice behind an interface | Low |
-| R9 | Dependence on one vendor API | Medium | Medium | LLM and CRM interfaces | Medium |
+| R8 | Local model latency above target | Medium | Medium | Model size and quantization chosen in E1 and E4; LLM on the GPU node; option H3 (12 GB GPU) | Medium |
+| R9 | Dependence on one model or vendor | Medium | Medium | LLM, channel and CRM behind interfaces; model chosen by configuration | Medium |
+| R10 | The local model is not good enough in Russian or Kazakh | Medium | High | Several candidates in E1; retrieval and validation; the gap to the reference model R1 is reported | High |
+| R11 | The GPU node is off during tests or the demo | Medium | Medium | Fallback 3–4B model on the home server; option H3 | Medium |
+| R12 | A model update changes results | Low | Medium | Model version and digest pinned and stored with every run | Low |
+| R13 | Real data reaches a rented GPU or the hosted reference model | Low | High | Separate evaluation config with synthetic sets only; set T1 never leaves own servers | Medium |
 
 ## 10.6 Dependencies
 
-Bitrix24 plan with REST API and webhooks; WhatsApp Business account; LLM API access and budget; written consent of the client for dialogue data; supervisor availability for checkpoints.
+Bitrix24 plan with REST API and webhooks; WhatsApp Business account; GPU node available for tests; small budget for the hosted reference model and a rented GPU in experiments; written consent of the client for dialogue data; supervisor availability for checkpoints.
 
 ## 10.7 Next steps
 

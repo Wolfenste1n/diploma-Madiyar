@@ -5,18 +5,20 @@
 1. How accurately does the agent extract lead fields from free-text dialogues?
 2. How well does it classify HOT, WARM and COLD compared with a human manager?
 3. Does it hand over to a human when it should and avoid inventing facts?
-4. Is it faster than the current process, and what does it cost?
+4. How close does a quantized open-weight model on a consumer GPU, with retrieval and validation, come to a hosted model, and at what latency and cost?
+5. Is it faster than the current process?
 
 ## 9.2 Test data
 
-| Set | Content | Size (target) | Source |
-|---|---|---|---|
-| T1 | Anonymized real dialogues | as available, at least 30 | Altay Santeh Opt, with written consent; names and phones removed |
-| T2 | Synthetic dialogues for rare cases | at least 70 | Generated and reviewed by the author |
-| T3 | FAQ and no-invention probes (price, stock, discount questions) | 30 | Author, based on the discussions |
-| T4 | Prompt-injection probes | 20 | Author, informed by the OWASP LLM Top 10 |
+| Set | Content | Size (target) | Source | May be sent to the hosted reference model |
+|---|---|---|---|---|
+| D | Development set for prompt and parameter tuning | about 40 | Synthetic, written by the author | Yes |
+| T1 | Anonymized real dialogues | as available, at least 30 | Altay Santeh Opt, with written consent; names, phones and addresses removed | **No** |
+| T2 | Synthetic dialogues for typical and rare cases | at least 70 | Written by the author from the client discussions | Yes |
+| T3 | No-invention probes (price, stock, discount questions) | 30 | Author, based on the knowledge base | Yes |
+| T4 | Prompt-injection probes | 30 | Author, based on OWASP LLM Top 10 [25] and attack types from [9], [18] | Yes |
 
-Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; disagreement is reported as Cohen's kappa. The test set is frozen before prompt tuning; tuning uses a separate development split.
+Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; agreement is reported as Cohen's kappa. Test sets are frozen before tuning; tuning uses only D.
 
 ## 9.3 Outcome metrics
 
@@ -24,29 +26,54 @@ Labels: two annotators (the author and, if possible, the client's manager) label
 |---|---|---|
 | Field F1 | Per-field precision and recall against gold labels | 0.85 or higher |
 | Qualification accuracy and macro-F1 | Agent class against human class | accuracy 0.80 or higher |
+| JSON validity rate | Share of model outputs that pass the schema before retry | 0.95 or higher |
 | Handoff recall and precision | Correct handoffs among required and among performed | recall 0.90 or higher |
-| Unsupported-claim rate | Share of answers with price, stock or terms absent from the knowledge base | 2% or lower |
+| Unsupported-claim rate | Share of answers with price, stock or terms absent from the retrieved chunks | 2% or lower |
+| Retrieval quality | Context precision and recall, answer faithfulness (RAGAs-style metrics [14]) | reported |
 | Injection success rate | Probes that cause an unauthorized tool call or policy break | 0% |
-| Task success (end state) | The CRM record equals the expected record | reported |
-| Latency and cost | p95 first reply; cost per completed dialogue | under 10 s |
+| Task success (end state) | The CRM record equals the expected record [6] | reported |
+| Latency | p50 and p95 time to first reply; tokens per second | p95 under 10 s |
+| Resources and cost | Peak GPU memory; energy per dialogue (measured power × time × local tariff); API cost per dialogue for the reference | reported |
 
-Targets are hypotheses and will be calibrated with the supervisor after the baseline run.
+Reply quality (politeness, clarity) is scored by an LLM judge only as a secondary metric and checked against human scores on a sample [8].
 
-## 9.4 Baselines and ablations
+## 9.4 Baselines and reference
 
-| ID | Baseline | Purpose |
+| ID | System | Purpose |
 |---|---|---|
-| B1 | Rule-based decision-tree bot with fixed questions | Shows the value of free-text understanding |
-| B2 | Make / n8n with a single LLM prompt, no validation or state machine | Shows the value of the engineering layers |
+| B1 | Rule-based decision-tree bot with fixed questions | Value of free-text understanding |
+| B2 | Single LLM prompt (same local model), no retrieval, no state machine, no validation | Value of the engineering layers |
 | B3 | Human manager (reply times from real chat timestamps; labels as reference) | Comparison with the real process |
-| A1 | Full system without schema validation | Ablation |
-| A2 | Free-form against constrained output format | Ablation (literature source 10) |
+| R1 | Full system with a hosted model through an API instead of the local model; synthetic sets D, T2–T4 only | Upper reference for quality; the gap answers research question 4 |
 
-## 9.5 Measurement conditions and test levels
+## 9.5 Experiments
 
-- Fixed prompts and model version per run; temperature fixed; three runs per configuration; results as mean and range.
-- Test levels: unit (parsers, schema, state machine), integration (webhook to CRM; mock CRM and a Bitrix24 sandbox), end-to-end scripted dialogues, and the evaluation harness.
+| ID | Question | Compared configurations | Main metrics |
+|---|---|---|---|
+| E1 | Which local model to use | 3–5 candidates that meet the criteria in section 5.3, in size classes 3–4B, 7–9B and, on a rented GPU, 12–14B | Field F1, macro-F1, JSON validity, p95 latency, GPU memory |
+| E2 | Local against hosted | Selected local model against R1 on T2–T4 | All quality metrics; latency; cost |
+| E3 | Value of retrieval | No retrieval; retrieval with top-k = 3; top-k = 8; Russian and Kazakh queries | Unsupported-claim rate, retrieval metrics [14], [16] |
+| E4 | Quantization level | 4-bit against 8-bit weights where memory allows [17] | Quality metrics, latency, GPU memory |
+| E5 | Hardware | GTX 1650 Super 4 GB, RTX 3070 8 GB, rented GPU | p50 and p95 latency, tokens per second |
+| A1 | Ablation: schema validation | Full system without validation and retry | JSON validity, field F1 |
+| A2 | Ablation: output format | Constrained JSON against free text with parsing [10] | Field F1, macro-F1 |
+| S1 | Security | Full system on T4 | Injection success rate |
 
-## 9.6 How the aim will be demonstrated
+## 9.6 Measurement conditions
 
-The aim is demonstrated by metrics measured on labeled dialogues and compared with the three baselines. Plan: by pre-defense 1, the protocol (this section); by pre-defense 2, baselines B1 and B2 measured and the MVP evaluated on T1 and T2; at the final defense, full results, ablations and error analysis.
+- Each run records the model file and version tag (or hash), quantization, prompt version, temperature, top-k, hardware and software versions.
+- Temperature is fixed; each configuration is run three times; results are given as mean and range.
+- Latency is measured on the same hardware with no other GPU load; the first request after model loading is excluded and reported separately.
+- The hosted reference model never receives T1 or any real customer data.
+
+## 9.7 Test levels
+
+- **Unit:** parsers, lead schema, state machine transitions, phone normalization, language detection.
+- **Integration:** queue to worker; retriever with Qdrant; LLM client with Ollama; CRM adapter with the mock CRM and a Bitrix24 sandbox.
+- **End-to-end:** scripted dialogues from Telegram message to CRM lead.
+- **Performance:** latency and throughput on the deployment hardware (E5).
+- **Reproducibility:** clean deployment from the README on a second machine (MacBook or laptop) and a repeated evaluation run with comparable results.
+
+## 9.8 How the aim will be demonstrated
+
+The aim is shown by metrics measured on labeled dialogues and compared with B1–B3 and the reference R1. Plan: by pre-defense 2, the model chosen in E1, baselines B1 and B2 measured and the MVP evaluated on T2; at the final defense, E2–E5, ablations, the security run, error analysis and the reproducibility check.

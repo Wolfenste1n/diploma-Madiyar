@@ -1,0 +1,25 @@
+stateDiagram-v2
+  direction LR
+  [*] --> New: first message
+  New --> Collecting: greeting sent
+  Collecting --> Collecting: field extracted / next question
+  Collecting --> Confirming: all required fields present
+  Confirming --> Done: customer confirms / CRM upsert
+  Confirming --> Collecting: customer corrects a field
+  Collecting --> Handoff: handoff trigger
+  Confirming --> Handoff: handoff trigger
+  Handoff --> Collecting: manager releases chat
+  Handoff --> Done: manager closes lead
+  Collecting --> Silent: no reply for 24 h
+  Silent --> Collecting: customer answers
+  Silent --> Closed: no reply after follow-up (72 h)
+  Done --> [*]
+  Closed --> [*]
+
+  note right of Handoff
+    Triggers: explicit request, complaint,
+    confidence below threshold, out of scope,
+    two misunderstandings in a row,
+    invalid output twice, LLM unavailable.
+    Agent does not auto-reply here.
+  end note

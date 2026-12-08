@@ -1,22 +1,67 @@
 # 5. Technology comparison
 
-## 5.1 Key technology decisions
+## 5.1 Main decision: where the language model runs
 
-Each decision lists the alternatives that were considered, the choice and the requirement that justifies it. Choices are provisional until the evaluation (section 9) measures quality and cost.
+| Option | Customer data | Own engineering part | Reproducibility | Answer quality | Cost |
+|---|---|---|---|---|---|
+| A. Hosted model through an API | Leaves to an external AI service | Small: prompt and API call | Weak: the provider can change or retire the model | High | Pay per request |
+| B. Open-weight model on own hardware | Stays on own servers | Large: inference server, quantization, RAG, validation | Strong: model file and version are fixed | Lower, must be compensated by RAG and validation | Hardware and electricity |
+| C. Local model in production, hosted model only as a reference in the evaluation | Stays on own servers; the hosted model sees only synthetic data | Large | Strong | Measured against the reference | Small API budget for experiments |
 
-<!-- widths: 14,29,19,38 -->
-| Decision | Alternatives considered | Chosen | Justification (requirements) |
+**Chosen: C.** Reasons:
+
+1. The university guidelines forbid sending personal and confidential data to unapproved external services (section 3.2). Lead dialogues contain names, phone numbers and addresses.
+2. The guidelines list "integration of external AI services without a confirmed own engineering contribution" as a reason for non-admission. Running the model locally makes the inference infrastructure, quantization and retrieval part of the engineering work.
+3. Reproducibility: a third party must be able to deploy the system and repeat the experiment. A fixed open-weight model file allows this; a hosted model may change.
+4. The hosted model is still useful as an upper reference for quality. It is used only in the evaluation and only on synthetic data (section 9).
+
+The concrete open-weight model is **not fixed yet**. It is chosen by experiment E1 (section 9) from candidates that meet the criteria in 5.3.
+
+## 5.2 Key technology decisions
+
+| Decision | Alternatives considered | Chosen | Justification (requirements, sources) |
 |---|---|---|---|
-| LLM access | Hosted API; open-weight model on own GPU; hybrid | Hosted API behind an interface | Best Russian quality for the MVP; replaceable (NFR-08); an open-weight model is compared in the evaluation |
-| Orchestration | Own state machine; LangGraph; Make / n8n | Own state machine | The qualification process is bounded with explicit states; deterministic and testable (FR-04, FR-05) |
-| Server platform | Python with FastAPI; Node.js | Python with FastAPI | LLM and evaluation ecosystem; typed schemas |
-| Data storage | PostgreSQL; MongoDB; SQLite | PostgreSQL | Transactions for state, logs and the knowledge base in one database |
-| WhatsApp access | Cloud API; aggregator; unofficial library | Cloud API (official) | Compliance with platform rules; unofficial libraries risk account bans |
-| CRM | Bitrix24; amoCRM / Kommo; own CRM | Bitrix24 through an adapter | Part of the LeadUp stack; documented REST API; an own CRM is outside the aim |
-| Component interaction | Webhooks with a queue; message broker; synchronous calls | Webhooks with a Redis queue | Fast webhook reply and no lost messages (NFR-01, NFR-02) |
+| LLM placement | Hosted API; local open-weight model; hybrid | Local open-weight model; hosted model only as reference | Data stays local (NFR-04, NFR-09); reproducible runs; see 5.1 |
+| Inference server | Ollama; llama.cpp server; vLLM | Ollama | Runs quantized GGUF models on 4–8 GB GPUs; JSON-schema output; one command to switch models. vLLM gives higher throughput but needs more GPU memory, which one small business does not need |
+| Model size and format | 3–4B; 7–9B; 12–14B; 4-bit or 8-bit weights | 7–9B in 4-bit as the target, 3–4B as the fallback for the home server | Fits an 8 GB GPU with context; 4-bit weight quantization keeps most of the quality [17]; final choice by E1 and E4 |
+| Knowledge retrieval (RAG) | Long prompt with the whole catalogue; RAG over a vector store; fine-tuning | RAG | Answers about prices and stock must come from the client's data [4], [13]; few short chunks work better than long context [16]; fine-tuning is out of scope |
+| Vector store | Qdrant; PostgreSQL with pgvector; FAISS in memory | Qdrant | Payload filters (category, city), snapshots for backup, runs in Docker on the home server. pgvector would mean one service less and stays the fallback |
+| Embedding model | Multilingual open model (bge-m3); multilingual E5; embeddings through an API | bge-m3, local | Trained for more than 100 languages [15]; Russian is covered, Kazakh quality is checked in E3; runs locally (only dense vectors through Ollama); API embeddings would send data out |
+| Dialogue control | Own state machine; LangGraph; Make or n8n | Own state machine | The process has a few explicit states; deterministic and testable; LLMs are weak at slot tracking on their own [5], [20] |
+| Output format | Free text and parsing; JSON schema with validation; function calling | JSON schema enforced by the inference server, then validated in code | Valid lead cards (FR-05); the effect of strict formats on quality is measured, not assumed [10] |
+| Server platform | Python with FastAPI; Node.js | Python with FastAPI | LLM and evaluation libraries; typed schemas |
+| Data storage | PostgreSQL; SQLite; MongoDB | PostgreSQL | Dialogue state, leads and traces with transactions |
+| Component interaction | Webhook with a queue; synchronous calls; message broker | Webhook with a Redis queue | Fast webhook reply, no lost messages when the model is slow (NFR-01, NFR-02) |
+| Channels | Official APIs; aggregators; unofficial libraries | Telegram Bot API [23], WhatsApp Cloud API [22] | Platform rules; unofficial libraries risk bans |
+| Access to the home server | Port forwarding on the router; tunnel (Cloudflare Tunnel); Telegram long polling | Long polling for Telegram; tunnel only for the WhatsApp webhook; Tailscale for admin access | No open ports on the router; Ollama and Qdrant listen only on the local network |
+| CRM | Bitrix24; amoCRM; own CRM | Bitrix24 through an adapter [24] | LeadUp stack; own CRM is outside the aim |
+| Security baseline | Ad-hoc checks; OWASP LLM Top 10 | OWASP LLM Top 10 [25] plus injection test set [9], [18] | Customer text is untrusted input (NFR-05) |
 
-Telegram uses the official Bot API.
+## 5.3 Model selection criteria (for experiment E1)
 
-## 5.2 Conclusion on technologies
+A candidate open-weight model is admitted to E1 only if it meets all of the following:
 
-Every choice is justified by a requirement and is replaceable behind an interface (LLM client, channel adapters, CRM adapter), so the contribution stays in the agent logic and its evaluation. Open questions: whether an open-weight model is competitive in Russian and Kazakh (measured in the evaluation) and whether fine-tuning is needed (only if the supervisor requires it).
+1. **Licence** allows commercial use by a small business. The licence is recorded in the dependency list.
+2. **Size** fits the target GPU at 4-bit with at least 8k tokens of context (7–9B for 8 GB; 3–4B for 4 GB).
+3. **Available** as a quantized GGUF build for Ollama with a fixed version tag or file hash.
+4. **Russian** is supported officially or by published evaluations; **Kazakh** support is a plus.
+5. **Structured output**: follows a JSON schema or supports function calling.
+
+Selection is then made on the development set by field F1, qualification macro-F1, JSON validity rate and p95 latency (section 9). The result and the reasons are recorded in this section.
+
+## 5.4 Hardware and deployment options
+
+Available hardware: home server (Ryzen 5 2600, 16 GB RAM, GTX 1650 Super 4 GB, Ubuntu), gaming PC (Ryzen 5 7600X, 32 GB RAM, RTX 3070 8 GB), MacBook M1, laptop with GTX 1660 Ti 6 GB.
+
+| Option | Setup | Model size that fits fully on the GPU | Pros | Cons |
+|---|---|---|---|---|
+| H1. Home server only | All services and the model on the GTX 1650 Super | 3–4B | Always on; simplest | Small models only; 7B runs partly on CPU and is slow |
+| H2. Home server and GPU node | Services, Qdrant, PostgreSQL and embeddings on the home server; the LLM on the RTX 3070 over the local network or Tailscale | 7–9B | Target size without spending money; model address is a config value | The gaming PC must be on for tests and the demo |
+| H3. Upgraded home server | Used RTX 3060 12 GB in the home server (about 160–185 thousand tenge on OLX Astana, December 2026; the 500 W power supply is enough) | 7–9B, 12–14B borderline | 24/7 stand for the pilot and the defense | One-time cost |
+| H4. Rented GPU for experiments | Hourly cloud GPU, for example RTX A5000 24 GB at about $0.27/h or RTX 3090 at about $0.50/h (RunPod, December 2026) | Up to 30B in 4-bit | Lets E1 include larger models for a few dollars | External service: only synthetic data may be used there |
+
+**Chosen:** H2 for development and experiments now; H4 for a few hours to test larger candidates in E1; H3 only if E1 shows that 7–9B is good enough and a 24/7 stand is needed for the pilot. The MacBook and the laptop are used for a reproducibility check: a clean deployment from the README on a second machine.
+
+## 5.5 Conclusion on technologies
+
+The system keeps customer data on its own hardware and uses a quantized open-weight model behind an interface, so the model can be changed by configuration. Retrieval, schema validation and the state machine compensate for the smaller model, and the gap to a hosted model is measured, not assumed. Open questions: which model passes E1, whether 4-bit quality is enough (E4), and whether Kazakh dialogues reach the target.

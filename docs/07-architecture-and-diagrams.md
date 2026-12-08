@@ -2,50 +2,157 @@
 
 ## 7.1 Architectural description
 
-The system is a server-side agent. A message from Telegram or WhatsApp arrives through a webhook; the channel adapter normalizes it and a job is placed in a Redis queue so that the webhook can answer quickly. A worker loads the dialogue state and history from PostgreSQL, builds the prompt (qualification script, knowledge-base snippets, history) and calls the LLM through an interface. The model proposes the next message and the extracted fields; code, not the model, decides state transitions. Guardrails validate the output against the lead schema and the policy (no invented prices, tool whitelist). When the dialogue is complete or a handoff trigger fires, the CRM adapter creates or updates the lead in Bitrix24 and the manager is notified. Every decision is stored as a trace for evaluation.
+The system is a server-side agent that runs on own hardware. Telegram updates are received by long polling and WhatsApp messages by a webhook. The channel adapter normalizes a message and puts a job into a Redis queue, so the channel gets a fast reply even when the model is slow.
+
+A worker loads the dialogue state and history from PostgreSQL. The prompt builder asks the retriever for the few most relevant knowledge-base chunks: the question is turned into a vector by a local embedding model (bge-m3) and searched in Qdrant. The prompt (qualification script, retrieved chunks, short history) goes to the LLM client, which calls a quantized open-weight model in Ollama. The model address and name are configuration values, so the model can run on the home server or on a separate GPU node.
+
+The model proposes the next reply and the extracted fields as JSON that must follow the lead schema. Code, not the model, decides state transitions. Guardrails validate the JSON and the policy (no price or stock that is not in the retrieved chunks, only whitelisted tools). When the dialogue is complete or a handoff trigger fires, the CRM adapter creates or updates the lead in Bitrix24 and the manager is notified. Every step is stored as a trace for the evaluation.
+
+No customer data is sent to external AI services. The hosted reference model exists only in the offline evaluation harness and receives only synthetic dialogues.
+
+Each diagram below is described by its purpose, main elements, the reason for the chosen design, alternatives, limitations and its link to the implementation, as required by the university guidelines (section 2, table 2.3).
 
 ## 7.2 System context diagram
 
 ![Figure 1. System context diagram](../diagrams/png/system-context.png)
 
-Editable source: [system-context.mmd](https://github.com/Wolfenste1n/diploma-Madiyar/blob/prob-period-1/diagrams/system-context.mmd)
+Source: `diagrams/system-context.mmd`
+
+- **Purpose:** shows the system boundary, users, external services and data flows.
+- **Elements:** three human roles (customer, manager, operator); messengers; own infrastructure with the agent and the local LLM; Bitrix24; the hosted reference model.
+- **Why:** the boundary makes clear that the LLM is inside own infrastructure. The only external parties that see customer data are the messenger and the CRM, which the business already uses.
+- **Alternative:** a hosted LLM inside the data flow (rejected, section 5.1).
+- **Limitations:** the messenger providers still see message content; this cannot be avoided and is outside the system.
+- **Implementation:** `LLM_BASE_URL` in the configuration points to own hardware; the reference client is a separate module used only by the evaluation scripts.
 
 ## 7.3 Use case diagram
 
-![Figure 2. Use case diagram](../diagrams/png/use-case.png)
+Source: `diagrams/use-case.mmd` (unchanged since pre-defense 1).
 
-Editable source: [use-case.mmd](https://github.com/Wolfenste1n/diploma-Madiyar/blob/prob-period-1/diagrams/use-case.mmd)
+## 7.4 Component diagram
 
-## 7.4 Component diagram (draft)
+![Figure 3. Component diagram](../diagrams/png/component.png)
 
-![Figure 3. Component diagram (draft)](../diagrams/png/component.png)
+Source: `diagrams/component.mmd`
 
-Editable source: [component.mmd](https://github.com/Wolfenste1n/diploma-Madiyar/blob/prob-period-1/diagrams/component.mmd)
+- **Purpose:** shows modules, storage and interfaces.
+- **Elements:** channel adapters and normalizer; Redis queue; agent core (conversation manager, prompt builder, retriever, LLM client, guardrails, tool executor, handoff); local inference and data stores; CRM adapters; offline evaluation.
+- **Why:** each external dependency (channel, LLM, CRM) is behind an interface, so it can be replaced and mocked in tests (NFR-08).
+- **Alternatives:** an agent framework (LangGraph) or a low-code flow (n8n). Rejected because the state logic must be explicit and testable, and the guidelines do not accept mainly low-code solutions.
+- **Limitations:** a single worker process is enough for one small business; scaling to many clients needs more workers and a shared lock on the conversation.
+- **Implementation:** one Python package per block (`channels/`, `core/`, `retrieval/`, `llm/`, `crm/`, `eval/`).
 
-## 7.5 Key design decisions
+## 7.5 Deployment diagram
 
-1. **Explicit state machine around the LLM.** States: greeting, collecting, confirming, done, plus handoff. The model suggests, code decides (literature source 5).
-2. **Typed lead schema with validation.** Invalid output is retried once, then flagged for a human.
-3. **Tool whitelist.** The model can call only the CRM upsert, a knowledge-base search and a handoff request; customer text is untrusted data (source 9, NFR-05).
-4. **Adapter interfaces** for channel, LLM and CRM (NFR-08).
-5. **Asynchronous processing** with a queue (NFR-01, NFR-02).
-6. **Idempotency.** The lead key is channel plus chat id; message ids are deduplicated.
+![Figure 4. Deployment diagram](../diagrams/png/deployment.png)
 
-## 7.6 Alignment of requirements, components, data and scenarios
+Source: `diagrams/deployment.mmd`
 
-<!-- widths: 24,30,26,20 -->
+- **Purpose:** shows nodes, environment, network and dependencies.
+- **Elements:** home server with Docker services (FastAPI app and workers, Redis, PostgreSQL, Qdrant, embeddings, backups); GPU node (gaming PC with RTX 3070) running the LLM; external Telegram, Meta and Bitrix24; a rented GPU used only for experiments.
+- **Why:** option H2 from section 5.4: the target model size (7–9B) without buying hardware; the services that must always be on stay on the home server.
+- **Alternatives:** H1 (all on the home server, small model), H3 (12 GB GPU in the home server), cloud VPS (rejected: customer data would leave own servers).
+- **Limitations:** the GPU node must be on for tests and the demo; fallback is a 3–4B model on the home server.
+- **Implementation:** `docker-compose.yml` on the home server; Ollama on the GPU node listens only on the local network and Tailscale; firewall rules allow no access from the internet.
+
+## 7.6 Sequence diagram: qualification of an incoming message
+
+![Figure 5. Sequence diagram](../diagrams/png/sequence-qualification.png)
+
+Source: `diagrams/sequence-qualification.mmd`
+
+- **Purpose:** shows the key and most risky scenario with exceptions, timeouts and retries.
+- **Elements:** customer, Telegram, channel adapter, queue, worker, retriever, LLM, guardrails, CRM adapter, manager.
+- **Why:** the risky points are a slow or failed LLM, invalid JSON, a CRM error and duplicate updates. Each has an explicit rule:
+  - duplicate `update_id` is ignored;
+  - LLM timeout 30 s, one retry, then a polite message and handoff;
+  - invalid output: one retry with the validation error, then handoff;
+  - CRM error: three retries with backoff, then the sync is marked as failed and the operator is alerted; the dialogue is not lost.
+- **Alternatives:** synchronous processing in the webhook (rejected: the webhook would time out while the model runs).
+- **Limitations:** timeout and retry values are initial and are tuned after E5.
+- **Implementation:** `core/worker.py`, `llm/client.py` (timeout, retry), `crm/bitrix24.py` (backoff), `channels/telegram.py` (dedup).
+
+## 7.7 State diagram: dialogue life cycle
+
+![Figure 6. State diagram](../diagrams/png/state-dialogue.png)
+
+Source: `diagrams/state-dialogue.mmd`
+
+- **Purpose:** shows states, events, allowed transitions and failures of a conversation.
+- **States:** New, Collecting, Confirming, Handoff, Silent, Done, Closed.
+- **Why:** the state machine lives in code, so the model cannot skip confirmation or write to the CRM too early [5], [20]. Every handoff trigger is a named event and can be counted in the evaluation (handoff recall).
+- **Failures:** invalid output twice and an unavailable LLM both lead to Handoff, never to a stuck dialogue.
+- **Alternatives:** let the model decide the next step (rejected, not testable); a fixed decision tree (this is baseline B1).
+- **Limitations:** a new request after Done starts a new conversation for the same contact; the 24 h and 72 h timers are configuration values and depend on channel rules (WhatsApp 24-hour window).
+- **Implementation:** `core/state_machine.py` with a transition table; `conversation.state` and `state_version` in PostgreSQL.
+
+## 7.8 ER diagram
+
+![Figure 7. ER diagram](../diagrams/png/er.png)
+
+Source: `diagrams/er.mmd`
+
+- **Purpose:** shows entities, keys, relations and data integrity.
+- **Entities:** CONTACT, CONVERSATION, MESSAGE, LEAD, HANDOFF, CRM_SYNC, LLM_TRACE, KB_DOCUMENT.
+- **Integrity rules:**
+  - `(channel, external_chat_id)` is unique in CONTACT: one contact per chat;
+  - `channel_message_id` is unique: repeated deliveries are stored once;
+  - LEAD has a unique `conversation_id`: one lead card per conversation;
+  - `state_version` is an optimistic lock: two workers cannot change the same conversation at once;
+  - CRM_SYNC keeps the CRM id, so a repeated run updates the same Bitrix24 lead and does not create a duplicate.
+- **Why:** LLM_TRACE stores the model name and digest, prompt version and retrieved chunk ids for every call; this makes every answer reproducible and gives the data for the evaluation.
+- **Alternatives:** a document store (MongoDB); rejected because the relations and unique keys above are the main integrity guarantees.
+- **Limitations:** vectors are stored in Qdrant, not in PostgreSQL; `retrieved_chunk_ids` refers to Qdrant points and is not a foreign key. Evaluation results are stored as files (JSONL) next to the code, not in the database.
+- **Implementation:** SQL migrations in `migrations/`; schema version in LEAD for changes of the lead schema.
+
+## 7.9 Data flow diagram
+
+![Figure 8. Data flow diagram](../diagrams/png/data-flow.png)
+
+Source: `diagrams/data-flow.mmd`
+
+- **Purpose:** shows where personal data goes, branching and quality control.
+- **Production flow:** message → normalization → retrieval → local LLM → validation → PostgreSQL → Bitrix24. Invalid output after retry goes to a manager.
+- **Evaluation flow:** real dialogues are exported only with the client's consent, anonymized and checked by hand (set T1). Synthetic sets (D, T2–T4) are written by the author. Only synthetic sets may go to the hosted reference model.
+- **Retention:** a scheduled job deletes old messages after a configured number of days (NFR-04).
+- **Limitations:** anonymization is rule-based plus a manual check; a missed name in T1 is possible, so T1 never leaves own servers.
+- **Implementation:** `eval/anonymize.py`, `eval/datasets/`, retention job in `jobs/retention.py`.
+
+## 7.10 Activity diagram: knowledge-base update
+
+![Figure 9. Knowledge-base update](../diagrams/png/kb-ingestion.png)
+
+Source: `diagrams/kb-ingestion.mmd`
+
+- **Purpose:** shows the pipeline that turns the client's price list and FAQ into searchable chunks, with quality checks.
+- **Steps:** parse → validate (columns, prices, duplicates) → normalize → chunk (one product or one FAQ answer per chunk) → embed → write to a new collection → smoke test with fixed questions → switch alias.
+- **Why:** prices change often. A bad upload must not break the agent, so the new version is built next to the old one and switched only after the test; the old version stays for rollback.
+- **Alternatives:** update chunks in place (rejected: a broken file would damage the live knowledge base).
+- **Limitations:** PDF price lists with complex tables are not supported in this release.
+- **Implementation:** `retrieval/ingest.py`; Qdrant collection aliases.
+
+## 7.11 Key design decisions
+
+1. **Local model behind an interface.** `LLM_BASE_URL` and `MODEL_NAME` are configuration; the same client also talks to the reference API in the evaluation (NFR-08, NFR-09).
+2. **Retrieval before generation.** Prices, stock and terms come only from retrieved chunks [4], [13]; few short chunks because long context is used poorly [16].
+3. **Explicit state machine around the LLM.** The model suggests, code decides [5], [20].
+4. **Schema-constrained output with validation.** The inference server enforces the JSON schema; code validates it again; invalid output is retried once, then handed to a human.
+5. **Tool whitelist and untrusted input.** The model can only search the knowledge base, upsert a CRM lead and request a handoff; customer text never becomes an instruction [9], [18], [25].
+6. **Rule-based steps where rules are enough.** Language detection, phone normalization and deduplication are done in code.
+7. **Asynchronous processing and idempotency.** Queue between channel and agent; unique keys for contacts, messages, leads and CRM ids (NFR-01, NFR-02).
+8. **Network isolation.** Ollama, Qdrant, Redis and PostgreSQL are not reachable from the internet; admin access only through Tailscale.
+
+## 7.12 Alignment of requirements, components, data and scenarios
+
 | Requirement | Component | Data | Scenario (use case) |
 |---|---|---|---|
-| FR-01, FR-02 | Telegram and WhatsApp adapters, normalizer, queue | Message | Send message |
-| FR-03 | Conversation manager (state machine) | Dialogue state, history | Send message |
-| FR-04, FR-05 | Prompt builder, LLM client, guardrails | Lead schema | Qualify and extract lead data |
-| FR-06 | Guardrails and classification step | Lead class and rationale | Qualify and extract lead data |
-| FR-07 | CRM adapter (Bitrix24, mock) | Lead card | Create or update CRM lead |
-| FR-08 | Handoff service | Handoff reason | Request human; take over chat |
-| FR-09 | Knowledge base | Knowledge-base items | Send message |
-| FR-10 | Configuration loader | Rules, fields | Configure rules and knowledge base |
-| FR-11 | Trace store, evaluation harness | Traces, metrics | View metrics and traces |
-
-## 7.7 Editable sources and exports
-
-Diagram sources are Mermaid text files in [diagrams/](https://github.com/Wolfenste1n/diploma-Madiyar/tree/prob-period-1/diagrams); PNG exports used in this report are in [diagrams/png/](https://github.com/Wolfenste1n/diploma-Madiyar/tree/prob-period-1/diagrams/png).
+| FR-01, FR-02 | Telegram and WhatsApp adapters, normalizer, queue | MESSAGE | Send message |
+| FR-03 | Conversation manager (state machine) | CONVERSATION | Send message |
+| FR-04, FR-05 | Prompt builder, LLM client, guardrails | LEAD | Qualify and extract lead data |
+| FR-06 | Guardrails and classification step | LEAD.qualification | Qualify and extract lead data |
+| FR-07 | CRM adapter (Bitrix24, mock) | CRM_SYNC | Create or update CRM lead |
+| FR-08 | Handoff service | HANDOFF | Request human; take over chat |
+| FR-09 | Retriever, embedding model, Qdrant | KB_DOCUMENT, chunks | Send message |
+| FR-10 | Configuration loader, ingestion pipeline | KB_DOCUMENT | Configure rules and knowledge base |
+| FR-11 | Trace store, evaluation harness | LLM_TRACE | View metrics and traces |
+| NFR-04, NFR-09 | Local inference, retention job, anonymizer | All customer data | All |
