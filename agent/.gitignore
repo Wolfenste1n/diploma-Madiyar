@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and local state
+.env
+data/*.db*
+data/*.jsonl
+data/telegram_offset.txt
+qdrant_storage/
+
+# The client's real price list stays on the server, not in git
+kb/*
+!kb/README.md
+
+# Evaluation output (summaries worth keeping are copied to docs/)
+eval/results/
+clients/
