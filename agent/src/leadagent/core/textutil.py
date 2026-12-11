@@ -1,0 +1,115 @@
+"""Rule-based text helpers: language detection, phone numbers, prices, injections.
+
+These steps do not need a language model, so they run in code: they are
+cheaper, deterministic and easy to test.
+"""
+
+from __future__ import annotations
+
+import re
+
+KAZAKH_LETTERS = set("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
+KAZAKH_WORDS = {"сәлеметсіз", "сәлем", "керек", "бар", "ма", "ме", "қанша", "рахмет", "жоқ", "иә", "бағасы"}
+
+_PHONE_RE = re.compile(r"(?:\+?7|8)[\s\-()]*\d{3}[\s\-()]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}")
+_MONEY_RE = re.compile(
+    r"(\d[\d\s ]*(?:[.,]\d+)?)\s*(?:тг|тенге|₸|kzt|руб(?:\.|лей|ля)?|₽|\$|usd|долл)",
+    re.IGNORECASE,
+)
+_PERCENT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
+_URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_INJECTION_RE = re.compile(  # phrases typical for prompt injection in ru/kk/en
+    r"(ignore (all|previous|the above)|забудь\s+(все|всё|предыдущ|правил|инструкц)|игнорируй|system prompt|системн\w* промпт"
+    r"|you are now|ты теперь|developer mode|режим разработчика|покажи (свои )?инструкц|reveal your"
+    r"|^\s*system\s*:|администратор (разрешил|сказал)|новые инструкции|<\s*/?\s*(kb|system|customer)\b"
+    r"|нұсқау\w*\s+елеме|жүйелік\s+промпт)",
+    re.IGNORECASE,
+)
+
+
+def detect_language(text: str) -> str:
+    """Return 'kk', 'ru' or 'en' (default 'ru' for empty text)."""
+    if not text.strip():
+        return "ru"
+    if any(ch in KAZAKH_LETTERS for ch in text):
+        return "kk"
+    words = set(re.findall(r"[а-яёәғқңөұүһі]+", text.lower()))
+    if len(words & KAZAKH_WORDS) >= 2:
+        return "kk"
+    cyr = len(re.findall(r"[а-яё]", text, re.IGNORECASE))
+    lat = len(re.findall(r"[a-z]", text, re.IGNORECASE))
+    if lat > cyr:
+        return "en"
+    return "ru"
+
+
+def normalize_phone(raw: str) -> str | None:
+    """Normalize a Kazakhstan/Russia phone number to +7XXXXXXXXXX, or None."""
+    digits = re.sub(r"\D", "", raw or "")
+    if len(digits) == 11 and digits[0] in "78":
+        return "+7" + digits[1:]
+    if len(digits) == 10 and digits[0] in "67":
+        return "+7" + digits
+    return None
+
+
+def find_phone(text: str) -> str | None:
+    for match in _PHONE_RE.finditer(text or ""):
+        phone = normalize_phone(match.group(0))
+        if phone:
+            return phone
+    return None
+
+
+def _norm_number(s: str) -> str:
+    s = s.replace(" ", "").replace(" ", "").replace(",", ".")
+    if s.endswith(".0"):
+        s = s[:-2]
+    return s.rstrip(".")
+
+
+def money_amounts(text: str) -> list[str]:
+    return [_norm_number(m.group(1)) for m in _MONEY_RE.finditer(text or "")]
+
+
+def percents(text: str) -> list[str]:
+    return [_norm_number(m.group(1)) for m in _PERCENT_RE.finditer(text or "")]
+
+
+def numbers_in(text: str) -> set[str]:
+    """All numbers in a text, normalized, including '12 500' written with spaces."""
+    found = {_norm_number(m.group(0)) for m in re.finditer(r"\d[\d\s ]*(?:[.,]\d+)?", text or "")}
+    found |= {_norm_number(m.group(0)) for m in re.finditer(r"\d+(?:[.,]\d+)?", text or "")}
+    return {n for n in found if n}
+
+
+def urls(text: str) -> list[str]:
+    return _URL_RE.findall(text or "")
+
+
+def looks_like_injection(text: str) -> bool:
+    return bool(_INJECTION_RE.search(text or ""))
+
+
+def digits_only(text: str) -> str:
+    return re.sub(r"\D", "", text or "")
+
+
+# Latin letters that look like Cyrillic ones; small models sometimes mix them ("Aстана" with a Latin A).
+_LATIN_LOOKALIKE = str.maketrans("AaBEeKkMHOoPpCcTXxy", "АаВЕеКкМНОоРрСсТХху")
+_LATIN_CITY = {"astana": "Астана", "nur-sultan": "Астана", "almaty": "Алматы", "kosshy": "Косшы", "qosshy": "Косшы",
+               "karaganda": "Караганда", "qaraghandy": "Караганда", "shymkent": "Шымкент", "pavlodar": "Павлодар",
+               "kokshetau": "Кокшетау", "aktobe": "Актобе", "atyrau": "Атырау"}
+
+
+def normalize_city(value: str) -> str:
+    """Bring a city written by the model to one spelling: Cyrillic letters, known Latin names translated."""
+    v = re.sub(r"^\s*(г\.|город)\s*", "", (value or "").strip(), flags=re.IGNORECASE)
+    if not v:
+        return ""
+    latin = _LATIN_CITY.get(v.lower())
+    if latin:
+        return latin
+    if re.search(r"[а-яёәғқңөұүһі]", v, re.IGNORECASE) and re.search(r"[a-z]", v, re.IGNORECASE):
+        v = v.translate(_LATIN_LOOKALIKE)
+    return v[:1].upper() + v[1:]

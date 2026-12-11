@@ -1,0 +1,188 @@
+# Qualification rules for one business (pilot: plumbing and heating supplies).
+# Changing this file does not need code changes. Restart the worker after a change.
+
+company:
+  name: "Altay Santeh Opt"
+  description: "оптовая и розничная продажа сантехники и отопительного оборудования"
+  city: "Астана"
+  working_hours: "Пн–Сб 9:00–18:00"
+  delivery_note: "Доставка по Астане и области; условия уточняет менеджер."
+
+# Product categories the agent may assign. Keys go into the lead card and the CRM.
+categories:
+  radiators: "Радиаторы отопления"
+  boilers: "Котлы"
+  water_heaters: "Водонагреватели"
+  pipes_fittings: "Трубы и фитинги"
+  pumps: "Насосы"
+  mixers: "Смесители"
+  sanitary: "Сантехника (унитазы, раковины, ванны)"
+  heating_other: "Другое отопление (тёплый пол, коллекторы, автоматика)"
+  other: "Другое"
+
+# A lead card is complete when these fields are known.
+required_fields: [intent, product_category, product_details, city, fulfilment, phone]
+
+# Order in which missing fields are asked. The first missing field is asked next.
+ask_order: [product_category, product_details, quantity, city, fulfilment, urgency, phone, name]
+
+# Hints for the model on how to ask about each field (one question at a time).
+questions:
+  product_category: "Уточни, что именно нужно клиенту (какой вид товара)."
+  product_details: "Уточни параметры: модель, размер, мощность, количество секций или подключение."
+  quantity: "Уточни нужное количество."
+  city: "Уточни город, куда нужна доставка или где удобно забрать."
+  fulfilment: "Уточни: нужна доставка или самовывоз."
+  urgency: "Уточни, когда нужен товар (сегодня, на этой неделе или пока планирует)."
+  phone: "Попроси номер телефона, чтобы менеджер мог подтвердить заказ."
+  name: "Спроси, как обращаться к клиенту."
+
+# Customer-facing questions used when the model's reply is blocked or unavailable,
+# and by the rule-based baseline bot.
+fallback_questions:
+  product_category: "Подскажите, пожалуйста, какой товар вас интересует?"
+  product_details: "Уточните, пожалуйста, параметры: модель, размер или мощность?"
+  quantity: "Сколько штук вам нужно?"
+  city: "Подскажите, пожалуйста, ваш город?"
+  fulfilment: "Вам нужна доставка или удобнее самовывоз?"
+  urgency: "Когда вам нужен товар?"
+  phone: "Оставьте, пожалуйста, номер телефона, чтобы менеджер подтвердил заказ."
+  name: "Как к вам можно обращаться?"
+
+# The same questions in Kazakh, used when the customer writes in Kazakh.
+fallback_questions_kk:
+  product_category: "Қандай тауар қажет екенін айтып жібересіз бе?"
+  product_details: "Параметрлерін нақтылаңызшы: модель, өлшем немесе қуаты қандай?"
+  quantity: "Қанша дана керек?"
+  city: "Қай қаладансыз?"
+  fulfilment: "Жеткізу керек пе, әлде өзіңіз алып кетесіз бе?"
+  urgency: "Тауар қашан керек?"
+  phone: "Менеджер тапсырысты растауы үшін телефон нөміріңізді қалдырыңызшы."
+  name: "Сізге қалай жүгінуге болады?"
+
+# Cities the agent recognises in the customer's words (start of a word). Used when the model
+# misses or misspells the city ("Koshty"), and to check the city the model extracted.
+cities:
+  Астана: ["астан", "нур-султан", "нурсултан", "левый берег", "правый берег", "есиль", "столиц"]
+  Косшы: ["косш", "қосш"]
+  Алматы: ["алмат", "алма-ат"]
+  Караганда: ["караганд", "қарағанд"]
+  Шымкент: ["шымкент"]
+  Павлодар: ["павлодар"]
+  Кокшетау: ["кокшетау", "көкшетау"]
+  Актобе: ["актобе", "ақтөбе"]
+  Атырау: ["атырау"]
+  Семей: ["семей"]
+  Усть-Каменогорск: ["усть-каменогорск", "өскемен"]
+  Костанай: ["костанай", "қостанай"]
+  Петропавловск: ["петропавловск"]
+  Уральск: ["уральск", "орал қала", "оралға", "оралда", "оралдан"]
+  Актау: ["актау", "ақтау"]
+  Тараз: ["тараз"]
+  Туркестан: ["туркестан", "түркістан"]
+  Талгар: ["талгар"]
+  Кызылорда: ["кызылорд", "қызылорд"]
+
+# Words that show what a question is about. If the model's question does not mention the field
+# the code wants to ask next (it repeats an old question), the fixed question is used instead.
+question_topics:
+  product_category: ["товар", "что ", "какой", "какая", "какие", "интерес", "тауар", "қандай"]
+  product_details: ["модел", "размер", "мощн", "параметр", "секци", "литр", "диаметр", "объ", "какой", "какая", "какие", "өлшем", "қуат", "қандай"]
+  quantity: ["сколько", "количеств", "штук", "қанша"]
+  city: ["город", "қала", "населен"]
+  fulfilment: ["достав", "самовывоз", "забер", "забрать", "жеткіз", "алып"]
+  urgency: ["когда", "срок", "сегодня", "қашан"]
+  phone: ["телефон", "номер", "нөмір", "связ"]
+  name: ["зовут", "обращат", "имя", "есім", "атыңыз", "жүгін"]
+
+# Claims that are risky to make without a source. A reply with such a word is blocked
+# unless the same word stem is in the knowledge-base chunks of this turn.
+claim_terms: ["бесплатн", "в стоимость", "включен", "скидк", "акци", "рассрочк", "гаранти", "бонус", "подар", "кэшбэк", "кешбэк", "тегін", "жеңілдік"]
+
+# Rules are checked from top to bottom; the first rule that matches sets the class.
+classification:
+  - class: HOT
+    all:
+      - {field: intent, in: [buy]}
+      - {field: urgency, in: [today, this_week]}
+      - {field: phone, present: true}
+  - class: WARM
+    all:
+      - {field: intent, in: [buy, price, availability]}
+      - {field: product_category, present: true}
+  - class: COLD
+    all: []
+
+handoff:
+  # Explicit requests for a person.
+  # Explicit requests for a person. A bare mention of "менеджер" is not enough
+  # ("менеджер в прошлый раз советовал...") — the request needs a verb or must be
+  # the whole message. Implicit requests ("наберите меня") are left to the model (needs_human).
+  request_patterns:
+    - "(позов|позв|соедин|переключ|подключ|пригласи|дайте|нужен|нужна|хочу|можно)\\w*\\s+(?:\\w+\\s+){0,3}?(менеджер|оператор|сотрудник|жив\\w*\\s+человек)"
+    - "(менеджер|оператор)\\w*[,!]?\\s+(позовите|пригласите|дайте|подключите|пожалуйста)"
+    - "^\\W*(менеджер|оператор)\\w*\\W*$"
+    - "\\b(позвоните|перезвоните)\\b"
+    - "\\bжив\\w*\\s+человек"
+    - "менеджер\\w*\\s+(қос|шақыр)"
+    - "\\b(talk|speak|connect)\\b.{0,20}\\b(human|manager|person|operator)\\b"
+  # Explicit complaints. Phrases like "не работает" are too broad on their own
+  # ("старый смеситель не работает, нужен новый"), so implicit complaints are left to the model.
+  complaint_patterns:
+    - "\\bжалоб"
+    - "\\bпретензи"
+    - "\\bвозврат"
+    - "\\bобман"
+    - "\\bбрак\\b"
+    - "\\bбракованн"
+  # Topics the agent must not handle itself.
+  out_of_scope_patterns:
+    - "\\bскидк\\w*\\s+(?:дайте|можно|сделаете)"
+    - "\\bрассрочк"
+    - "\\bдоговор\\b"
+    - "\\bсчет\\s+на\\s+оплату\\b"
+    - "\\bсчёт\\s+на\\s+оплату\\b"
+  min_confidence: 0.35
+  max_misunderstandings: 2
+  # Turns in a row where the output stayed invalid after one retry.
+  max_invalid_outputs: 1
+
+confirmation:
+  yes_patterns: ["^\\s*(да|ага|верно|всё верно|все верно|правильно|ок|окей|ok|yes|иә|ия|дұрыс)\\b"]
+  no_patterns: ["^\\s*(нет|не так|неверно|неправильно|исправ|жоқ|no)\\b"]
+
+# Small models tend to fill every field ("urgency: today" when nothing was said).
+# A value for these fields is kept only if the customer's own words contain one of the cues
+# (a cue matches at the start of a word: "дом" matches "дома", "домой", but not "подоконник").
+# Numbers (quantity, budget) must appear in the customer's text; a city must be named in it.
+grounding:
+  urgency:
+    today: ["сегодня", "срочно", "горит", "прямо сейчас", "как можно скорее", "бүгін", "шұғыл", "today", "asap"]
+    this_week: ["завтра", "недел", "выходн", "на днях", "скорее", "ертең", "апта", "this week"]
+    planning: ["месяц", "планир", "потом", "позже", "ремонт", "пока просто", "пока узнаю", "пока смотрю", "весн", "летом", "осен", "зим", "кейін", "ай ішінде", "айдан"]
+  project_type:
+    apartment: ["квартир", "пәтер", "кв.", "flat", "apartment"]
+    house: ["дом", "коттедж", "частн", "дач", "үй", "house"]
+    commercial: ["офис", "объект", "магазин", "компани", "тоо", "кафе", "стройк", "склад", "бригад", "здани", "организац"]
+  fulfilment:
+    delivery: ["достав", "привез", "привоз", "жеткіз", "deliver"]
+    pickup: ["самовывоз", "заберу", "забер", "забрать", "сам ", "подъеду", "алып кет", "өзім", "pickup"]
+
+followup:
+  silent_after_hours: 24
+  close_after_hours: 72
+  text: "Здравствуйте! Вы спрашивали у нас про {item}. Подскажите, пожалуйста, актуален ли ещё вопрос?"
+
+messages:
+  # First line of the first reply in every conversation: the customer is told that an automated
+  # assistant answers (Law of RK "On artificial intelligence"). Empty string turns it off.
+  ai_disclosure: "Вам отвечает виртуальный помощник Altay Santeh Opt. Если нужно, подключится менеджер."
+  ai_disclosure_kk: "Сізге Altay Santeh Opt виртуалды көмекшісі жауап береді. Қажет болса, менеджер қосылады."
+  handoff: "Спасибо! Передаю ваш вопрос менеджеру, он ответит вам в ближайшее время."
+  llm_unavailable: "Спасибо за сообщение! Менеджер ответит вам в ближайшее время."
+  unsupported_media: "Пока я понимаю только текстовые сообщения. Напишите, пожалуйста, текстом, что вам нужно."
+  price_unknown: "Точную цену на эту позицию уточнит менеджер."
+  manager_will_clarify: "Это уточнит менеджер."
+  done: "Спасибо! Заявка принята, менеджер свяжется с вами в ближайшее время."
+  confirm_intro: "Проверьте, пожалуйста, заявку:"
+  confirm_question: "Всё верно?"

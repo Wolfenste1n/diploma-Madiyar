@@ -1,0 +1,96 @@
+"""Text that code (not the model) writes: lead summaries, confirmation, CRM card."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from leadagent.core.lead_schema import FIELD_LABELS_RU, LEAD_FIELDS, describe_value
+from leadagent.core.rules import Rules
+from leadagent.crm.base import LeadCard
+
+CHANNEL_LABELS = {"telegram": "Telegram", "whatsapp": "WhatsApp", "test": "Тест"}
+SUMMARY_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "budget"]
+CONFIRM_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "name", "phone"]
+
+
+def summary_line(fields: dict[str, Any], rules: Rules) -> str:
+    parts = [describe_value(f, fields[f], rules.categories) for f in SUMMARY_FIELDS if fields.get(f)]
+    return "; ".join(parts)
+
+
+def confirmation_text(fields: dict[str, Any], rules: Rules) -> str:
+    lines = [rules.msg("confirm_intro")]
+    for f in CONFIRM_FIELDS:
+        if fields.get(f):
+            lines.append(f"{FIELD_LABELS_RU[f]}: {describe_value(f, fields[f], rules.categories)}")
+    lines.append(rules.msg("confirm_question"))
+    return "\n".join(lines)
+
+
+def item_label(fields: dict[str, Any], rules: Rules) -> str:
+    if fields.get("product_details"):
+        return str(fields["product_details"])
+    if fields.get("product_category"):
+        return rules.categories.get(fields["product_category"], "товар").lower()
+    return "наш товар"
+
+
+def transcript(messages: list[tuple[str, str]], limit: int = 20) -> str:
+    rows = []
+    for direction, text in messages[-limit:]:
+        who = "Клиент" if direction == "in" else "Агент"
+        rows.append(f"{who}: {text}")
+    return "\n".join(rows)
+
+
+def lead_card(*, key: str, channel: str, fields: dict[str, Any], qualification: str, missing: list[str],
+              rules: Rules, messages: list[tuple[str, str]], chat_link: str | None = None,
+              stage: str = "") -> LeadCard:
+    category = rules.categories.get(fields.get("product_category") or "", "Заявка")
+    source = CHANNEL_LABELS.get(channel, channel)
+    return LeadCard(
+        key=key,
+        title=f"{source}: {category} ({qualification})",
+        qualification=qualification,
+        name=fields.get("name") or None,
+        phone=fields.get("phone") or None,
+        city=fields.get("city") or None,
+        summary=summary_line(fields, rules),
+        missing=[FIELD_LABELS_RU.get(m, m) for m in missing],
+        source=channel,
+        chat_link=chat_link,
+        transcript=transcript(messages),
+        fields={k: fields.get(k) for k in LEAD_FIELDS if fields.get(k)},
+        stage=stage,
+    )
+
+
+def manager_note(card: LeadCard, reason: str | None = None) -> str:
+    head = f"Новый лид {card.qualification}" if reason is None else f"Нужен менеджер ({reason_label(reason)})"
+    parts = [head, card.title]
+    if card.name:
+        parts.append(f"Имя: {card.name}")
+    if card.phone:
+        parts.append(f"Телефон: {card.phone}")
+    if card.summary:
+        parts.append(f"Кратко: {card.summary}")
+    if card.missing:
+        parts.append(f"Не хватает: {', '.join(card.missing)}")
+    return "\n".join(parts)
+
+
+REASON_LABELS = {
+    "customer_request": "клиент просит менеджера",
+    "complaint": "жалоба",
+    "out_of_scope": "вопрос вне компетенции агента",
+    "model_needs_human": "агент не может ответить сам",
+    "misunderstanding": "агент не понимает клиента",
+    "invalid_output": "ошибка формата ответа модели",
+    "llm_unavailable": "модель недоступна",
+    "customer_message": "новое сообщение в чате на ручной обработке",
+    "manager_in_app": "менеджер ответил клиенту из приложения WhatsApp Business",
+}
+
+
+def reason_label(reason: str) -> str:
+    return REASON_LABELS.get(reason, reason)
