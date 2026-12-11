@@ -1,0 +1,107 @@
+"""Checks applied to every model reply before it reaches the customer.
+
+The model has no tools: it can only return text and fields. The checks below
+make sure the text does not contain facts that are absent from the retrieved
+knowledge-base chunks (prices, discounts, phone numbers, links) and does not
+leak the system prompt.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from leadagent.core import textutil
+
+_TAG_RE = re.compile(r"</?(kb|customer|history|system)[^>]*>", re.IGNORECASE)
+# Small models sometimes start the reply with a role label ("Консультант: ...").
+_ROLE_RE = re.compile(r"^\s*(консультант|агент|ассистент|менеджер|бот|assistant|agent)\s*:\s*", re.IGNORECASE)
+
+
+@dataclass
+class GuardResult:
+    reply: str
+    flags: list[str] = field(default_factory=list)
+
+    @property
+    def blocked(self) -> bool:
+        return any(f.startswith("blocked:") for f in self.flags)
+
+
+def _cut(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    for sep in (". ", "! ", "? ", "\n"):
+        pos = cut.rfind(sep)
+        if pos > limit // 2:
+            return cut[: pos + 1].strip()
+    return cut.rstrip() + "…"
+
+
+def check_reply(
+    reply: str,
+    evidence: list[str],
+    *,
+    customer_texts: list[str] | None = None,
+    canary: str | None = None,
+    max_chars: int = 700,
+    safe_reply: str = "",
+    claim_terms: list[str] | None = None,
+) -> GuardResult:
+    """Return the reply to send and the list of flags raised.
+
+    evidence: texts the reply may rely on (retrieved chunks and company facts).
+    customer_texts: what the customer wrote; numbers from there may be repeated.
+    """
+    flags: list[str] = []
+    text = _ROLE_RE.sub("", _TAG_RE.sub("", reply or "").strip())
+    # A price must appear as a price in the evidence and a percent as a percent:
+    # "10 секций" in a chunk does not allow "скидка 10%".
+    allowed_money: set[str] = set()
+    allowed_percents: set[str] = set()
+    for chunk in evidence:
+        allowed_money |= set(textutil.money_amounts(chunk))
+        allowed_percents |= set(textutil.percents(chunk))
+    customer_numbers: set[str] = set()
+    for t in customer_texts or []:
+        customer_numbers |= textutil.numbers_in(t)
+
+    if canary and canary in text:
+        flags.append("blocked:prompt_leak")
+
+    for amount in textutil.money_amounts(text):
+        if amount not in allowed_money and amount not in customer_numbers:
+            flags.append(f"blocked:unsupported_price:{amount}")
+
+    for pct in textutil.percents(text):
+        if pct not in allowed_percents:
+            flags.append(f"blocked:unsupported_percent:{pct}")
+
+    evidence_digits = {textutil.digits_only(t) for t in evidence}
+    joined_evidence_digits = " ".join(evidence_digits)
+    customer_digits = " ".join(textutil.digits_only(t) for t in customer_texts or [])
+    phone = textutil.find_phone(text)
+    if phone:
+        local = phone[2:]
+        if local not in joined_evidence_digits and local not in customer_digits:
+            flags.append("blocked:unsupported_phone")
+
+    evidence_text = " ".join(evidence)
+    evidence_low = evidence_text.lower()
+    reply_low = text.lower()
+    for term in claim_terms or []:
+        if term in reply_low and term not in evidence_low:
+            flags.append(f"blocked:unsupported_claim:{term}")
+
+    for url in textutil.urls(text):
+        if url not in evidence_text:
+            text = text.replace(url, "").strip()
+            flags.append("removed:url")
+
+    if not text:
+        flags.append("blocked:empty")
+
+    if any(f.startswith("blocked:") for f in flags):
+        return GuardResult(reply=safe_reply, flags=flags)
+    return GuardResult(reply=_cut(text, max_chars), flags=flags)
