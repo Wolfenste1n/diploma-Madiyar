@@ -7,6 +7,7 @@ cheaper, deterministic and easy to test.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 KAZAKH_LETTERS = set("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
 KAZAKH_WORDS = {"сәлеметсіз", "сәлем", "керек", "бар", "ма", "ме", "қанша", "рахмет", "жоқ", "иә", "бағасы"}
@@ -113,3 +114,11 @@ def normalize_city(value: str) -> str:
     if re.search(r"[а-яёәғқңөұүһі]", v, re.IGNORECASE) and re.search(r"[a-z]", v, re.IGNORECASE):
         v = v.translate(_LATIN_LOOKALIKE)
     return v[:1].upper() + v[1:]
+
+
+def clean_name(name: str | None) -> str:
+    """Plain letters for a display name: Telegram names written in decorative Unicode letters
+    (𝓜𝓪𝓭𝓲𝔂𝓪𝓻) become ordinary ones (Madiyar); emoji and symbols are dropped."""
+    text = unicodedata.normalize("NFKC", name or "")
+    text = "".join(ch for ch in text if ch.isalpha() or ch in " -'")
+    return " ".join(text.split())[:60]

@@ -43,6 +43,7 @@ log = logging.getLogger(__name__)
 
 # Fields whose value must be supported by the customer's words (rules.grounded).
 GROUNDED_FIELDS = {"urgency", "project_type", "fulfilment", "city", "quantity", "budget"}
+_ASK_RE = re.compile(r"\b(уточните|укажите|подскажите|напишите|оставьте|сообщите|назовите)\b", re.IGNORECASE)
 RETRY_AFTER_ERROR = "Ответь ещё раз, коротко: один JSON-объект по схеме, reply — одно-два предложения."
 # A lead is created in the CRM (progressive mode) once one of these is known; greetings alone are not leads.
 PROGRESS_FIELDS = ("product_category", "product_details", "phone")
@@ -175,14 +176,14 @@ class Engine:
         if not fields["phone"] and t.contact.phone:
             fields["phone"] = t.contact.phone
         if not fields["name"] and t.contact.name:
-            fields["name"] = t.contact.name
+            fields["name"] = textutil.clean_name(t.contact.name)
         lang = textutil.detect_language(text) if text else t.contact.language
         t.language = lang
         t.contact.language = lang
         phone = textutil.find_phone(text)
         if phone:
             fields["phone"] = phone
-            t.contact.phone = t.contact.phone or phone
+            t.contact.phone = phone  # the latest number the customer wrote is the one to call
 
         if t.msg.kind == "unsupported" and not text:
             return await self._reply(t, res, self.rules.msg("unsupported_media"), fields, state)
@@ -244,11 +245,15 @@ class Engine:
                 if qty:
                     fields["quantity"] = qty
                     res.flags.append("cue:quantity")
-            if not fields.get("city"):
-                city = self.rules.city_in(text)
-                if city:
-                    fields["city"] = city
-                    res.flags.append("cue:city")
+            # A single city named in this message wins over an older one: the customer corrected it
+            # ("Караганда" -> "Астана"). Two cities in one message are left to the model.
+            city = self.rules.city_in(text)
+            if city and fields.get("city") != city:
+                fields["city"] = city
+                res.flags.append("cue:city")
+        if phone and fields.get("phone") != phone:
+            fields["phone"] = phone  # the model may copy an older number from the history
+            res.flags.append("phone_from_text")
         learned = any(fields.get(k) != before.get(k) for k in LEAD_FIELDS)
         res.flags.extend(f"ungrounded:{name}" for name in dropped)
         t.lead.llm_qualification = out.qualification
@@ -296,11 +301,12 @@ class Engine:
                 return await self._reply(t, res, confirmation_text(fields, self.rules), fields, state)
             return await self._finish(t, res, fields, reply=reply)
         if self.options.use_state_machine and next_after:
-            reply = self._ensure_question(reply, next_after, res, lang)
+            reply = self._ensure_question(reply, next_after, res, lang, known=fields)
         state = next_state(state, Event.FIELD_EXTRACTED)
         return await self._reply(t, res, reply, fields, state, ask_phone=next_after == "phone")
 
-    def _ensure_question(self, reply: str, next_field: str, res: TurnResult, lang: str = "ru") -> str:
+    def _ensure_question(self, reply: str, next_field: str, res: TurnResult, lang: str = "ru",
+                         known: dict[str, Any] | None = None) -> str:
         """Make sure the reply moves the dialogue on: it must ask for the next missing field.
 
         Small models sometimes answer with a bare signature ("Консультант ..."), a statement
@@ -310,7 +316,7 @@ class Engine:
         question = self.rules.question(next_field, lang)
         if not question:
             return reply
-        text = (reply or "").strip()
+        text = self._drop_known_asks((reply or "").strip(), known or {}, next_field, res)
         if question in text:
             return text
         persona = self.rules.company.get("name", "").lower()
@@ -326,6 +332,31 @@ class Engine:
             res.flags.append("question_replaced")
             return " ".join([*statements, question])
         return text
+
+    def _drop_known_asks(self, text: str, known: dict[str, Any], next_field: str, res: TurnResult) -> str:
+        """Remove sentences that ask again for a field the card already has.
+
+        A small model often keeps asking "уточните ваш город" after the customer has named it,
+        which reads as if the agent did not listen. Only fields with topic words in the profile
+        are checked, and only sentences that ask (a question mark or a request word).
+        """
+        if not text:
+            return text
+        parts = re.split(r"(?<=[.!?])\s+", text)
+        kept: list[str] = []
+        for part in parts:
+            asks = "?" in part or bool(_ASK_RE.search(part))
+            repeated = asks and any(
+                known.get(name) and name != next_field and self.rules.question_topics.get(name)
+                and self.rules.asks_about(part, name)
+                for name in self.rules.question_topics
+            )
+            if repeated:
+                continue
+            kept.append(part)
+        if len(kept) != len(parts):
+            res.flags.append("known_ask_dropped")
+        return " ".join(kept).strip()
 
     # ======================================================================= steps
     async def _retrieve(self, text: str, fields: dict[str, Any]) -> list[Chunk]:
@@ -386,6 +417,10 @@ class Engine:
             value = getattr(out.lead, name)
             if not value:
                 continue
+            if name == "name":
+                value = textutil.clean_name(value)
+                if not value:
+                    continue
             if name == "phone":
                 phone = textutil.normalize_phone(value)
                 if not phone or phone[2:] not in digits:

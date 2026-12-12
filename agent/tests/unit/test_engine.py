@@ -373,7 +373,7 @@ async def test_unsupported_claim_and_stale_question(container: Container, llm: S
     assert any(f.startswith("blocked:unsupported_claim") for f in r1.flags)
     assert "бесплат" not in (r1.reply or "").lower()
     r2 = await say(container, "Газовый, 24 кВт")
-    assert "question_replaced" in r2.flags
+    assert {"question_replaced", "known_ask_dropped"} & set(r2.flags)
     assert r2.reply == "Отлично. Подскажите, пожалуйста, ваш город?"
 
 
@@ -397,3 +397,34 @@ async def test_retry_after_server_error_changes_the_request(container: Container
     assert r.reply and r.reply.startswith("Здравствуйте")
     assert len(llm.calls) == 2 and len(llm.calls[1]) == len(llm.calls[0]) + 1
     assert "один JSON-объект" in llm.calls[1][-1].content
+
+
+async def test_corrected_city_and_phone_win(container: Container, llm: ScriptedLLM) -> None:
+    llm.answers = [
+        make_output("В какой город доставка?", intent="buy", product_category="radiators",
+                    product_details="алюминиевый радиатор 10 секций", fulfilment="delivery"),
+        make_output("Понял.", intent="buy", city="Караганда"),
+        make_output("Понял.", intent="buy", city="Караганда"),
+        make_output("Спасибо!", intent="buy", phone="+77011234567"),
+    ]
+    await say(container, "Нужен алюминиевый радиатор на 10 секций, доставка")
+    r = await say(container, "Караганда")
+    assert r.fields["city"] == "Караганда"
+    r = await say(container, "Нет, Астана")
+    assert r.fields["city"] == "Астана"
+    await say(container, "87011234567")
+    r = await say(container, "Ой, правильный номер 87027654321")
+    assert r.fields["phone"] == "+77027654321"
+
+
+async def test_known_field_is_not_asked_again(container: Container, llm: ScriptedLLM) -> None:
+    llm.answers = [
+        make_output("Здравствуйте!", intent="buy", product_category="radiators",
+                    product_details="алюминиевый радиатор 10 секций"),
+        make_output("Принято. Уточните, пожалуйста, ваш город? Оставьте номер телефона.", intent="buy",
+                    city="Астана", fulfilment="delivery"),
+    ]
+    await say(container, "Нужен алюминиевый радиатор на 10 секций")
+    r = await say(container, "Доставка в Астану")
+    assert "город" not in r.reply.lower()
+    assert "known_ask_dropped" in r.flags
