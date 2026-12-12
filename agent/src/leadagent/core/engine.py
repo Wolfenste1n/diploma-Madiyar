@@ -176,7 +176,7 @@ class Engine:
         if not fields["phone"] and t.contact.phone:
             fields["phone"] = t.contact.phone
         if not fields["name"] and t.contact.name:
-            fields["name"] = t.contact.name
+            fields["name"] = textutil.clean_name(t.contact.name)
         lang = textutil.detect_language(text) if text else t.contact.language
         t.language = lang
         t.contact.language = lang
@@ -417,6 +417,10 @@ class Engine:
             value = getattr(out.lead, name)
             if not value:
                 continue
+            if name == "name":
+                value = textutil.clean_name(value)
+                if not value:
+                    continue
             if name == "phone":
                 phone = textutil.normalize_phone(value)
                 if not phone or phone[2:] not in digits:

@@ -150,3 +150,13 @@ def test_total_for_customer_quantity_is_allowed() -> None:
     assert not res.blocked
     other = check_reply("Всего 150 000 тг.", evidence, customer_texts=["М500, 40 мешков"], safe_reply="safe")
     assert other.blocked
+
+
+@pytest.mark.parametrize("raw,clean", [
+    ("𝓜𝓪𝓭𝓲𝔂𝓪𝓻", "Madiyar"),
+    ("Ерлан 🔥", "Ерлан"),
+    ("★★★", ""),
+    ("Анна-Мария", "Анна-Мария"),
+])
+def test_clean_name(raw: str, clean: str) -> None:
+    assert textutil.clean_name(raw) == clean
