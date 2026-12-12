@@ -182,7 +182,7 @@ class Engine:
         phone = textutil.find_phone(text)
         if phone:
             fields["phone"] = phone
-            t.contact.phone = t.contact.phone or phone
+            t.contact.phone = phone  # the latest number the customer wrote is the one to call
 
         if t.msg.kind == "unsupported" and not text:
             return await self._reply(t, res, self.rules.msg("unsupported_media"), fields, state)
@@ -244,11 +244,15 @@ class Engine:
                 if qty:
                     fields["quantity"] = qty
                     res.flags.append("cue:quantity")
-            if not fields.get("city"):
-                city = self.rules.city_in(text)
-                if city:
-                    fields["city"] = city
-                    res.flags.append("cue:city")
+            # A single city named in this message wins over an older one: the customer corrected it
+            # ("Караганда" -> "Астана"). Two cities in one message are left to the model.
+            city = self.rules.city_in(text)
+            if city and fields.get("city") != city:
+                fields["city"] = city
+                res.flags.append("cue:city")
+        if phone and fields.get("phone") != phone:
+            fields["phone"] = phone  # the model may copy an older number from the history
+            res.flags.append("phone_from_text")
         learned = any(fields.get(k) != before.get(k) for k in LEAD_FIELDS)
         res.flags.extend(f"ungrounded:{name}" for name in dropped)
         t.lead.llm_qualification = out.qualification

@@ -397,3 +397,21 @@ async def test_retry_after_server_error_changes_the_request(container: Container
     assert r.reply and r.reply.startswith("Здравствуйте")
     assert len(llm.calls) == 2 and len(llm.calls[1]) == len(llm.calls[0]) + 1
     assert "один JSON-объект" in llm.calls[1][-1].content
+
+
+async def test_corrected_city_and_phone_win(container: Container, llm: ScriptedLLM) -> None:
+    llm.answers = [
+        make_output("В какой город доставка?", intent="buy", product_category="radiators",
+                    product_details="алюминиевый радиатор 10 секций", fulfilment="delivery"),
+        make_output("Понял.", intent="buy", city="Караганда"),
+        make_output("Понял.", intent="buy", city="Караганда"),
+        make_output("Спасибо!", intent="buy", phone="+77011234567"),
+    ]
+    await say(container, "Нужен алюминиевый радиатор на 10 секций, доставка")
+    r = await say(container, "Караганда")
+    assert r.fields["city"] == "Караганда"
+    r = await say(container, "Нет, Астана")
+    assert r.fields["city"] == "Астана"
+    await say(container, "87011234567")
+    r = await say(container, "Ой, правильный номер 87027654321")
+    assert r.fields["phone"] == "+77027654321"
