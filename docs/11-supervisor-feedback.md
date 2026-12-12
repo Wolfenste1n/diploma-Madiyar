@@ -14,6 +14,16 @@ The supervisor's feedback on the key deliverables and the decision on how each c
 | Requirements and evaluation (sections 6, 9) | Are the metrics and baselines sufficient? | | | DIP-12 |
 | Plan (section 10) | Official pre-defense dates; document language? | | | DIP-12 |
 
+### Review of the first-stage materials (GitHub issue #1, 9 November 2026)
+
+| Comment | Decision and action | Linked change | Status |
+|---|---|---|---|
+| Agree HOT, WARM and COLD criteria with the client's manager; add borderline cases (for example, an urgent request without sizes) with the class and the moment of handoff | Accepted. Rules and eleven borderline cases for TOO «RUKUS» in section 18; the urgent case without a size and the specification file are implemented and tested; to be confirmed with the RUKUS manager | Section 18, DIP-12, DIP-26 | Proposal ready, meeting with the manager on 14.12 |
+| Show a working Telegram scenario: missing parameters asked, card sent to a test Bitrix24, no duplicate on repeated delivery, no automatic replies after handoff; separate the MVP from the WhatsApp iteration in the documentation | Accepted. Iteration table in section 1.6; script in section 20; rehearsal on 12.12 (20.3) with fixes in PR #4 | Sections 1.6, 20, PR #4, DIP-12 | Rehearsed; live demonstration at the next meeting |
+| Record the client's baseline: volume of inquiries, median time to first reply, share of inquiries without a CRM record | Accepted. Measurement protocol in section 19 (two weeks before the agent is switched on) | Section 19, DIP-12 | Protocol ready, data pending |
+| Compare the agent, a fixed-scenario bot and a single LLM prompt on the same dialogues; the same model version for both LLM variants; real and synthetic results reported separately | Accepted. Conditions added to section 9.6 | Section 9.6, DIP-12 | Updated |
+| Pilot client | Changed from Altay Santeh Opt to TOO «RUKUS» (Karaganda, technical insulation and waterproofing, B2B); the agent is adapted through a configuration profile | Sections 1.2, 9.2, 18, DIP-12, DIP-26 | Done |
+
 ## 11.2 How feedback is processed
 
 1. The comment is entered in the log and in YouTrack (DIP-12) on the day it is received.

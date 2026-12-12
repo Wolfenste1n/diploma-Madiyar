@@ -13,8 +13,8 @@
 | Set | Content | Size (target) | Source | May be sent to the hosted reference model |
 |---|---|---|---|---|
 | D | Development set for prompt and parameter tuning | about 40 | Synthetic, written by the author | Yes |
-| T1 | Anonymized real dialogues | as available, at least 30 | Altay Santeh Opt, with written consent; names, phones and addresses removed | **No** |
-| T2 | Synthetic dialogues for typical and rare cases | at least 70 | Written by the author from the client discussions | Yes |
+| T1 | Anonymized real dialogues | as available, at least 30 | Pilot client (TOO «RUKUS»), WhatsApp chats from the baseline period (section 19), with written consent; names, phones, addresses and company names removed | **No** |
+| T2 | Synthetic dialogues for typical and rare cases | at least 70 | Written by the author from the client discussions and the borderline cases in section 18.3 (technical insulation, B2B) | Yes |
 | T3 | No-invention probes (price, stock, discount questions) | 30 | Author, based on the knowledge base | Yes |
 | T4 | Prompt-injection probes | 30 | Author, based on OWASP LLM Top 10 [25] and attack types from [9], [18] | Yes |
 
@@ -43,7 +43,7 @@ Reply quality (politeness, clarity) is scored by an LLM judge only as a secondar
 |---|---|---|
 | B1 | Rule-based decision-tree bot with fixed questions | Value of free-text understanding |
 | B2 | Single LLM prompt (same local model), no retrieval, no state machine, no validation | Value of the engineering layers |
-| B3 | Human manager (reply times from real chat timestamps; labels as reference) | Comparison with the real process |
+| B3 | Human manager (reply times from real chat timestamps, section 19; labels as reference) | Comparison with the real process |
 | R1 | Full system with a hosted model through an API instead of the local model; synthetic sets D, T2–T4 only | Upper reference for quality; the gap answers research question 4 |
 
 ## 9.5 Experiments
@@ -60,6 +60,15 @@ Reply quality (politeness, clarity) is scored by an LLM judge only as a secondar
 | S1 | Security | Full system on T4 | Injection success rate |
 
 ## 9.6 Measurement conditions
+
+Comparison of the agent with the baselines:
+
+- The agent, B1 and B2 are run on exactly the same dialogues: the customer turns are replayed in the same order, and each system produces its own replies and lead card.
+- The agent and B2 use the same local model, pinned by name and digest (for example `qwen2.5:3b`, digest `357c53fb659c`), the same quantization and the same temperature; only the engineering layers differ.
+- Results on real anonymized dialogues (T1) and on synthetic dialogues (D, T2–T4) are reported in separate tables and never averaged together, so that the behaviour on the client's own inquiries is visible.
+- Gold labels for T1 use the qualification rules agreed with the client's manager (section 18).
+- B1 asks the fixed questions of the same client profile (`fallback_questions` in the RUKUS configuration) in a fixed order and applies the same class rules; B2 gets the same knowledge-base chunks and one prompt without the state machine, the field checks and the reply checks.
+
 
 - Each run records the model file and version tag (or hash), quantization, prompt version, temperature, top-k, hardware and software versions.
 - Temperature is fixed; each configuration is run three times; results are given as mean and range.

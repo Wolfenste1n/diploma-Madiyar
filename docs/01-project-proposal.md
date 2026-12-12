@@ -23,7 +23,7 @@ Small businesses receive leads through messengers (Telegram, WhatsApp) in free t
 | Sales manager | Complete, prioritized lead cards; a handoff when a human is required | Works in the CRM (Bitrix24) |
 | Operator (LeadUp agency) | Control of questions, rules and quality | Configures rules and reads metrics |
 
-Pilot domain: plumbing and heating supplies, Altay Santeh Opt (Astana).
+Pilot client: TOO «RUKUS» (Karaganda), a B2B supplier of technical thermal insulation (Rokaflex), Technonikol membranes and waterproofing, and XPS for installation and construction companies. The first pilot candidate, Altay Santeh Opt (plumbing and heating supplies), was replaced in December 2026 (section 11). The agent is adapted to the pilot through a configuration profile (categories, questions, classes, knowledge base); the engine does not change, so the same system can be set up for another business with a new profile.
 
 ## 1.3 Aim
 
@@ -49,6 +49,18 @@ Build and evaluate an LLM agent that qualifies leads from messengers and writes 
 | In scope | Out of scope (this release) | Stretch goals |
 |---|---|---|
 | Telegram and WhatsApp, text dialogues (Russian first), one CRM adapter (Bitrix24), human handoff, evaluation | Instagram, TikTok, voice, building an own CRM, fine-tuning foundation models | Photo hints, follow-up reminders, Kazakh dialogues |
+
+The scope is delivered in two iterations:
+
+| | Iteration 1: MVP | Iteration 2 |
+|---|---|---|
+| Channel | Telegram bot | WhatsApp Business (Cloud API), with the manager still able to answer from the WhatsApp Business app |
+| Dialogue | Russian; questions only for missing fields; one lead card per chat | Kazakh questions; reminders inside the 24-hour messaging window |
+| CRM | Bitrix24 lead created and updated during the dialogue, status by dialogue stage; mock CRM for tests | Custom lead stages agreed with the client |
+| Handoff | On request, complaint, unanswerable question or error; the agent stays silent after handoff; manager commands in Telegram | Silence also when the manager replies from the WhatsApp Business app |
+| Reliability | Duplicate deliveries of the same message are ignored | Several clients on one server |
+| Evaluation | E1 (model selection), B1 and B2 on the same dialogues | E2–E5, ablations, security run |
+| Demonstration | One lead in Telegram from the first message to the card in Bitrix24 | The same in WhatsApp |
 
 ## 1.7 Engineering complexity and realism of the scope
 
