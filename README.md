@@ -62,6 +62,7 @@ docker compose exec app pytest
 | Known limitations | [docs/15](docs/15-known-limitations.md) |
 | Test cases | [docs/16](docs/16-test-cases.md) |
 | Operator guide (user guide) | [docs/17](docs/17-operator-guide.md) |
+| Qualification rules (HOT, WARM, COLD) | [docs/18](docs/18-qualification-rules.md) |
 
 ## Repository structure
 
