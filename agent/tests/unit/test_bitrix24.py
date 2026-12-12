@@ -107,3 +107,63 @@ async def test_corrected_phone_replaces_the_old_one() -> None:
     upd = respx.post(f"{HOOK}/crm.lead.update").mock(return_value=httpx.Response(200, json={"result": True}))
     await Bitrix24CRM(HOOK, backoff_s=0).upsert_lead(card(), crm_lead_id="5")
     assert body(upd.calls[0])["fields"]["PHONE"] == [{"ID": "31", "VALUE": "+77011234567", "VALUE_TYPE": "WORK"}]
+
+
+def deal_crm(entity: str = "deal") -> Bitrix24CRM:
+    return Bitrix24CRM(HOOK, backoff_s=0, entity=entity, manager_user_id=7)
+
+
+@respx.mock
+async def test_auto_mode_uses_deals_on_a_simple_portal() -> None:
+    respx.post(f"{HOOK}/crm.settings.mode.get").mock(return_value=httpx.Response(200, json={"result": 2}))
+    respx.post(f"{HOOK}/crm.deal.list").mock(return_value=httpx.Response(200, json={"result": []}))
+    respx.post(f"{HOOK}/crm.duplicate.findbycomm").mock(return_value=httpx.Response(200, json={"result": []}))
+    contact = respx.post(f"{HOOK}/crm.contact.add").mock(return_value=httpx.Response(200, json={"result": 31}))
+    deal = respx.post(f"{HOOK}/crm.deal.add").mock(return_value=httpx.Response(200, json={"result": 12}))
+    lead = respx.post(f"{HOOK}/crm.lead.add").mock(return_value=httpx.Response(200, json={"result": 1}))
+    crm = deal_crm("auto")
+    deal_id = await crm.upsert_lead(card(stage="Collecting", city="Темиртау"))
+    assert deal_id == "12" and crm.entity == "deal" and not lead.called
+    c = body(contact.calls[0])["fields"]
+    assert c["PHONE"] == [{"VALUE": "+77011234567", "VALUE_TYPE": "WORK"}] and c["ASSIGNED_BY_ID"] == 7
+    d = body(deal.calls[0])["fields"]
+    assert d["CONTACT_ID"] == "31" and d["STAGE_ID"] == "NEW" and d["ORIGIN_ID"] == "telegram:555:abcd1234"
+    assert "Темиртау" in d["COMMENTS"]
+
+
+@respx.mock
+async def test_classic_portal_keeps_leads_in_auto_mode() -> None:
+    respx.post(f"{HOOK}/crm.settings.mode.get").mock(return_value=httpx.Response(200, json={"result": 1}))
+    respx.post(f"{HOOK}/crm.lead.list").mock(return_value=httpx.Response(200, json={"result": []}))
+    respx.post(f"{HOOK}/crm.lead.add").mock(return_value=httpx.Response(200, json={"result": 77}))
+    crm = deal_crm("auto")
+    assert await crm.upsert_lead(card()) == "77" and crm.entity == "lead"
+
+
+@respx.mock
+async def test_deal_update_reuses_contact_and_respects_manager_stage() -> None:
+    respx.post(f"{HOOK}/crm.deal.get").mock(return_value=httpx.Response(
+        200, json={"result": {"ID": "12", "CONTACT_ID": "31", "STAGE_ID": "EXECUTING"}}))
+    respx.post(f"{HOOK}/crm.contact.get").mock(return_value=httpx.Response(
+        200, json={"result": {"ID": "31", "PHONE": [{"ID": "5", "VALUE": "+77319081918", "VALUE_TYPE": "WORK"}]}}))
+    cupd = respx.post(f"{HOOK}/crm.contact.update").mock(return_value=httpx.Response(200, json={"result": True}))
+    dupd = respx.post(f"{HOOK}/crm.deal.update").mock(return_value=httpx.Response(200, json={"result": True}))
+    await deal_crm().upsert_lead(card(stage="Done", name="Ерлан"), crm_lead_id="12")
+    assert body(cupd.calls[0])["fields"]["PHONE"] == [{"ID": "5", "VALUE": "+77011234567", "VALUE_TYPE": "WORK"}]
+    assert body(cupd.calls[0])["fields"]["NAME"] == "Ерлан"
+    d = body(dupd.calls[0])["fields"]
+    assert "STAGE_ID" not in d and "CONTACT_ID" not in d  # the manager moved the deal on; same contact
+
+
+@respx.mock
+async def test_existing_contact_is_found_by_phone() -> None:
+    respx.post(f"{HOOK}/crm.deal.list").mock(return_value=httpx.Response(200, json={"result": []}))
+    respx.post(f"{HOOK}/crm.duplicate.findbycomm").mock(return_value=httpx.Response(
+        200, json={"result": {"CONTACT": [44]}}))
+    add_contact = respx.post(f"{HOOK}/crm.contact.add").mock(return_value=httpx.Response(200, json={"result": 1}))
+    respx.post(f"{HOOK}/crm.contact.get").mock(return_value=httpx.Response(
+        200, json={"result": {"ID": "44", "PHONE": [{"ID": "2", "VALUE": "+7 701 123 45 67"}]}}))
+    respx.post(f"{HOOK}/crm.contact.update").mock(return_value=httpx.Response(200, json={"result": True}))
+    deal = respx.post(f"{HOOK}/crm.deal.add").mock(return_value=httpx.Response(200, json={"result": 13}))
+    await deal_crm().upsert_lead(card(name="Ерлан"))
+    assert not add_contact.called and body(deal.calls[0])["fields"]["CONTACT_ID"] == "44"
