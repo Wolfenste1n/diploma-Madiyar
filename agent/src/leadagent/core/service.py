@@ -9,15 +9,16 @@ from __future__ import annotations
 
 import logging
 import uuid
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from leadagent.channels.base import InboundMessage
 from leadagent.core import textutil
 from leadagent.core.state_machine import FINAL_STATES
-from leadagent.db.models import Contact, Conversation, Message
+from leadagent.db.models import Contact, Conversation, Lead, Message
 from leadagent.queue import JobQueue
 from leadagent.timeutil import utcnow
 
@@ -93,3 +94,40 @@ async def accept_inbound(sessionmaker: async_sessionmaker[AsyncSession], queue: 
         message_id, conversation_id = msg.id, msg.conversation_id
     await queue.put({"kind": "inbound", "message_id": str(message_id), "conversation_id": str(conversation_id)})
     return message_id
+
+
+async def redeliver_last(sessionmaker: async_sessionmaker[AsyncSession], queue: JobQueue,
+                         channel: str, chat_id: str) -> dict[str, Any]:
+    """Pass the last stored customer message of a chat through the intake again.
+
+    The same happens when a channel delivers an update twice (Telegram after a restart before
+    the offset was saved, WhatsApp on a webhook retry). The message must be ignored: no second
+    reply and no second CRM lead. Returns counts before and after for the demonstration.
+    """
+    async def counts(s: AsyncSession) -> tuple[int, int]:
+        msgs = (await s.execute(select(func.count()).select_from(Message))).scalar_one()
+        leads = (await s.execute(select(func.count()).select_from(Lead))).scalar_one()
+        return int(msgs), int(leads)
+
+    async with sessionmaker() as s:
+        last = (await s.execute(
+            select(Message).join(Conversation, Message.conversation_id == Conversation.id)
+            .join(Contact, Conversation.contact_id == Contact.id)
+            .where(Contact.channel == channel, Contact.external_chat_id == chat_id,
+                   Message.direction == "in", Message.channel_message_id.is_not(None))
+            .order_by(Message.created_at.desc()).limit(1)
+        )).scalar_one_or_none()
+        if last is None or last.channel_message_id is None:
+            return {"error": f"no customer messages in {channel} chat {chat_id}", "ignored": False}
+        before = await counts(s)
+        inbound = InboundMessage(channel=channel, chat_id=chat_id, message_id=last.channel_message_id,
+                                 text=last.body)
+    accepted = await accept_inbound(sessionmaker, queue, inbound)
+    async with sessionmaker() as s:
+        after = await counts(s)
+    return {
+        "redelivered_message_id": inbound.message_id, "text": inbound.text[:80],
+        "ignored": accepted is None and before == after,
+        "messages_before": before[0], "messages_after": after[0],
+        "leads_before": before[1], "leads_after": after[1],
+    }
