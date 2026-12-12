@@ -138,6 +138,19 @@ class Bitrix24CRM:
                 return True
         return False
 
+    @staticmethod
+    def _replace_phone(lead: dict[str, Any], phone: str) -> list[dict[str, Any]]:
+        """The customer corrected the number: the phone the agent wrote earlier is overwritten.
+
+        Bitrix24 appends a multifield value sent without ID, so the existing item is sent back
+        with its ID and the new value. A lead without a phone simply gets a new item.
+        """
+        items = [i for i in (lead.get("PHONE") or []) if i.get("ID")]
+        if not items:
+            return [{"VALUE": phone, "VALUE_TYPE": "WORK"}]
+        first = items[0]
+        return [{"ID": first["ID"], "VALUE": phone, "VALUE_TYPE": first.get("VALUE_TYPE") or "WORK"}]
+
     async def upsert_lead(self, card: LeadCard, crm_lead_id: str | None = None) -> str:
         lead_id = crm_lead_id or await self.find_lead(card.key)
         status = self.status_map.get(card.stage) if card.stage else None
@@ -151,6 +164,8 @@ class Bitrix24CRM:
         current = await self.call("crm.lead.get", {"id": lead_id}) or {}
         include_phone = bool(card.phone) and not self._has_phone_in(current, card.phone or "")
         fields = self._fields(card, include_phone=include_phone)
+        if include_phone and fields.get("PHONE"):
+            fields["PHONE"] = self._replace_phone(current, card.phone or "")
         # The status is changed only while the lead is still in one of "our" statuses: once a manager
         # has moved it further in the funnel (e.g. CONVERTED), the agent no longer touches it.
         if status and str(current.get("STATUS_ID") or "NEW") in self.managed_statuses:

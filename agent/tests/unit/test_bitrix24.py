@@ -98,3 +98,12 @@ async def test_notify_manager() -> None:
 
 
 # ----------------------------------------------------------------------------- Ollama
+
+
+@respx.mock
+async def test_corrected_phone_replaces_the_old_one() -> None:
+    respx.post(f"{HOOK}/crm.lead.get").mock(return_value=httpx.Response(
+        200, json={"result": {"ID": "5", "PHONE": [{"ID": "31", "VALUE": "+77319081918", "VALUE_TYPE": "WORK"}]}}))
+    upd = respx.post(f"{HOOK}/crm.lead.update").mock(return_value=httpx.Response(200, json={"result": True}))
+    await Bitrix24CRM(HOOK, backoff_s=0).upsert_lead(card(), crm_lead_id="5")
+    assert body(upd.calls[0])["fields"]["PHONE"] == [{"ID": "31", "VALUE": "+77011234567", "VALUE_TYPE": "WORK"}]
