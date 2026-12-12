@@ -141,3 +141,12 @@ def test_claim_terms_need_a_source() -> None:
     faq = ["Гарантия производителя: на котлы 2 года."]
     assert check_reply("Доставка бесплатная", faq, claim_terms=["бесплатн", "гаранти"]).blocked
     assert not check_reply("Гарантия на котлы 2 года", faq, claim_terms=["бесплатн", "гаранти"]).blocked
+
+
+def test_total_for_customer_quantity_is_allowed() -> None:
+    evidence = ["Цемент М500, мешок 50 кг — 3 400 тг."]
+    res = check_reply("40 мешков по 3 400 тг — всего 136 000 тг.", evidence,
+                      customer_texts=["М500, 40 мешков"], safe_reply="safe")
+    assert not res.blocked
+    other = check_reply("Всего 150 000 тг.", evidence, customer_texts=["М500, 40 мешков"], safe_reply="safe")
+    assert other.blocked

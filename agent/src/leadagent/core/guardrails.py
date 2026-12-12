@@ -70,6 +70,9 @@ def check_reply(
     if canary and canary in text:
         flags.append("blocked:prompt_leak")
 
+    # A total for the customer's own quantity is allowed: 40 мешков × 3 400 ₸ = 136 000 ₸.
+    allowed_money |= _totals(allowed_money, customer_numbers)
+
     for amount in textutil.money_amounts(text):
         if amount not in allowed_money and amount not in customer_numbers:
             flags.append(f"blocked:unsupported_price:{amount}")
@@ -105,3 +108,18 @@ def check_reply(
     if any(f.startswith("blocked:") for f in flags):
         return GuardResult(reply=safe_reply, flags=flags)
     return GuardResult(reply=_cut(text, max_chars), flags=flags)
+
+
+def _totals(prices: set[str], quantities: set[str], max_quantity: int = 10_000) -> set[str]:
+    """Price × quantity for every known price and every whole number the customer wrote."""
+    out: set[str] = set()
+    counts = [int(q) for q in quantities if q.isdigit() and 1 < int(q) <= max_quantity]
+    for p in prices:
+        try:
+            price = float(p)
+        except ValueError:
+            continue
+        for n in counts:
+            total = price * n
+            out.add(str(int(total)) if total.is_integer() else f"{total:.2f}".rstrip("0").rstrip("."))
+    return out
