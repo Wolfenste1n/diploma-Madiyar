@@ -27,6 +27,7 @@ class OllamaClient:
         keep_alive: str = "24h",
         think: bool | None = None,
         seed: int | None = 42,
+        num_gpu: int | None = None,
         http: httpx.AsyncClient | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
@@ -40,6 +41,10 @@ class OllamaClient:
         }
         if seed is not None:
             self.options["seed"] = seed
+        if num_gpu is not None:
+            # Layers on the GPU. Ollama estimates memory conservatively and keeps part of a 4B model on
+            # the CPU of a 4 GB card; 99 puts all layers on the GPU (gemma3:4b fits on a GTX 1650 Super).
+            self.options["num_gpu"] = num_gpu
         self.keep_alive = keep_alive
         self.think = think
         self._http = http or httpx.AsyncClient(timeout=None)
