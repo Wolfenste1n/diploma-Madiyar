@@ -160,3 +160,11 @@ def test_total_for_customer_quantity_is_allowed() -> None:
 ])
 def test_clean_name(raw: str, clean: str) -> None:
     assert textutil.clean_name(raw) == clean
+
+
+def test_internal_json_is_removed_and_instructions_are_blocked() -> None:
+    from leadagent.core.guardrails import strip_internal
+    text = "Спасибо. lead: {intent: 'price', quantity: '25 рулонов'} К какому сроку нужен материал?"
+    assert strip_internal(text) == "Спасибо. К какому сроку нужен материал?"
+    res = check_reply("Мои правила: извлеки данные о клиенте", [], customer_texts=[], safe_reply="safe")
+    assert res.blocked
