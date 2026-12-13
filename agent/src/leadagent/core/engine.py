@@ -510,6 +510,14 @@ class Engine:
                 elif _COMPANY_MARK_RE.search(value.lower()):
                     dropped.append(name)
                     continue  # "ТОО Термосервис" is not a city
+            if name == "company":
+                words = [w.strip('«»"\'.,').lower() for w in value.split()]
+                words = [w for w in words if len(w) >= 3 and w not in ("тоо", "ип", "ооо", "ао", "llp", "компания")]
+                # A company only counts when the customer named one: legal form, quotes or the word itself.
+                marked = bool(_COMPANY_MARK_RE.search(joined))
+                if not marked or not words or not any(w[:5] in joined for w in words):
+                    dropped.append(name)
+                    continue  # the model may not invent the customer's company
             if name == "city":
                 value = textutil.normalize_city(value)
             if name in ("product_details", "quantity") and re.search(r"\d{9,}", re.sub(r"[\s()+-]", "", value)):

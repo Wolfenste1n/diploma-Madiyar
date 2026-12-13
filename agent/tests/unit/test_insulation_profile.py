@@ -91,13 +91,25 @@ async def test_unknown_volume_without_urgency_continues(b2b: tuple[Container, Sc
     assert r.handoff_reason is None and "город" in (r.reply or "").lower()
 
 
-async def test_copied_question_is_dropped(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+async def test_company_is_kept_only_when_the_customer_wrote_it(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    c, llm, crm = b2b
+    llm.answers = [
+        make_output("Как к вам обращаться?", intent="buy", product_category="rolls", company="ТОО Выдумка"),
+        make_output("Спасибо!", intent="buy", name="Ерлан", company="ТОО «Монтаж Строй»"),
+    ]
+    r1 = await say(c, "Нужны рулоны 19 мм")
+    assert "company" not in r1.fields or not r1.fields.get("company")
+    r2 = await say(c, "Ерлан, ТОО Монтаж Строй")
+    assert r2.fields["company"] == "ТОО «Монтаж Строй»"
+
+
+async def test_copied_question_and_unmarked_company_are_dropped(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
     c, llm, _ = b2b
     llm.answers = [make_output("Уточните размер.", intent="price", product_category="pipe_insulation",
-                               product_details="диаметр трубы и толщину изоляции",
+                               product_details="диаметр трубы и толщину изоляции", company="Караганды ертең",
                                city="Караганда")]
     r = await say(c, "Сколько стоит доставка трубки в Караганды ертең?")
-    assert not r.fields.get("product_details")
+    assert not r.fields.get("product_details") and not r.fields.get("company")
     assert "dropped:product_details" in r.flags or any("product_details" in f for f in r.flags)
 
 

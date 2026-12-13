@@ -60,7 +60,7 @@ questions:
   city: "Уточни город, куда нужна поставка."
   urgency: "Уточни, к какому сроку нужен материал."
   phone: "Попроси номер телефона, чтобы менеджер подготовил коммерческое предложение и связался с клиентом."
-  name: "Спроси, как обращаться к клиенту и от какой он компании."
+  name: "Спроси, как обращаться к клиенту и от какой он компании (название компании запиши в поле company)."
 
 # Customer-facing questions used when the model's reply is blocked or unavailable,
 # and by the rule-based baseline bot.
