@@ -47,7 +47,7 @@ def make_output(reply: str, confidence: float = 0.8, qualification: str = "WARM"
                 understood: bool = True, needs_human: bool = False, **lead: str) -> dict[str, Any]:
     """Build a valid model answer for tests."""
     fields = {k: "" for k in ["intent", "product_category", "product_details", "quantity", "project_type",
-                              "urgency", "fulfilment", "city", "budget", "name", "phone"]}
+                              "urgency", "fulfilment", "city", "budget", "name", "phone", "company"]}
     fields.update(lead)
     return {"reply": reply, "lead": fields, "qualification": qualification, "confidence": confidence,
             "understood": understood, "needs_human": needs_human}

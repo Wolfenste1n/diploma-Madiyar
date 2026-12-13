@@ -10,7 +10,8 @@ from leadagent.crm.base import LeadCard
 
 CHANNEL_LABELS = {"telegram": "Telegram", "whatsapp": "WhatsApp", "test": "Тест"}
 SUMMARY_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "budget"]
-CONFIRM_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "name", "phone"]
+CONFIRM_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "name", "company",
+                  "phone"]
 
 
 def summary_line(fields: dict[str, Any], rules: Rules) -> str:
@@ -20,7 +21,7 @@ def summary_line(fields: dict[str, Any], rules: Rules) -> str:
 
 FIELD_LABELS_KK = {"product_category": "Санаты", "product_details": "Не керек", "quantity": "Көлемі",
                    "fulfilment": "Алу тәсілі", "city": "Қала", "urgency": "Мерзімі", "name": "Аты",
-                   "phone": "Телефон"}
+                   "company": "Компания", "phone": "Телефон"}
 
 
 VALUE_LABELS_KK = {"today": "бүгін", "this_week": "осы аптада", "planning": "кейінірек", "delivery": "жеткізу",
@@ -83,6 +84,8 @@ def manager_note(card: LeadCard, reason: str | None = None) -> str:
     parts = [head, card.title]
     if card.name:
         parts.append(f"Имя: {card.name}")
+    if card.fields.get("company"):
+        parts.append(f"Компания: {card.fields['company']}")
     if card.phone:
         parts.append(f"Телефон: {card.phone}")
     if card.summary:
