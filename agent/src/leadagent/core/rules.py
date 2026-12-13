@@ -47,7 +47,13 @@ def _has_cue(text: str, cue: str) -> bool:
 NUMBER_WORDS = {"один": "1", "одна": "1", "одну": "1", "одного": "1", "два": "2", "две": "2", "пару": "2", "пара": "2",
                 "три": "3", "четыре": "4", "пять": "5", "шесть": "6", "семь": "7", "восемь": "8", "девять": "9",
                 "десять": "10", "десяток": "10", "бір": "1", "екі": "2", "үш": "3", "төрт": "4", "бес": "5",
-                "алты": "6", "жеті": "7", "сегіз": "8", "тоғыз": "9", "он": "10"}
+                "алты": "6", "жеті": "7", "сегіз": "8", "тоғыз": "9", "он": "10",
+                "двадцать": "20", "тридцать": "30", "сорок": "40", "пятьдесят": "50", "шестьдесят": "60",
+                "семьдесят": "70", "восемьдесят": "80", "девяносто": "90", "сто": "100", "двести": "200",
+                "триста": "300", "четыреста": "400", "пятьсот": "500", "шестьсот": "600", "семьсот": "700",
+                "восемьсот": "800", "девятьсот": "900", "тысяча": "1000", "тысячу": "1000", "жиырма": "20",
+                "отыз": "30", "қырық": "40", "елу": "50", "алпыс": "60", "жетпіс": "70", "сексен": "80",
+                "тоқсан": "90", "жүз": "100", "мың": "1000"}
 CITY_ALIASES = {"астана": ["нур-султан", "нурсултан", "столиц", "левый берег", "правый берег", "есиль"],
                 "алматы": ["алма-ат"], "косшы": ["қосшы"]}
 
@@ -81,6 +87,17 @@ class Rules:
     # A required field that is not needed when another field has one of the given values,
     # e.g. the city is not needed when the customer picks the goods up himself.
     not_required_when: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    # How the agent should sound for this client (role and style lines added to the prompt)
+    style: list[str] = field(default_factory=list)
+    # Keywords of each category for the rule-based baseline B1 (regular expressions)
+    category_keywords: dict[str, list[str]] = field(default_factory=dict)
+    # B2B options (all off by default)
+    attachment_handoff: bool = False         # a file or photo (specification, project) goes to the manager
+    attachment_class: str = ""               # class given to such a lead, e.g. HOT
+    unknown_patterns: list[re.Pattern[str]] = field(default_factory=list)  # "не знаю"
+    unknown_fields: list[str] = field(default_factory=list)  # fields the customer may not know
+    unknown_value: str = "не знает, уточнит менеджер"
+    urgent_unknown_handoff: bool = False     # HOT lead with an unknown parameter goes to the manager at once
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -131,6 +148,14 @@ class Rules:
             cities={name: [a.lower() for a in aliases] for name, aliases in (data.get("cities") or {}).items()},
             not_required_when={f: {other: [str(v) for v in values] for other, values in (cond or {}).items()}
                                for f, cond in (data.get("not_required_when") or {}).items()},
+            style=[str(x) for x in (data.get("style") or [])],
+            category_keywords={str(k): [str(p) for p in v] for k, v in (data.get("category_keywords") or {}).items()},
+            attachment_handoff=bool(handoff.get("attachment_handoff", False)),
+            attachment_class=str(handoff.get("attachment_class") or ""),
+            unknown_patterns=pats(handoff.get("unknown_patterns")),
+            unknown_fields=list(handoff.get("unknown_fields") or []),
+            unknown_value=str(handoff.get("unknown_value") or "не знает, уточнит менеджер"),
+            urgent_unknown_handoff=bool(handoff.get("urgent_unknown_handoff", False)),
         )
 
     # ------------------------------------------------------------------ checks
@@ -162,6 +187,10 @@ class Rules:
         if any(p.search(text) for p in self.out_of_scope):
             return "out_of_scope"
         return None
+
+    def says_unknown(self, text: str) -> bool:
+        """The customer answers that he does not know ("не знаю", "без понятия")."""
+        return any(p.search(text) for p in self.unknown_patterns)
 
     def confirmation(self, text: str) -> bool | None:
         if any(p.search(text) for p in self.no_patterns):
@@ -197,6 +226,16 @@ class Rules:
         found = [value for value, cues in self.grounding.get(name, {}).items() if any(_has_cue(low, c) for c in cues)]
         return found[0] if len(found) == 1 else ""
 
+    def category_in(self, text: str, only: str | None = None) -> str:
+        """The only category whose keywords (category_keywords) are in the text, or "".
+        With only=<key>, that category if its keywords are in the text, or ""."""
+        if not self.category_keywords:
+            return ""
+        low = text.lower().replace("ё", "е")
+        cats = {only: self.category_keywords.get(only, [])} if only is not None else self.category_keywords
+        found = [c for c, pats in cats.items() if any(re.search(p, low, re.IGNORECASE) for p in pats)]
+        return found[0] if len(found) == 1 else ""
+
     def city_in(self, text: str) -> str:
         """The only known city named in the text, or ""."""
         low = text.lower().replace("ё", "е")
@@ -224,5 +263,8 @@ class Rules:
         low = text.lower().replace("ё", "е")
         return any(w in low for w in words)
 
-    def msg(self, key: str) -> str:
+    def msg(self, key: str, language: str | None = None) -> str:
+        """A fixed message; in Kazakh when the profile has "<key>_kk" and the dialogue is in Kazakh."""
+        if language and language != "ru" and self.messages.get(f"{key}_{language}"):
+            return self.messages[f"{key}_{language}"]
         return self.messages.get(key, "")
