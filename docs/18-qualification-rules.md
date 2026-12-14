@@ -1,0 +1,70 @@
+# 18. Lead qualification rules (HOT, WARM, COLD)
+
+Status: **proposal, to be confirmed with the sales manager of TOO «RUKUS» at the meeting on 14 December 2026**. After the meeting the tables in 18.2 and 18.4 are updated with the manager's decisions and the date, and the same rules are kept in the client configuration (made from `agent/profiles/technical_insulation/qualification.yaml`, sections `classification` and `handoff`). The agent applies the rules in code, from top to bottom; the language model only extracts the fields.
+
+Pilot client: TOO «RUKUS», Karaganda. The company supplies technical thermal insulation Rokaflex (synthetic rubber, made by Rokacell), Technonikol membranes, films and waterproofing, and extruded polystyrene (XPS). Customers are mostly installation and construction companies, designers and industrial sites. Inquiries come through WhatsApp, phone, e-mail and the site form, which opens a WhatsApp chat. A typical inquiry ends with a commercial offer (КП) that the manager prepares within a working day. The pilot client changed from Altay Santeh Opt to RUKUS in December 2026 (see 11.1, DIP-12).
+
+## 18.1 What the manager needs from a lead
+
+| Field | Example | Why it matters |
+|---|---|---|
+| Product category | pipe insulation, rolls, self-adhesive rolls, accessories, membranes, waterproofing, XPS | Who prepares the offer, which catalog |
+| Size | pipe 22 mm, insulation 13 mm; roll 19 mm; membrane type | Price and stock depend on it |
+| Volume | 300 running metres, 120 m², 40 rolls, or a specification file | Price, delivery, packing (pipes come in 2 m lengths and full boxes) |
+| City | Karaganda, Temirtau, Astana | Delivery terms |
+| Deadline | today, this week, for a project in spring | Priority and planning |
+| Phone, name, company | +7 7xx …, Ерлан, TOO «…» | Call back, offer for a legal entity with VAT |
+
+Required for a complete card: category, size, volume, city, deadline, phone. Name and company are asked last and are not required.
+
+## 18.2 Classes
+
+| Class | Meaning for the manager | Rule (all conditions) | What happens |
+|---|---|---|---|
+| HOT | Ready to buy or needs an offer now; call within 15 minutes in working hours | intent = buy or price; needed today or this week; phone given. Also every inquiry with a specification or project file | The lead goes to Bitrix24 at once; the manager gets a notification in Telegram |
+| WARM | Real interest, not urgent or not complete | intent = buy, price or availability; product category known; not HOT | The lead goes to Bitrix24; the manager calls during working hours |
+| COLD | No purchase intent or no product | everything else (general questions, suppliers offering goods, job seekers, unclear messages) | The lead is stored in Bitrix24 for the record; no notification |
+
+Handoff (the agent stops answering and the manager continues the chat) is separate from the class: a HOT, WARM or COLD lead can be handed off.
+
+## 18.3 Borderline cases
+
+The supervisor's example "the customer needs it today but does not know the size and the connection type" becomes, for this client, case 1.
+
+| # | Situation | Proposed class | When the manager takes over | Implemented as | Manager's decision |
+|---|---|---|---|---|---|
+| 1 | Needs pipe insulation today, does not know the pipe diameter or the thickness ("монтажник уехал"); gave a phone | HOT | At once: the agent marks the size as "не знает, уточнит менеджер", does not ask further and hands the chat over; the manager calls and helps to choose | `unknown_patterns`, `urgent_unknown_handoff` (test `test_urgent_lead_with_unknown_size_goes_to_manager`) | |
+| 2 | Same as 1, but no phone yet | WARM until the phone is given, then HOT | Right after the phone | The agent asks for the phone next; the same rule fires when it arrives | |
+| 3 | Sends a specification, a project page or a photo of a drawing | HOT | At once: the agent does not read files, the manager does | `attachment_handoff`, `attachment_class: HOT` (test `test_specification_file_goes_to_manager_as_hot`) | |
+| 4 | Knows the material and the size but not the volume ("считаем объект") | WARM | After the dialogue: the volume is marked for the manager, the agent goes on with the city and the deadline | `unknown_fields: [quantity]` (test `test_unknown_volume_without_urgency_continues`) | |
+| 5 | Large project planned for spring, asks for a preliminary price | WARM (HOT above [volume or amount threshold]) | After the phone | Threshold rule to be added after the meeting | |
+| 6 | Asks only "сколько стоит метр трубки 22×13", no date, no phone | WARM | After the dialogue ends | The agent does not name prices that are not in the price list; "the manager will give the exact amount in the offer" | |
+| 7 | Tender, contract, invoice or deferred payment | HOT if needed this week, else WARM | At once: these terms are not given by the agent | `out_of_scope_patterns` (тендер, договор, счёт на оплату, отсрочка) | |
+| 8 | Technical question: which thickness for a cold line at −20 °C, outdoor or indoor | WARM | At once if the customer insists; the agent gives only general information from the catalog and does not calculate the thickness | Knowledge base and reply checks; the model's `needs_human` flag | |
+| 9 | Small retail order (2 m of tube for an air conditioner) | WARM | After the dialogue; the manager decides whether to serve small orders | — | |
+| 10 | Complaint about a previous delivery | not classified as a sale | At once (handoff reason "complaint") | `complaint_patterns` | |
+| 11 | Supplier offers his goods, job seeker, spam | COLD | Never | — | |
+
+## 18.4 Handoff rules
+
+| Trigger | Detected by | Agent behaviour after handoff |
+|---|---|---|
+| Customer asks for a person ("позовите менеджера", "перезвоните") | Patterns in the profile | Sends one message that a manager will answer, then stays silent in this chat |
+| File or photo (specification, project) | Message type | Same; the lead is HOT |
+| Urgent lead with a phone where the customer does not know a size or the volume | Code, after the fields are merged | Same; the lead is HOT |
+| Complaint | Patterns in the profile and the model's flag | Same |
+| Tender, contract, invoice, deferred payment, discount request | Patterns in the profile | Same |
+| Question the knowledge base cannot answer (price not in the list, stock, delivery cost) | Reply checks and the model's flag | Says that the manager will clarify in the offer; hands off if the customer insists |
+| Model unavailable or invalid output | Code | Same |
+| Manager writes to the customer himself (WhatsApp Business app, iteration 2) | Message echo from WhatsApp | Silent from that moment |
+
+The agent returns to the chat only when the manager gives it back (`/release`) or closes the chat (`/close`); after `/close` the customer's next message starts a new conversation.
+
+## 18.5 Questions for the manager
+
+1. Do the three classes and their meaning match how inquiries are handled now?
+2. Decisions for cases 1–11 in 18.3.
+3. Threshold for a large order that is HOT regardless of the date (metres, m² or tenge).
+4. Are small retail orders served, and from which volume?
+5. Working hours for instant notifications and who receives them.
+6. Which Bitrix24 mode and stages are used (leads or deals only), and which stage the manager moves a lead to after the call (see DIP-25).
