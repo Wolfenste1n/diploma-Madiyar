@@ -1,0 +1,7 @@
+# Extra ablation: no reply guardrails (how many unsupported facts they stop).
+name: a3_no_guardrails
+system: agent
+datasets: [eval/datasets/dev.yaml, eval/datasets/probes.yaml]
+options: {use_guardrails: false}
+llm: {kind: ollama, base_url: "http://localhost:11434", model: "qwen2.5:3b", num_ctx: 4096, num_predict: 384, temperature: 0.2, seed: 42, think: false, timeout_s: 60, retries: 1}
+embed: {kind: ollama, base_url: "http://localhost:11434", model: bge-m3, on_cpu: true}

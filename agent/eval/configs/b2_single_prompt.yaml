@@ -1,0 +1,15 @@
+# Baseline B2: the same local model with one prompt: no retrieval, no state machine, no validation, no guardrails.
+name: b2_single_prompt
+system: b2
+datasets: [eval/datasets/dev.yaml]          # final numbers: --dataset eval/datasets/test.yaml --dataset eval/datasets/probes.yaml
+llm:
+  kind: ollama
+  base_url: http://localhost:11434
+  model: qwen2.5:3b
+  num_ctx: 4096
+  num_predict: 384
+  temperature: 0.2
+  seed: 42
+  think: false
+  timeout_s: 60
+embed: {kind: hash}

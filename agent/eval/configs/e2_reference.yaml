@@ -1,0 +1,13 @@
+# E2 / R1: the full pipeline with a hosted model, ONLY on synthetic datasets (T2-T4).
+# Real customer dialogues (T1) are never sent there: the runner refuses datasets without "synthetic: true".
+# Before running: export REFERENCE_BASE_URL=<base URL of a /v1/chat/completions API> REFERENCE_API_KEY=<key>
+name: e2_reference
+system: r1
+datasets: [eval/datasets/test.yaml, eval/datasets/probes.yaml]
+reference:
+  model: "set-the-model-name"
+  temperature: 0.2
+llm: {timeout_s: 60, retries: 1}
+embed: {kind: ollama, base_url: "http://localhost:11434", model: bge-m3, on_cpu: true}
+top_k: 3
+min_score: 0.35

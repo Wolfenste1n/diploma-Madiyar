@@ -1,0 +1,7 @@
+# Harness self-check: a fake model returns the gold labels.
+# Field scores close to 1.0 mean the runner and the metrics work.
+name: oracle
+system: oracle
+datasets: [eval/datasets/dev.yaml]
+embed: {kind: hash}
+min_score: 0.05
