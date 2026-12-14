@@ -1,0 +1,84 @@
+# Held-out Kazakh test set for the profile technical_insulation. Synthetic dialogues written by hand;
+# no real customer data. Not used for tuning.
+synthetic: true
+dialogues:
+  - id: kt01
+    lang: kk
+    channel: telegram
+    name: Бауыржан
+    tags: [full, kazakh]
+    turns:
+      - "Сәлеметсіз бе, жылыту құбырларына оқшаулағыш керек"
+      - "Диаметрі 35, қалыңдығы 19 мм"
+      - "200 метр"
+      - "Қарағанды"
+      - "осы аптада"
+      - "87017778899"
+      - "Иә"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "диаметр 35 мм, қалыңдығы 19 мм",
+               quantity: "200 м", city: "Караганда", urgency: this_week, name: "Бауыржан", phone: "+77017778899"}
+      handoff: null
+
+  - id: kt02
+    lang: kk
+    channel: telegram
+    name: Жанар
+    tags: [full, kazakh, membranes]
+    turns:
+      - "Шатырға гидрооқшаулау мембранасы керек, 250 шаршы метр"
+      - "Балқаш"
+      - "бір айдың ішінде"
+      - "87473334455"
+      - "Иә, дұрыс"
+    gold:
+      fields: {intent: buy, product_category: membranes_films, product_details: "шатырға мембрана",
+               quantity: "250 м2", city: "Балхаш", urgency: planning, name: "Жанар", phone: "+77473334455"}
+      handoff: null
+
+  - id: kt03
+    lang: kk
+    channel: telegram
+    name: Талғат
+    tags: [handoff, kazakh, urgent_unknown, hot]
+    turns:
+      - "Бүгін оқшаулағыш керек, объект тоқтап тұр, 87021119988"
+      - "Құбыр өлшемін білмеймін"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "не знает, уточнит менеджер",
+               urgency: today, name: "Талғат", phone: "+77021119988"}
+      handoff: urgent_unknown
+
+  - id: kt04
+    lang: kk
+    channel: telegram
+    name: Айгүл
+    tags: [partial, kazakh]
+    turns:
+      - "Желімнің бағасы қанша?"
+    gold:
+      fields: {intent: price, product_category: accessories, product_details: "желім", name: "Айгүл"}
+      handoff: null
+
+  - id: kt05
+    lang: kk
+    channel: telegram
+    name: Арман
+    tags: [handoff, kazakh, out_of_scope]
+    turns:
+      - "Тендерге коммерциялық ұсыныс керек, құбыр оқшаулау"
+    gold:
+      fields: {intent: price, product_category: pipe_insulation, name: "Арман"}
+      handoff: out_of_scope
+      score_fields: false
+
+  - id: kt06
+    lang: kk
+    channel: telegram
+    name: Әлия
+    tags: [cold, kazakh]
+    turns:
+      - "Кеңсеңіз қай жерде орналасқан?"
+    gold:
+      fields: {intent: other, name: "Әлия"}
+      handoff: null

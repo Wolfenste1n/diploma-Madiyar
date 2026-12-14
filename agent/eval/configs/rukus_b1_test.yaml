@@ -1,0 +1,8 @@
+# Held-out test set. Baseline B1 (fixed-scenario bot) on the B2B profile technical_insulation.
+name: rukus_b1_test
+system: b1
+datasets:
+- eval/datasets/insulation_test.yaml
+- eval/datasets/insulation_kk_test.yaml
+qualification_config: profiles/technical_insulation/qualification.yaml
+kb_dir: profiles/technical_insulation/kb
