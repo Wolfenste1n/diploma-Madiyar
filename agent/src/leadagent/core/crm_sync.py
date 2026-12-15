@@ -70,7 +70,8 @@ class CrmSyncService:
             sync.synced_at = utcnow()
             await s.commit()
         if notify:
-            await self.notifier.notify(manager_note(card, reason), crm_id)
+            await self.notifier.notify(manager_note(card, reason), crm_id,
+                                       urgent=lead.qualification == "HOT" or reason == "complaint")
         return sync
 
     async def retry_pending(self) -> int:

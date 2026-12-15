@@ -49,6 +49,15 @@ category_keywords:
   xps: ["пеноплекс", "xps", "экструд", "пенополистирол", "техноплекс"]
   pipe_insulation: ["трубк", "труб", "изоляц\\w* на труб", "құбыр", "оқшаула"]
 
+# Telegram notes about leads that are not HOT wait for the working hours; HOT leads and complaints
+# go at once (manager, 14.12: "горячие сразу, остальные утром").
+notifications:
+  defer_outside_hours: true
+  work_days: [0, 1, 2, 3, 4]
+  work_start: "09:00"
+  work_end: "18:00"
+  timezone: "Asia/Almaty"
+
 # Order in which missing fields are asked. The first missing field is asked next.
 ask_order: [product_category, product_details, quantity, city, urgency, phone, name]
 
@@ -125,12 +134,26 @@ question_topics:
 # unless the same word stem is in the knowledge-base chunks of this turn.
 claim_terms: ["бесплатн", "в стоимость", "включен", "скидк", "акци", "рассрочк", "гаранти", "бонус", "подар", "в наличии", "на складе", "отсрочк", "тегін", "жеңілдік"]
 
-# B2B classes (to be agreed with the client's manager, see docs/18-qualification-rules.md).
+# B2B classes, agreed with the pilot client's manager on 14.12.2026 (docs/18-qualification-rules.md).
 classification:
   - class: HOT
     all:
       - {field: intent, in: [buy, price]}
       - {field: urgency, in: [today, this_week]}
+      - {field: phone, present: true}
+  # Agreed with the manager (14.12.2026): material and size known, the volume is still being counted,
+  # a phone is left -> HOT (the manager calls and helps with the volume).
+  - class: HOT
+    all:
+      - {field: intent, in: [buy, price]}
+      - {field: product_details, present: true, not_in: ["не знает, уточнит менеджер"]}
+      - {field: quantity, in: ["не знает, уточнит менеджер"]}
+      - {field: phone, present: true}
+  # An order from 100 000 tenge is always HOT, even without a deadline.
+  - class: HOT
+    all:
+      - {field: intent, in: [buy, price]}
+      - {field: budget, min: 100000}
       - {field: phone, present: true}
   - class: WARM
     all:
@@ -140,6 +163,8 @@ classification:
     all: []
 
 handoff:
+  # A contract, an invoice or a deferred payment stays WARM even when the lead is urgent (manager, 14.12).
+  class_cap: {out_of_scope: WARM}
   # Explicit requests for a person.
   # Explicit requests for a person. A bare mention of "менеджер" is not enough
   # ("менеджер в прошлый раз советовал...") — the request needs a verb or must be

@@ -115,7 +115,7 @@ def build_container(settings: Settings, *, llm: LLMClient | None = None, embedde
     extra: dict[str, Any] = {}
     if senders is None:
         senders, extra = build_senders(settings)
-    notifier = ManagerNotifier(crm, senders.get("telegram"), settings.manager_telegram_chat_id)
+    notifier = ManagerNotifier(crm, senders.get("telegram"), settings.manager_telegram_chat_id, hours=rules.work_hours)
     crm_sync = CrmSyncService(sessionmaker, crm, notifier, rules, max_attempts=settings.crm_max_attempts)
     options = options or EngineOptions(llm_timeout_s=settings.llm_timeout_s, llm_retries=settings.llm_retries,
                                        max_history=settings.max_history, max_reply_chars=settings.max_reply_chars)

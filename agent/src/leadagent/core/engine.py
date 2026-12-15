@@ -575,6 +575,9 @@ class Engine:
         t.s.add(Handoff(conversation_id=t.conv.id, reason=reason))
         t.sync_reason = reason
         res.handoff_reason = reason
+        cap = self.rules.handoff_class_cap.get(reason)
+        if cap and not t.forced_class:
+            t.class_cap = cap
         return await self._reply(t, res, reply or self.rules.msg("handoff", t.language), fields, state)
 
     def _details_grounded(self, value: str, joined: str) -> bool:
@@ -614,7 +617,11 @@ class Engine:
         clean = {k: v for k, v in fields.items() if v not in (None, "")}
         t.lead.fields = clean
         t.lead.missing_fields = self.rules.missing_fields(clean)
-        t.lead.qualification = t.forced_class or self.rules.classify(clean)
+        label = t.forced_class or self.rules.classify(clean)
+        rank = {"COLD": 0, "WARM": 1, "HOT": 2}
+        if t.class_cap and rank.get(label, 0) > rank.get(t.class_cap, 2):
+            label = t.class_cap  # "договор, счёт" stays WARM even when the lead is urgent
+        t.lead.qualification = label
         t.lead.schema_version = SCHEMA_VERSION
 
     async def _send(self, t: _Turn, text: str, ask_phone: bool) -> None:
@@ -750,6 +757,7 @@ class _Turn:
     history: list[tuple[str, str]]
     sync_reason: str | None = None
     forced_class: str | None = None
+    class_cap: str | None = None
     disclosed: bool = False
     language: str = "ru"
 
