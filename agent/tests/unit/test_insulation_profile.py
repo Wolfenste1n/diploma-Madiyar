@@ -183,3 +183,19 @@ async def test_broken_kazakh_reply_is_replaced(b2b: tuple[Container, ScriptedLLM
                                intent="buy", product_category="pipe_insulation")]
     r = await say(c, "Сәлеметсіз бе, құбырға оқшаулағыш керек")
     assert "kk_reply_replaced" in r.flags and "Түсіндім" in (r.reply or "") and "?" in (r.reply or "")
+
+
+async def test_night_notes_wait_for_working_hours() -> None:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from leadagent.core.notify import ManagerNotifier, WorkHours
+    tg = CollectingSender("telegram")
+    n = ManagerNotifier(MockCRM(), tg, "42", hours=WorkHours(defer_outside=True))
+    night = datetime(2026, 12, 15, 23, 0, tzinfo=ZoneInfo("Asia/Almaty"))
+    morning = datetime(2026, 12, 16, 9, 5, tzinfo=ZoneInfo("Asia/Almaty"))
+    await n.notify("WARM заявка", urgent=False, now=night)
+    await n.notify("HOT заявка", urgent=True, now=night)
+    assert [m.text for m in tg.sent] == ["HOT заявка"] and n.deferred == ["WARM заявка"]
+    assert await n.flush_deferred(now=night) == 0
+    assert await n.flush_deferred(now=morning) == 1 and "WARM заявка" in tg.sent[-1].text and not n.deferred

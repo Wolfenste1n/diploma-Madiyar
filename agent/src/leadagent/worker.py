@@ -69,6 +69,9 @@ class Worker:
             ticks += 1
             try:
                 await self.c.crm_sync.retry_failed()
+                sent = await self.c.notifier.flush_deferred()
+                if sent:
+                    log.info("sent %d notes that waited for the working hours", sent)
                 if ticks % 10 == 0:
                     stats = await run_followups(self.c)
                     if any(stats.values()):
