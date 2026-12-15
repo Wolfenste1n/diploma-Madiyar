@@ -42,3 +42,17 @@ Status: **protocol ready, data not yet collected.**
 | Median time to commercial offer | | |
 
 Confirmed by the manager: [name, date].
+
+## 19.5 Manager's own estimate (questionnaire, 14.12.2026)
+
+Before the chats are counted, the manager gave his own estimate. It is not a measurement and is reported only as the starting point; the values in 19.4 replace it once the chats are counted.
+
+| Indicator | Manager's estimate |
+|---|---|
+| New inquiries in WhatsApp and Telegram | 6–10 per month |
+| Where new customers come from | Visits to companies, referrals, tenders |
+| Usual time to the first reply in working hours | Up to one hour |
+| Time from the first message to the commercial offer | The same day |
+| Inquiries recorded in Bitrix24 | Almost none; deals only, no leads |
+
+Agreed procedure: the manager is ready to help with the count; because of the low volume the chat history of the last 1–2 months may be used instead of waiting two weeks. Up to 30 chats may be anonymized for the test set T1 after the manager has seen the result.
