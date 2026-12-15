@@ -185,6 +185,14 @@ async def test_broken_kazakh_reply_is_replaced(b2b: tuple[Container, ScriptedLLM
     assert "kk_reply_replaced" in r.flags and "Түсіндім" in (r.reply or "") and "?" in (r.reply or "")
 
 
+async def test_invoice_for_urgent_lead_stays_warm(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    c, llm, _ = b2b
+    llm.answers = [make_output("Передам менеджеру.", intent="buy", product_category="pipe_insulation",
+                               product_details="трубка 42 мм, 13 мм", quantity="100 метров", urgency="today")]
+    r = await say(c, "Нужна трубка 42 на 13, 100 метров сегодня, выставьте счёт на оплату, 87011112233")
+    assert r.handoff_reason == "out_of_scope" and r.qualification == "WARM"
+
+
 async def test_night_notes_wait_for_working_hours() -> None:
     from datetime import datetime
     from zoneinfo import ZoneInfo

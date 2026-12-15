@@ -192,3 +192,21 @@ def test_price_inclusion_claims_are_blocked_without_evidence() -> None:
                       customer_texts=[], claim_terms=rules.claim_terms, safe_reply="safe")
     assert res.reply == "safe"
     assert any(f.startswith("blocked:unsupported_claim:") for f in res.flags)
+
+
+def test_manager_rules_from_the_questionnaire() -> None:
+    from pathlib import Path
+
+    from leadagent.core.rules import Rules, amount_in
+    r = Rules.load(Path(__file__).resolve().parents[2] / "profiles" / "technical_insulation" / "qualification.yaml")
+    unknown = r.unknown_value
+    # material and size known, volume still counted, phone left -> HOT
+    assert r.classify({"intent": "buy", "product_category": "pipe_insulation", "product_details": "трубка 22х13",
+                       "quantity": unknown, "phone": "+77010000000"}) == "HOT"
+    assert r.classify({"intent": "buy", "product_category": "pipe_insulation", "product_details": "трубка 22х13",
+                       "quantity": unknown}) == "WARM"
+    # from 100 000 tenge -> HOT
+    assert r.classify({"intent": "buy", "product_category": "xps", "budget": "150 тыс", "phone": "+77010000000"}) == "HOT"
+    assert r.classify({"intent": "buy", "product_category": "xps", "budget": "50 000 тг", "phone": "+77010000000"}) == "WARM"
+    assert amount_in("От 100 000тг") == 100000 and amount_in("1,5 млн") == 1_500_000
+    assert r.handoff_class_cap == {"out_of_scope": "WARM"} and r.work_hours.defer_outside
