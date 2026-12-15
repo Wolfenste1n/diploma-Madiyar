@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     bitrix24_custom_fields: dict[str, str] = Field(default_factory=dict)
     # dialogue state -> lead STATUS_ID, JSON; unset = standard statuses, {} = do not change statuses
     bitrix24_status_map: dict[str, str] | None = None
+    # lead: work with leads (Classic CRM mode); deal: deals and contacts (Simple CRM mode);
+    # auto: ask the portal once (crm.settings.mode.get)
+    bitrix24_entity: Literal["lead", "deal", "auto"] = "lead"
+    bitrix24_deal_stage_map: dict[str, str] | None = None
     # progressive: the CRM lead appears with the first useful message and is updated every turn;
     # final: the lead is sent only when the card is confirmed or a manager is needed
     crm_sync_mode: Literal["progressive", "final"] = "progressive"

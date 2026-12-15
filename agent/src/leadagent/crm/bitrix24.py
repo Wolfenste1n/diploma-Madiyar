@@ -6,6 +6,11 @@ fields, so a repeated run updates the same lead instead of adding a duplicate.
 
 The crm.lead.* methods are used because they work on every Bitrix24 plan; the
 newer crm.item.* family can replace them later without changing callers.
+
+Portals in the Simple CRM mode (no leads) turn every new lead into a deal and a
+contact at once, and the manager sees only the deal. For such portals the adapter
+works with deals and contacts directly (entity "deal"; "auto" asks the portal
+which mode it uses).
 """
 
 from __future__ import annotations
@@ -36,12 +41,26 @@ DEFAULT_STATUS_MAP = {
 }
 
 
+# Stages of the default deal pipeline. The agent keeps a new deal in NEW while it collects
+# the data and moves it to PREPARATION ("Подготовка документов": the offer can be prepared)
+# when the customer has confirmed the card.
+DEFAULT_DEAL_STAGE_MAP = {
+    "New": "NEW",
+    "Collecting": "NEW",
+    "Confirming": "NEW",
+    "Silent": "NEW",
+    "Handoff": "NEW",
+    "Done": "PREPARATION",
+}
+
+
 class Bitrix24CRM:
     name = "bitrix24"
 
     def __init__(self, webhook_url: str, *, originator_id: str = "leadagent", manager_user_id: int | None = None,
                  source_id: str | None = None, custom_fields: dict[str, str] | None = None,
-                 status_map: dict[str, str] | None = None,
+                 status_map: dict[str, str] | None = None, entity: str = "lead",
+                 deal_stage_map: dict[str, str] | None = None,
                  http: httpx.AsyncClient | None = None, max_retries: int = 3, backoff_s: float = 1.0) -> None:
         if not webhook_url:
             raise ValueError("BITRIX24_WEBHOOK_URL is not set")
@@ -52,6 +71,10 @@ class Bitrix24CRM:
         self.custom_fields = custom_fields or {}
         # dialogue state -> Bitrix24 lead STATUS_ID; empty = statuses are not touched
         self.status_map = dict(DEFAULT_STATUS_MAP if status_map is None else status_map)
+        if entity not in ("lead", "deal", "auto"):
+            raise ValueError("BITRIX24_ENTITY must be lead, deal or auto")
+        self.entity = entity
+        self.deal_stage_map = dict(DEFAULT_DEAL_STAGE_MAP if deal_stage_map is None else deal_stage_map)
         self.max_retries = max_retries
         self.backoff_s = backoff_s
         self._http = http or httpx.AsyncClient(timeout=20)
@@ -151,7 +174,18 @@ class Bitrix24CRM:
         first = items[0]
         return [{"ID": first["ID"], "VALUE": phone, "VALUE_TYPE": first.get("VALUE_TYPE") or "WORK"}]
 
+    async def resolve_entity(self) -> str:
+        """lead or deal. With "auto" the portal is asked once: crm.settings.mode.get returns 1 for the
+        Classic mode (leads and deals) and 2 for the Simple mode (deals only)."""
+        if self.entity == "auto":
+            mode = await self.call("crm.settings.mode.get", {})
+            self.entity = "deal" if str(mode) == "2" else "lead"
+            log.info("bitrix24 CRM mode %s: working with %ss", mode, self.entity)
+        return self.entity
+
     async def upsert_lead(self, card: LeadCard, crm_lead_id: str | None = None) -> str:
+        if await self.resolve_entity() == "deal":
+            return await self.upsert_deal(card, crm_lead_id)
         lead_id = crm_lead_id or await self.find_lead(card.key)
         status = self.status_map.get(card.stage) if card.stage else None
         if lead_id is None:
@@ -178,12 +212,106 @@ class Bitrix24CRM:
     def managed_statuses(self) -> set[str]:
         return {"NEW", *self.status_map.values()}
 
+    # ------------------------------------------------------------------ deals (Simple CRM mode)
+    async def find_deal(self, key: str) -> str | None:
+        result = await self.call("crm.deal.list", {
+            "filter": {"ORIGINATOR_ID": self.originator_id, "ORIGIN_ID": key},
+            "select": ["ID"],
+        })
+        return str(result[0]["ID"]) if result else None
+
+    async def _find_contact_by_phone(self, phone: str) -> str | None:
+        found = await self.call("crm.duplicate.findbycomm", {
+            "type": "PHONE", "values": [phone], "entity_type": "CONTACT",
+        })
+        # Bitrix24 returns an empty list when nothing is found and a dict by entity type otherwise.
+        ids = (found.get("CONTACT") or []) if isinstance(found, dict) else []
+        return str(ids[0]) if ids else None
+
+    async def _upsert_contact(self, card: LeadCard, contact_id: str | None) -> str | None:
+        """The contact of the deal: found by phone, created when the name or the phone is known,
+        and updated when the customer corrects them."""
+        if not contact_id and not card.phone and not card.name:
+            return None
+        if not contact_id and card.phone:
+            contact_id = await self._find_contact_by_phone(card.phone)
+        fields: dict[str, Any] = {}
+        if card.name:
+            fields["NAME"] = card.name
+        if contact_id is None:
+            fields.setdefault("NAME", f"Клиент из {card.source or 'мессенджера'}")
+            if card.phone:
+                fields["PHONE"] = [{"VALUE": card.phone, "VALUE_TYPE": "WORK"}]
+            if self.manager_user_id:
+                fields["ASSIGNED_BY_ID"] = self.manager_user_id
+            if self.source_id:
+                fields["SOURCE_ID"] = self.source_id
+            fields["ORIGINATOR_ID"] = self.originator_id
+            fields["ORIGIN_ID"] = card.key
+            result = await self.call("crm.contact.add", {"fields": fields})
+            return str(result)
+        if card.phone:
+            current = await self.call("crm.contact.get", {"id": contact_id}) or {}
+            if not self._has_phone_in(current, card.phone):
+                fields["PHONE"] = self._replace_phone(current, card.phone)
+        if fields:
+            await self.call("crm.contact.update", {"id": contact_id, "fields": fields})
+        return contact_id
+
+    def _deal_fields(self, card: LeadCard) -> dict[str, Any]:
+        comments = self._comments(card)
+        if card.city:
+            comments = f"<b>Город:</b> {html.escape(card.city)}<br>" + comments
+        fields: dict[str, Any] = {
+            "TITLE": card.title,
+            "COMMENTS": comments,
+            "SOURCE_DESCRIPTION": f"LeadAgent: {card.source}",
+            "ORIGINATOR_ID": self.originator_id,
+            "ORIGIN_ID": card.key,
+        }
+        if self.source_id:
+            fields["SOURCE_ID"] = self.source_id
+        if self.manager_user_id:
+            fields["ASSIGNED_BY_ID"] = self.manager_user_id
+        mapping = {"qualification": card.qualification, **{k: v for k, v in card.fields.items() if v}}
+        for key, uf_name in self.custom_fields.items():
+            if key in mapping:
+                fields[uf_name] = mapping[key]
+        return fields
+
+    async def upsert_deal(self, card: LeadCard, crm_deal_id: str | None = None) -> str:
+        deal_id = crm_deal_id or await self.find_deal(card.key)
+        stage = self.deal_stage_map.get(card.stage) if card.stage else None
+        fields = self._deal_fields(card)
+        if deal_id is None:
+            contact_id = await self._upsert_contact(card, None)
+            if contact_id:
+                fields["CONTACT_ID"] = contact_id
+            if stage:
+                fields["STAGE_ID"] = stage
+            result = await self.call("crm.deal.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}})
+            log.info("bitrix24 deal %s created for %s", result, card.key)
+            return str(result)
+        current = await self.call("crm.deal.get", {"id": deal_id}) or {}
+        contact_id = await self._upsert_contact(card, str(current.get("CONTACT_ID") or "") or None)
+        if contact_id and str(current.get("CONTACT_ID") or "") != contact_id:
+            fields["CONTACT_ID"] = contact_id
+        # Same rule as for leads: once the manager has moved the deal on, the agent leaves the stage alone.
+        if stage and str(current.get("STAGE_ID") or "NEW") in {"NEW", *self.deal_stage_map.values()}:
+            fields["STAGE_ID"] = stage
+        await self.call("crm.deal.update", {"id": deal_id, "fields": fields})
+        log.info("bitrix24 deal %s updated for %s", deal_id, card.key)
+        return deal_id
+
     async def notify_manager(self, text: str, crm_lead_id: str | None = None) -> None:
         if not self.manager_user_id:
             return
         message = text
         if crm_lead_id:
-            message += f"\n[url=/crm/lead/details/{crm_lead_id}/]Открыть лид {crm_lead_id}[/url]"
+            if self.entity == "deal":
+                message += f"\n[url=/crm/deal/details/{crm_lead_id}/]Открыть сделку {crm_lead_id}[/url]"
+            else:
+                message += f"\n[url=/crm/lead/details/{crm_lead_id}/]Открыть лид {crm_lead_id}[/url]"
         await self.call("im.notify.personal.add", {"USER_ID": self.manager_user_id, "MESSAGE": message})
 
     async def health(self) -> dict[str, Any]:
