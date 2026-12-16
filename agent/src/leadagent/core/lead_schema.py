@@ -118,7 +118,9 @@ class LeadFields(BaseModel):
 class ModelOutput(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    reply: str = Field(min_length=1, max_length=2000)
+    # An empty reply is allowed: the code then asks the next question itself (small models sometimes
+    # return only the extracted fields for messages that are not about a purchase).
+    reply: str = Field(default="", max_length=2000)
     lead: LeadFields
     qualification: str = "COLD"
     confidence: float = Field(ge=0.0, le=1.0)

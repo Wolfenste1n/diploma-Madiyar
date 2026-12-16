@@ -102,7 +102,7 @@ def build_container(settings: Settings, *, llm: LLMClient | None = None, embedde
     llm = llm or OllamaClient(
         settings.llm_base_url, settings.model_name, temperature=settings.temperature, top_p=settings.top_p,
         num_ctx=settings.num_ctx, num_predict=settings.num_predict, keep_alive=settings.llm_keep_alive,
-        think=settings.llm_think,
+        think=settings.llm_think, num_gpu=settings.llm_num_gpu,
     )
     embedder = embedder or OllamaEmbedder(settings.embed_base_url, settings.embed_model,
                                           on_cpu=settings.embed_on_cpu, timeout_s=settings.embed_timeout_s,

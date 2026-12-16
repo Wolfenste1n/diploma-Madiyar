@@ -38,7 +38,9 @@ class Settings(BaseSettings):
     temperature: float = 0.2
     top_p: float = 0.9
     num_ctx: int = 4096
-    num_predict: int = 384
+    num_predict: int = 512
+    # Layers of the model on the GPU (Ollama num_gpu); empty = Ollama decides. 99 = all layers.
+    llm_num_gpu: int | None = None
     llm_keep_alive: str = "24h"
     llm_think: bool | None = None
     max_history: int = 6

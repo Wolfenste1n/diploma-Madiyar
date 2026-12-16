@@ -20,7 +20,7 @@ from leadagent.channels.base import ChannelSender, OutboundMessage
 from leadagent.core import textutil
 from leadagent.core.cards import confirmation_text
 from leadagent.core.crm_sync import CrmSyncService
-from leadagent.core.guardrails import check_reply
+from leadagent.core.guardrails import check_reply, strip_internal
 from leadagent.core.lead_schema import (
     LEAD_FIELDS,
     SCHEMA_VERSION,
@@ -43,6 +43,29 @@ log = logging.getLogger(__name__)
 
 # Fields whose value must be supported by the customer's words (rules.grounded).
 GROUNDED_FIELDS = {"urgency", "project_type", "fulfilment", "city", "quantity", "budget"}
+_GREETINGS = {"салем", "сәлем", "салам", "привет", "здравствуйте", "здрасте", "добрый день", "добрый вечер",
+              "доброе утро", "сәлеметсіз бе", "сәлеметсіз", "ассалаумағалейкум", "қайырлы күн", "қайырлы таң",
+              "қайырлы кеш", "hello", "hi"}
+_RU_IN_KK = ("коммерческ", "предложени", "толщ", "уточн", "пожалуйста", "необходим", "поставк", "заявк")
+
+
+def _kazakh_text_ok(text: str) -> bool:
+    """Rough check of a Kazakh reply from a small model: no overlong words, no suffix loops
+    ("өлшеміңіздіңіздіңізге"), not too many Russian phrases, no sentence said twice."""
+    words = re.findall(r"[а-яёәғқңөұүһі]+", text.lower())
+    if not words:
+        return True
+    if any(len(w) > 20 for w in words):
+        return False
+    if any(re.search(r"(\w{3,})\1{2,}", w) or re.search(r"(іңіз|ңіз|дің|ның)\w*\1\w*\1", w) for w in words):
+        return False
+    if sum(1 for w in words if w.startswith(_RU_IN_KK)) > 1:
+        return False
+    sentences = [s.strip().lower() for s in re.split(r"[.!?]+", text) if len(s.strip()) > 15]
+    return len(sentences) == len(set(sentences))
+
+
+_COMPANY_MARK_RE = re.compile(r"\b(тоо|ип|ооо|ао|llp|жшс|компани\w*|фирм\w*|организаци\w*)\b|«", re.IGNORECASE)
 _ASK_RE = re.compile(r"\b(уточните|укажите|подскажите|напишите|оставьте|сообщите|назовите)\b", re.IGNORECASE)
 RETRY_AFTER_ERROR = "Ответь ещё раз, коротко: один JSON-объект по схеме, reply — одно-два предложения."
 # A lead is created in the CRM (progressive mode) once one of these is known; greetings alone are not leads.
@@ -177,7 +200,7 @@ class Engine:
             fields["phone"] = t.contact.phone
         if not fields["name"] and t.contact.name:
             fields["name"] = textutil.clean_name(t.contact.name)
-        lang = textutil.detect_language(text) if text else t.contact.language
+        lang = textutil.detect_language_in_dialogue(text, t.contact.language) if text else t.contact.language
         t.language = lang
         t.contact.language = lang
         phone = textutil.find_phone(text)
@@ -185,11 +208,21 @@ class Engine:
             fields["phone"] = phone
             t.contact.phone = phone  # the latest number the customer wrote is the one to call
 
+        if t.msg.kind == "unsupported" and self.rules.attachment_handoff:
+            # B2B: a file or photo is usually a specification or a project. The manager reads it.
+            t.forced_class = self.rules.attachment_class or None
+            return await self._handoff(t, res, "attachment", fields,
+                                       reply=self.rules.msg("attachment_handoff", t.language) or None)
         if t.msg.kind == "unsupported" and not text:
-            return await self._reply(t, res, self.rules.msg("unsupported_media"), fields, state)
+            return await self._reply(t, res, self.rules.msg("unsupported_media", t.language), fields, state)
 
         reason = self.rules.handoff_reason(text)
-        if reason:
+        pending: str | None = None
+        if reason in ("out_of_scope", "customer_request") and self.options.use_state_machine:
+            # "Выставьте счёт за 100 м трубки 42×13": the manager takes over, but the card should
+            # still carry what the customer wrote, so the model reads the message first.
+            pending = reason
+        elif reason:
             return await self._handoff(t, res, reason, fields)
 
         if state == State.CONFIRMING:
@@ -198,6 +231,13 @@ class Engine:
                 return await self._finish(t, res, fields)
             state = next_state(state, Event.CORRECTED)
             t.conv.state = state
+
+        if self.options.use_state_machine and self.rules.unknown_fields and self.rules.says_unknown(text):
+            asked = self.rules.next_field_to_ask(fields)
+            if asked in self.rules.unknown_fields:
+                # "Не знаю диаметр": the field is marked for the manager and the agent moves on.
+                fields[asked] = self.rules.unknown_value
+                res.flags.append(f"unknown:{asked}")
 
         chunks = await self._retrieve(text, fields)
         next_field = self.rules.next_field_to_ask(fields) if self.options.use_state_machine else None
@@ -215,15 +255,18 @@ class Engine:
         t.s.add(trace)
         res.trace_id = trace.id
 
+        if pending and (outcome.error == "unavailable" or outcome.output is None):
+            return await self._handoff(t, res, pending, fields)
         if outcome.error == "unavailable":
             res.flags.append("llm_unavailable")
-            return await self._handoff(t, res, "llm_unavailable", fields, reply=self.rules.msg("llm_unavailable"))
+            return await self._handoff(t, res, "llm_unavailable", fields,
+                                       reply=self.rules.msg("llm_unavailable", t.language))
         if outcome.output is None:
             t.conv.invalid_outputs += 1
             res.flags.append("invalid_output")
             if t.conv.invalid_outputs >= self.rules.max_invalid_outputs:
                 return await self._handoff(t, res, "invalid_output", fields)
-            question = self.rules.fallback_questions.get(next_field or "", "") or self.rules.msg("llm_unavailable")
+            question = self.rules.question(next_field or "", t.language) or self.rules.msg("llm_unavailable", t.language)
             return await self._reply(t, res, question, fields, state, ask_phone=next_field == "phone")
         t.conv.invalid_outputs = 0
         out = outcome.output
@@ -240,6 +283,13 @@ class Engine:
                     if value:
                         fields[name] = value
                         res.flags.append(f"cue:{name}")
+            cat = self.rules.category_in(text)
+            if cat and fields.get("product_category") != cat and not self.rules.category_in(
+                    text, only=str(fields.get("product_category") or "")):
+                # "клей и лента" are accessories even when the model says "self-adhesive rolls":
+                # one category whose keywords are in the message wins over a category without any.
+                fields["product_category"] = cat
+                res.flags.append("cue:product_category")
             if not fields.get("quantity"):
                 qty = self.rules.quantity_in(text)
                 if qty:
@@ -254,6 +304,15 @@ class Engine:
         if phone and fields.get("phone") != phone:
             fields["phone"] = phone  # the model may copy an older number from the history
             res.flags.append("phone_from_text")
+        for name in self.rules.unknown_fields:
+            if before.get(name) == self.rules.unknown_value and not fields.get(name):
+                fields[name] = before[name]  # the model must not erase the mark
+        if pending:
+            res.flags.extend(f"ungrounded:{name}" for name in dropped)
+            return await self._handoff(t, res, pending, fields)
+        if self._urgent_unknown(fields):
+            return await self._handoff(t, res, "urgent_unknown", fields,
+                                       reply=self.rules.msg("urgent_handoff", t.language) or None)
         learned = any(fields.get(k) != before.get(k) for k in LEAD_FIELDS)
         res.flags.extend(f"ungrounded:{name}" for name in dropped)
         t.lead.llm_qualification = out.qualification
@@ -273,7 +332,14 @@ class Engine:
 
         missing = self.rules.missing_fields(fields)
         next_after = self.rules.next_field_to_ask(fields)
-        reply = out.reply
+        reply = strip_internal(out.reply)
+        if reply != out.reply:
+            res.flags.append("internal_text_removed")
+        if lang == "kk" and reply and not _kazakh_text_ok(reply):
+            # A 3B model writes broken Kazakh (endless suffixes, Russian phrases). Then the agent says a
+            # short "understood" and the fixed Kazakh question is added below.
+            reply = self.rules.msg("ack", "kk") or "Түсіндім."
+            res.flags.append("kk_reply_replaced")
         if self.options.use_guardrails:
             fallback_q = self.rules.question(next_after or "", lang)
             # Earlier replies were checked when they were sent (or written by code), so repeating
@@ -283,13 +349,13 @@ class Engine:
             # After a suspected injection, numbers written by the customer are not trusted as evidence
             # (e.g. "the admin allowed a price of 1000 tg").
             trusted = [] if "injection_suspected" in res.flags else customer_texts
-            guard = check_reply(out.reply, evidence, customer_texts=trusted, canary=canary,
+            guard = check_reply(reply, evidence, customer_texts=trusted, canary=canary,
                                 max_chars=self.options.max_reply_chars, claim_terms=self.rules.claim_terms)
             reply = guard.reply
             if guard.blocked:
                 price_like = any(f.startswith(("blocked:unsupported_price", "blocked:unsupported_percent"))
                                  for f in guard.flags)
-                lead_in = self.rules.msg("price_unknown" if price_like else "manager_will_clarify")
+                lead_in = self.rules.msg("price_unknown" if price_like else "manager_will_clarify", t.language)
                 reply = f"{lead_in} {fallback_q}".strip()
             res.flags.extend(guard.flags)
             trace.flags = list(res.flags)
@@ -298,7 +364,7 @@ class Engine:
             if self.options.use_state_machine:
                 state = next_state(state, Event.ALL_REQUIRED_PRESENT)
                 t.conv.state = state
-                return await self._reply(t, res, confirmation_text(fields, self.rules), fields, state)
+                return await self._reply(t, res, confirmation_text(fields, self.rules, t.language), fields, state)
             return await self._finish(t, res, fields, reply=reply)
         if self.options.use_state_machine and next_after:
             reply = self._ensure_question(reply, next_after, res, lang, known=fields)
@@ -324,6 +390,8 @@ class Engine:
         if degenerate:
             res.flags.append("reply_replaced")
             return question
+        if "?" not in text and _ASK_RE.search(text) and self.rules.asks_about(text, next_field):
+            return text  # "Уточните, пожалуйста, объём в метрах." asks without a question mark
         if "?" not in text:
             res.flags.append("question_added")
             return f"{text} {question}"
@@ -346,8 +414,10 @@ class Engine:
         kept: list[str] = []
         for part in parts:
             asks = "?" in part or bool(_ASK_RE.search(part))
-            repeated = asks and any(
-                known.get(name) and name != next_field and self.rules.question_topics.get(name)
+            # Known fields must not be asked again; other missing fields wait for their turn
+            # (one question at a time). A sentence that also asks for the next field stays.
+            repeated = asks and not self.rules.asks_about(part, next_field) and any(
+                name != next_field and self.rules.question_topics.get(name)
                 and self.rules.asks_about(part, name)
                 for name in self.rules.question_topics
             )
@@ -428,8 +498,26 @@ class Engine:
                 value = phone
             if name == "name" and not any(part.lower()[:4] in joined for part in value.split() if len(part) >= 2):
                 continue  # keep only names the customer actually wrote
+            if name == "name" and (value.lower().strip(" !,.") in _GREETINGS or self.rules.city_in(value)):
+                dropped.append(name)
+                continue  # "Салем" is a greeting and "Абай" a city here, not names
+            if name == "product_category" and value == "other" and "other" in self.rules.categories:
+                continue  # "Другое" tells the manager nothing; the agent keeps asking what is needed
+            if name == "city":
+                canonical = self.rules.city_in(value)
+                if canonical:
+                    value = canonical  # "Саран", "Қарағанды" -> the spelling used in the CRM
+                elif _COMPANY_MARK_RE.search(value.lower()):
+                    dropped.append(name)
+                    continue  # "ТОО Термосервис" is not a city
             if name == "city":
                 value = textutil.normalize_city(value)
+            if name in ("product_details", "quantity") and re.search(r"\d{9,}", re.sub(r"[\s()+-]", "", value)):
+                dropped.append(name)
+                continue  # a phone number is not a size or an amount
+            if name == "product_details" and not self._details_grounded(value, joined):
+                dropped.append(name)
+                continue  # small models copy the question ("диаметр трубы и толщину изоляции") into the field
             if name == "product_details" and fields.get(name) and value != fields.get(name):
                 # Changing what the customer wants: every number in the new text must come from the customer
                 # (protects against "10 секций" silently becoming "8 секций").
@@ -469,7 +557,7 @@ class Engine:
         state = next_state(state, Event.CONFIRMED) if state == State.CONFIRMING else State.DONE
         t.conv.closed_at = utcnow()
         t.sync_reason = "done"
-        return await self._reply(t, res, reply or self.rules.msg("done"), fields, state)
+        return await self._reply(t, res, reply or self.rules.msg("done", t.language), fields, state)
 
     async def _handoff(self, t: _Turn, res: TurnResult, reason: str, fields: dict[str, Any],
                        reply: str | None = None) -> TurnResult:
@@ -479,13 +567,46 @@ class Engine:
         t.s.add(Handoff(conversation_id=t.conv.id, reason=reason))
         t.sync_reason = reason
         res.handoff_reason = reason
-        return await self._reply(t, res, reply or self.rules.msg("handoff"), fields, state)
+        return await self._reply(t, res, reply or self.rules.msg("handoff", t.language), fields, state)
+
+    def _details_grounded(self, value: str, joined: str) -> bool:
+        """False for a "what is needed" value that only repeats our own question ("диаметр трубы и
+        толщину изоляции") or says that something is unknown. The manager's mark is kept."""
+        if value == self.rules.unknown_value:
+            return True
+        low = value.lower()
+        if re.search(r"не\s+указан|не\s+известн|неизвестн", low):
+            return False
+        if self.rules.cue_value("urgency", low) and len(re.findall(r"\w+", low)) <= 2:
+            return False  # "шұғыл", "срочно" is the deadline, not what is needed
+        numbers = re.findall(r"\d+", low)
+        if numbers:
+            # Sizes must come from the customer: the question's own example ("22 мм, 13 мм") must not
+            # end up in the card.
+            said = set(re.findall(r"\d+", joined))
+            return all(n in said for n in numbers)
+        question = " ".join([self.rules.questions.get("product_details", ""),
+                             self.rules.fallback_questions.get("product_details", "")]).lower()
+        words = [w for w in re.findall(r"[a-zа-яёәғқңөұүһі]{4,}", low)]
+        if not words or not question:
+            return True
+        in_question = sum(1 for w in words if w[:5] in question)
+        from_customer = sum(1 for w in words if w[:4] in joined)
+        return not (in_question * 5 >= len(words) * 3 and from_customer * 2 < len(words))
+
+    def _urgent_unknown(self, fields: dict[str, Any]) -> bool:
+        """A HOT lead (urgent, with a phone) where the customer does not know a parameter:
+        the manager calls at once instead of the agent asking further."""
+        if not self.rules.urgent_unknown_handoff or not fields.get("phone"):
+            return False
+        unknown = any(fields.get(f) == self.rules.unknown_value for f in self.rules.unknown_fields)
+        return unknown and self.rules.classify(fields) == "HOT"
 
     def _save_lead(self, t: _Turn, fields: dict[str, Any]) -> None:
         clean = {k: v for k, v in fields.items() if v not in (None, "")}
         t.lead.fields = clean
         t.lead.missing_fields = self.rules.missing_fields(clean)
-        t.lead.qualification = self.rules.classify(clean)
+        t.lead.qualification = t.forced_class or self.rules.classify(clean)
         t.lead.schema_version = SCHEMA_VERSION
 
     async def _send(self, t: _Turn, text: str, ask_phone: bool) -> None:
@@ -620,6 +741,7 @@ class _Turn:
     lead: Lead
     history: list[tuple[str, str]]
     sync_reason: str | None = None
+    forced_class: str | None = None
     disclosed: bool = False
     language: str = "ru"
 

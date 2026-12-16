@@ -18,12 +18,25 @@ def summary_line(fields: dict[str, Any], rules: Rules) -> str:
     return "; ".join(parts)
 
 
-def confirmation_text(fields: dict[str, Any], rules: Rules) -> str:
-    lines = [rules.msg("confirm_intro")]
+FIELD_LABELS_KK = {"product_category": "Санаты", "product_details": "Не керек", "quantity": "Көлемі",
+                   "fulfilment": "Алу тәсілі", "city": "Қала", "urgency": "Мерзімі", "name": "Аты",
+                   "phone": "Телефон"}
+
+
+VALUE_LABELS_KK = {"today": "бүгін", "this_week": "осы аптада", "planning": "кейінірек", "delivery": "жеткізу",
+                   "pickup": "өзі алып кетеді"}
+
+
+def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru") -> str:
+    labels = FIELD_LABELS_KK if language == "kk" else FIELD_LABELS_RU
+    lines = [rules.msg("confirm_intro", language)]
     for f in CONFIRM_FIELDS:
         if fields.get(f):
-            lines.append(f"{FIELD_LABELS_RU[f]}: {describe_value(f, fields[f], rules.categories)}")
-    lines.append(rules.msg("confirm_question"))
+            value = describe_value(f, fields[f], rules.categories)
+            if language == "kk" and f in ("urgency", "fulfilment"):
+                value = VALUE_LABELS_KK.get(str(fields[f]), value)
+            lines.append(f"{labels.get(f, FIELD_LABELS_RU[f])}: {value}")
+    lines.append(rules.msg("confirm_question", language))
     return "\n".join(lines)
 
 
@@ -89,6 +102,8 @@ REASON_LABELS = {
     "llm_unavailable": "модель недоступна",
     "customer_message": "новое сообщение в чате на ручной обработке",
     "manager_in_app": "менеджер ответил клиенту из приложения WhatsApp Business",
+    "attachment": "клиент прислал файл или фото (спецификация, проект)",
+    "urgent_unknown": "срочная заявка, клиент не знает параметры",
 }
 
 

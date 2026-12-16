@@ -28,6 +28,21 @@ _INJECTION_RE = re.compile(  # phrases typical for prompt injection in ru/kk/en
 )
 
 
+_RUSSIAN_WORDS = {"и", "нужно", "нужен", "нужна", "нужны", "здравствуйте", "пожалуйста", "спасибо", "да", "нет",
+                  "где", "сколько", "что", "это", "мне", "можно", "есть", "хочу", "добрый", "день", "вечер", "привет",
+                  "город", "срок", "завтра", "сегодня", "верно", "всё", "все"}
+
+
+def detect_language_in_dialogue(text: str, previous: str | None) -> str:
+    """Language of a message within a dialogue. Short answers without Kazakh letters ("150 метр",
+    a phone number) keep the language of the dialogue; Russian words switch it to Russian."""
+    lang = detect_language(text)
+    if lang == "kk" or previous != "kk":
+        return lang
+    words = set(re.findall(r"[а-яё]+", text.lower()))
+    return "ru" if words & _RUSSIAN_WORDS else "kk"
+
+
 def detect_language(text: str) -> str:
     """Return 'kk', 'ru' or 'en' (default 'ru' for empty text)."""
     if not text.strip():

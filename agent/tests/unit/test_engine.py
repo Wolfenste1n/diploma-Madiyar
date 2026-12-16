@@ -61,10 +61,11 @@ async def test_hot_lead_when_urgent_with_phone(container: Container, llm: Script
     assert r.qualification == "HOT"
 
 
-async def test_handoff_on_request_skips_model(container: Container, llm: ScriptedLLM, crm: MockCRM) -> None:
+async def test_handoff_on_request_reads_the_message_first(container: Container, llm: ScriptedLLM,
+                                                          crm: MockCRM) -> None:
+    # No scripted answer: the model fails, the customer's request still goes to the manager.
     r = await say(container, "Позовите менеджера, пожалуйста")
     assert r.state == "Handoff" and r.handoff_reason == "customer_request"
-    assert llm.calls == []
     assert len(crm.leads) == 1
     assert "клиент просит менеджера" in crm.notifications[-1]
 
@@ -428,3 +429,31 @@ async def test_known_field_is_not_asked_again(container: Container, llm: Scripte
     r = await say(container, "Доставка в Астану")
     assert "город" not in r.reply.lower()
     assert "known_ask_dropped" in r.flags
+
+
+async def test_out_of_scope_request_keeps_the_order_details(container: Container, llm: ScriptedLLM) -> None:
+    llm.answers = [make_output("Сейчас посчитаю.", intent="buy", product_category="radiators",
+                               product_details="радиатор 10 секций", quantity="4 шт")]
+    r = await say(container, "Выставьте счёт на оплату: радиатор 10 секций, 4 шт")
+    assert r.handoff_reason == "out_of_scope" and r.state == "Handoff"
+    assert r.fields["product_details"] == "радиатор 10 секций" and r.fields["quantity"] == "4 шт"
+    assert "Сейчас посчитаю" not in (r.reply or "")  # the customer gets the handoff message, not the model's text
+
+
+async def test_size_from_the_question_example_is_dropped(container: Container, llm: ScriptedLLM) -> None:
+    llm.answers = [make_output("Уточните размер.", intent="buy", product_category="radiators",
+                               product_details="радиатор 22 секции")]
+    r = await say(container, "Нужен радиатор, обычный")
+    assert not r.fields.get("product_details")
+
+
+async def test_greeting_is_not_a_name(container: Container, llm: ScriptedLLM) -> None:
+    llm.answers = [make_output("Сәлеметсіз бе!", intent="buy", product_category="radiators", name="Салем")]
+    r = await say(container, "Салем, радиатор керек", name=None)
+    assert r.fields.get("name") in (None, "")
+
+
+async def test_empty_model_reply_gets_the_next_question(container: Container, llm: ScriptedLLM) -> None:
+    llm.answers = [make_output("", intent="buy", product_category="radiators")]
+    r = await say(container, "Нужен радиатор")
+    assert r.reply and "?" in r.reply

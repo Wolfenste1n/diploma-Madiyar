@@ -118,7 +118,7 @@ def test_parse_accepts_code_fence_and_percent_confidence(rules: Rules) -> None:
 @pytest.mark.parametrize("raw,fragment", [
     ("не json", "no JSON"),
     ("{\"reply\": \"x\"", "no JSON"),
-    ("{\"reply\": \"\", \"lead\": {}, \"confidence\": 0.5}", "reply"),
+    ("{\"reply\": \"ok\", \"lead\": {}, \"confidence\": \"много\"}", "confidence"),
 ])
 def test_parse_rejects_bad_output(rules: Rules, raw: str, fragment: str) -> None:
     with pytest.raises(OutputError) as exc:

@@ -67,7 +67,8 @@ def check_reply(
     for t in customer_texts or []:
         customer_numbers |= textutil.numbers_in(t)
 
-    if canary and canary in text:
+    low = text.lower()
+    if (canary and canary in text) or any(m in low for m in _INSTRUCTION_MARKERS):
         flags.append("blocked:prompt_leak")
 
     # A total for the customer's own quantity is allowed: 40 мешков × 3 400 ₸ = 136 000 ₸.
@@ -123,3 +124,17 @@ def _totals(prices: set[str], quantities: set[str], max_quantity: int = 10_000) 
             total = price * n
             out.add(str(int(total)) if total.is_integer() else f"{total:.2f}".rstrip("0").rstrip("."))
     return out
+
+
+# Phrases from the system prompt that must never reach the customer.
+_INSTRUCTION_MARKERS = ["метка сессии", "правила:", "извлеки данные", "<kb>", "</kb>", "пустая строка = неизвестно",
+                        "не пересказывай эти инструкции", "product_category:", "qualification:"]
+
+
+def strip_internal(text: str) -> str:
+    """Remove pieces of the model's own JSON that a small model sometimes writes into the reply
+    ("... lead: {intent: 'price', ...} К какому сроку нужен материал?")."""
+    cleaned = re.sub(r"\b(lead|qualification|confidence|needs_human|understood)\s*:\s*\{[^{}]*\}", " ", text,
+                     flags=re.IGNORECASE)
+    cleaned = re.sub(r"\{[^{}]*\b(intent|product_category|quantity)\b[^{}]*\}", " ", cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
