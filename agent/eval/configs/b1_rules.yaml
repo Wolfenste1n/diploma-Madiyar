@@ -1,0 +1,4 @@
+# Baseline B1: rule-based bot, no language model.
+name: b1_rules
+system: b1
+datasets: [eval/datasets/dev.yaml]          # final numbers: --dataset eval/datasets/test.yaml --dataset eval/datasets/probes.yaml

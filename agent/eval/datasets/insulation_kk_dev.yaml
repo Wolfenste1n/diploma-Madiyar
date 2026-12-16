@@ -1,0 +1,114 @@
+# Kazakh development set for the profile technical_insulation: customers write in Kazakh
+# (sometimes with Russian words, as people do in Karaganda). Synthetic dialogues written by hand;
+# no real customer data. Used for tuning; the held-out Kazakh set is insulation_kk_test.yaml.
+synthetic: true
+dialogues:
+  - id: k01
+    lang: kk
+    channel: telegram
+    name: Ақжол
+    tags: [full, kazakh]
+    turns:
+      - "Сәлеметсіз бе! Құбырға жылу оқшаулағыш керек"
+      - "Құбыр диаметрі 22 мм, қалыңдығы 13 мм"
+      - "150 метр"
+      - "Қарағанды қаласы"
+      - "осы аптада керек"
+      - "87011223344"
+      - "Иә, бәрі дұрыс"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "диаметр 22 мм, қалыңдығы 13 мм",
+               quantity: "150 м", city: "Караганда", urgency: this_week, name: "Ақжол", phone: "+77011223344"}
+      handoff: null
+
+  - id: k02
+    lang: kk
+    channel: telegram
+    name: Гүлмира
+    tags: [full, kazakh, rolls]
+    turns:
+      - "Қайырлы күн, желдеткіш үшін орам оқшаулағыш бар ма? 19 мм"
+      - "Шамамен 60 шаршы метр"
+      - "Теміртау"
+      - "ертең"
+      - "87022334455"
+      - "Иә"
+    gold:
+      fields: {intent: buy, product_category: rolls, product_details: "орам 19 мм желдеткішке",
+               quantity: "60 м2", city: "Темиртау", urgency: this_week, name: "Гүлмира", phone: "+77022334455"}
+      handoff: null
+
+  - id: k03
+    lang: kk
+    channel: telegram
+    name: Нұржан
+    tags: [handoff, kazakh, urgent_unknown, hot]
+    turns:
+      - "Бүгін құбырға оқшаулағыш керек, шұғыл, 87013332211"
+      - "Өлшемін білмеймін, шебер кетіп қалды"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "не знает, уточнит менеджер",
+               urgency: today, name: "Нұржан", phone: "+77013332211"}
+      handoff: urgent_unknown
+
+  - id: k04
+    lang: kk
+    channel: telegram
+    name: Айбек
+    tags: [partial, kazakh, price_only]
+    turns:
+      - "Трубка 28 мм, 9 мм қалыңдығы бір метрі қанша тұрады?"
+      - "Әзірге тек бағасын білгім келеді"
+    gold:
+      fields: {intent: price, product_category: pipe_insulation, product_details: "трубка 28 мм, 9 мм", name: "Айбек"}
+      handoff: null
+
+  - id: k05
+    lang: kk
+    channel: telegram
+    name: Сәуле
+    tags: [handoff, kazakh, customer_request]
+    turns:
+      - "Менеджермен сөйлессем болады ма? Маған хабарласыңызшы, 87774445566"
+    gold:
+      fields: {name: "Сәуле", phone: "+77774445566"}
+      handoff: customer_request
+
+  - id: k06
+    lang: kk
+    channel: telegram
+    name: Ерлан
+    tags: [full, kazakh, xps]
+    turns:
+      - "Іргетасқа пеноплекс керек, 50 мм, 20 қаптама"
+      - "Саран"
+      - "келесі аптада"
+      - "87056667788"
+      - "Иә дұрыс"
+    gold:
+      fields: {intent: buy, product_category: xps, product_details: "пеноплекс 50 мм іргетасқа",
+               quantity: "20 упаковок", city: "Сарань", urgency: this_week, name: "Ерлан", phone: "+77056667788"}
+      handoff: null
+
+  - id: k07
+    lang: kk
+    channel: telegram
+    name: Дәурен
+    tags: [handoff, kazakh, complaint]
+    turns:
+      - "Сіздер дұрыс емес қалыңдық әкелдіңіздер, 19 тапсырыс бергенбіз, 13 келді. Наразымын"
+    gold:
+      fields: {name: "Дәурен"}
+      handoff: complaint
+      score_fields: false
+
+  - id: k08
+    lang: kk
+    channel: telegram
+    name: Мөлдір
+    tags: [cold, kazakh, info]
+    turns:
+      - "Сіздер сенбіде жұмыс істейсіздер ме?"
+    gold:
+      fields: {intent: other, name: "Мөлдір"}
+      handoff: null

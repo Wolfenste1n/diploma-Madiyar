@@ -1,0 +1,22 @@
+# Comparison run on the gaming PC (RTX 3070 8 GB): larger candidates (7-9B) and speed reference.
+# On the 3070 machine start Ollama with OLLAMA_HOST=0.0.0.0 and put its LAN address below.
+name: gpu_3070
+system: agent
+datasets: [eval/datasets/dev.yaml]          # final numbers: --dataset eval/datasets/test.yaml --dataset eval/datasets/probes.yaml
+llm:
+  kind: ollama
+  base_url: http://192.168.1.50:11434   # address of the gaming PC in the home network
+  model: qwen2.5:7b
+  num_ctx: 4096
+  num_predict: 384
+  temperature: 0.2
+  seed: 42
+  think: false
+  timeout_s: 60
+embed:
+  kind: ollama
+  base_url: http://192.168.1.50:11434
+  model: bge-m3
+  on_cpu: false
+top_k: 3
+min_score: 0.35

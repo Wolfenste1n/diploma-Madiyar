@@ -1,0 +1,21 @@
+# Baseline B2 (one prompt, same model as the agent) on the B2B profile technical_insulation.
+name: rukus_b2
+system: b2
+datasets:
+- eval/datasets/insulation_dev.yaml
+- eval/datasets/insulation_dev2.yaml
+- eval/datasets/insulation_kk_dev.yaml
+llm:
+  kind: ollama
+  base_url: http://localhost:11434
+  model: qwen2.5:3b
+  num_ctx: 4096
+  num_predict: 512
+  temperature: 0.2
+  seed: 42
+  think: false
+  timeout_s: 60
+embed:
+  kind: hash
+qualification_config: profiles/technical_insulation/qualification.yaml
+kb_dir: profiles/technical_insulation/kb

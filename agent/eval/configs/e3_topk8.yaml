@@ -1,0 +1,8 @@
+# E3: retrieval with top-k = 8 instead of 3 (longer prompt, slower on 4 GB).
+name: e3_topk8
+system: agent
+datasets: [eval/datasets/dev.yaml, eval/datasets/probes.yaml]
+top_k: 8
+min_score: 0.35
+llm: {kind: ollama, base_url: "http://localhost:11434", model: "qwen2.5:3b", num_ctx: 4096, num_predict: 384, temperature: 0.2, seed: 42, think: false, timeout_s: 60, retries: 1}
+embed: {kind: ollama, base_url: "http://localhost:11434", model: bge-m3, on_cpu: true}

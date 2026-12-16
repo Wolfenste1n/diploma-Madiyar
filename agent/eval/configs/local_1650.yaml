@@ -1,0 +1,24 @@
+# Main configuration: everything on the home server (GTX 1650 Super 4 GB, Ryzen 5 2600).
+# The model name is set here and in .env (MODEL_NAME) when the candidate is chosen (E1).
+name: local_1650
+system: agent
+datasets: [eval/datasets/dev.yaml]          # final numbers: --dataset eval/datasets/test.yaml --dataset eval/datasets/probes.yaml
+repeats: 1
+llm:
+  kind: ollama
+  base_url: http://localhost:11434
+  model: qwen2.5:3b          # candidate, see docs/08; change after E1
+  num_ctx: 4096
+  num_predict: 384
+  temperature: 0.2
+  seed: 42
+  think: false               # for models with a reasoning mode (qwen3): keep it off for speed
+  timeout_s: 60
+  retries: 1
+embed:
+  kind: ollama
+  base_url: http://localhost:11434
+  model: bge-m3
+  on_cpu: true               # keeps the 4 GB of VRAM for the language model
+top_k: 3
+min_score: 0.35
