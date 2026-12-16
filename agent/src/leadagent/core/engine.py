@@ -32,7 +32,7 @@ from leadagent.core.lead_schema import (
 from leadagent.core.notify import ManagerNotifier
 from leadagent.core.prompt import PROMPT_VERSION, TurnContext, build_messages, new_canary, retry_message
 from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules
-from leadagent.core.state_machine import FINAL_STATES, Event, State, can, next_state
+from leadagent.core.state_machine import FINAL_STATES, Event, InvalidTransition, State, can, next_state
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
 from leadagent.llm.base import ChatMessage, LLMClient, LLMResult
 from leadagent.retrieval.retriever import Retriever
@@ -178,11 +178,14 @@ class Engine:
             assert conv is not None
             contact = await s.get(Contact, conv.contact_id)
             assert contact is not None
+            conv, restarted = await self._fresh_conversation(s, conv, msg)
             lead = await self._lead_for(s, conv)
             history = await self._history(s, conv.id, exclude=msg.id)
             turn = _Turn(s=s, msg=msg, conv=conv, contact=contact, lead=lead, history=history)
             fields_before, state_before = dict(lead.fields or {}), conv.state
             result = await self._process(turn)
+            if restarted:
+                result.flags.append(restarted)
             msg.processed_at = utcnow()
             if (turn.sync_reason is None and self.progressive_crm
                     and (dict(lead.fields or {}) != fields_before or conv.state != state_before)
@@ -200,6 +203,40 @@ class Engine:
         elif turn.sync_reason is not None:
             await self.crm_sync.sync(lead.id, reason=turn.sync_reason if turn.sync_reason != "done" else None)
         return result
+
+    async def _fresh_conversation(self, s: AsyncSession, conv: Conversation,
+                                  msg: Message) -> tuple[Conversation, str]:
+        """A customer who comes back after a long pause starts a new conversation, and a chat left with
+        the manager returns to the agent after a while, so that nobody is left without an answer."""
+        last = conv.last_inbound_at
+        if last is None or msg.created_at is None:
+            return conv, ""
+        gap_h = (msg.created_at - last).total_seconds() / 3600
+        state = State(conv.state)
+        if self.rules.session_restart_hours and state != State.NEW and gap_h >= self.rules.session_restart_hours:
+            try:
+                conv.state = next_state(state, Event.MANAGER_CLOSED)
+            except InvalidTransition:
+                conv.state = State.CLOSED
+            conv.auto_reply = False
+            fresh = Conversation(contact_id=conv.contact_id, state=State.NEW.value)
+            s.add(fresh)
+            await s.flush()
+            msg.conversation_id = fresh.id
+            return fresh, "session_restarted"
+        if state == State.HANDOFF and self.rules.handoff_release_hours:
+            opened = (await s.execute(
+                select(Handoff.created_at).where(Handoff.conversation_id == conv.id, Handoff.released_at.is_(None))
+                .order_by(Handoff.created_at.desc()).limit(1))).scalar_one_or_none()
+            if opened is not None and (msg.created_at - opened).total_seconds() / 3600 >= self.rules.handoff_release_hours:
+                conv.state = next_state(state, Event.MANAGER_RELEASED)
+                conv.auto_reply = True
+                conv.misunderstandings = 0
+                for h in (await s.execute(select(Handoff).where(
+                        Handoff.conversation_id == conv.id, Handoff.released_at.is_(None)))).scalars().all():
+                    h.released_at = utcnow()
+                return conv, "handoff_released_by_time"
+        return conv, ""
 
     # ======================================================================= turn
     async def _process(self, t: _Turn) -> TurnResult:
@@ -269,7 +306,9 @@ class Engine:
             state = next_state(state, Event.CORRECTED)
             t.conv.state = state
 
-        if self.options.use_state_machine and self.rules.unknown_fields and self.rules.says_unknown(text):
+        if (self.options.use_state_machine and self.rules.unknown_fields and self.rules.says_unknown(text)
+                and not self.rules.always_answer(text)):
+            # ("Не знаю, подскажите, что у вас есть" asks for the range: nothing is marked unknown.)
             asked = self.rules.next_field_to_ask(fields)
             if asked in self.rules.unknown_fields:
                 # "Не знаю диаметр": the field is marked for the manager and the agent moves on.
@@ -311,6 +350,8 @@ class Engine:
         customer_texts = [h[1] for h in t.history if h[0] == "in"] + [text]
         before = dict(fields)
         fields, dropped = self._merge(fields, out, customer_texts)
+        if self.options.use_state_machine and (self.rules.is_greeting(text) or self.rules.is_thanks(text)):
+            fields, dropped = dict(before), []  # "Привет" says nothing about the order, whatever the model filled in
         if self.options.use_state_machine:
             # Simple choices the customer stated with clear words ("заберу сам", "сегодня") are taken by
             # code when the model missed them; only one matching value counts, otherwise nothing is set.
@@ -377,7 +418,9 @@ class Engine:
             res.flags.append("low_understanding")
         else:
             t.conv.misunderstandings = 0
-        if out.needs_human:
+        off_topic = (self.options.use_state_machine and out.lead.intent == "other" and not learned
+                     and not first_turn and bool(self.rules.msg("off_topic", lang)))
+        if out.needs_human and not off_topic:
             return await self._handoff(t, res, "model_needs_human", fields)
         if t.conv.misunderstandings >= self.rules.max_misunderstandings:
             return await self._handoff(t, res, "misunderstanding", fields)
@@ -434,8 +477,8 @@ class Engine:
 
         no_question = False
         prices = self.rules.price_answer(text, lang) if self.options.use_state_machine else ""
-        quick = (self.rules.quick_answer(text, lang)
-                 if self.options.use_state_machine and textutil.looks_like_question(text) else "")
+        quick = (self.rules.quick_answer(text, lang, question=textutil.looks_like_question(text))
+                 if self.options.use_state_machine else "")
         if prices and quick and not self.rules.asks_price(text):
             prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
 
@@ -443,6 +486,15 @@ class Engine:
             # "Ты бот?": the customer is told plainly that an automated assistant answers.
             reply = self.rules.msg("bot_answer", lang) or reply
             res.flags.append("bot_question")
+        elif (self.options.use_state_machine and self.rules.is_greeting(text)
+              and self.rules.msg("greeting_again", lang)):
+            # "Привет", "Привте": a greeting back and the next question, not "Принял".
+            reply = self.rules.msg("greeting_again", lang)
+            res.flags.append("greeting")
+        elif (self.options.use_state_machine and self.rules.is_thanks(text)
+              and self.rules.msg("thanks_reply", lang)):
+            reply = self.rules.msg("thanks_reply", lang)  # "Спасибо", "Рахмет": not "Жақсы, жазып алдым"
+            res.flags.append("thanks")
         elif prices:
             # "Сколько стоит пеноплекс 50?": the lines of the client's price list, as a manager would answer.
             reply = prices
@@ -460,6 +512,10 @@ class Engine:
             reply = self.rules.msg("not_a_lead", lang)
             no_question = True
             res.flags.append("not_a_lead")
+        elif off_topic and (out.needs_human or not textutil.looks_like_question(text)):
+            # "Мяу", "Напиши эссе": not about materials. The agent says what it helps with and goes on.
+            reply = self.rules.msg("off_topic", lang)
+            res.flags.append("off_topic")
         elif lang == "kk" and self.rules.routine_replies and textutil.looks_like_question(text) and not (
                 reply and re.search(r"[әғқңөұүһі]", reply.lower()) and _kazakh_text_ok(reply)):
             # A Kazakh question with a Russian or broken Kazakh answer from the model: the manager answers it.
@@ -485,7 +541,8 @@ class Engine:
             sent = [h[1].strip() for h in t.history if h[0] == "out"]
             if reply.strip() in sent:
                 # The same long reply three times in a row reads like a broken bot.
-                reply = self._ensure_question(self.rules.ack(lang, len(sent)), next_after, res, lang, known=fields)
+                lead_in = "" if {"greeting", "thanks"} & set(res.flags) else self.rules.ack(lang, len(sent))
+                reply = self._ensure_question(lead_in, next_after, res, lang, known=fields)
                 res.flags.append("repeat_replaced")
         state = next_state(state, Event.FIELD_EXTRACTED)
         return await self._reply(t, res, reply, fields, state, ask_phone=next_after == "phone")
@@ -898,8 +955,12 @@ class Engine:
             # The first message of a conversation says that an automated assistant is answering
             # (informing users about AI systems; text in config, messages.ai_disclosure).
             note = self.rules.msg("ai_disclosure_kk" if t.language == "kk" else "ai_disclosure")
+            greet = self.rules.msg("greeting_again", t.language)
             if note and note not in text:
-                text = f"{note}\n{text}"
+                if greet and text.startswith(greet):
+                    text = f"{greet} {note}\n{text[len(greet):].strip()}"  # "Здравствуйте! Вам отвечает…"
+                else:
+                    text = f"{note}\n{text}"
             t.disclosed = True
         sender = self.senders.get(t.contact.channel)
         out_id = None
