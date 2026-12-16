@@ -31,7 +31,7 @@ from leadagent.core.lead_schema import (
 )
 from leadagent.core.notify import ManagerNotifier
 from leadagent.core.prompt import PROMPT_VERSION, TurnContext, build_messages, new_canary, retry_message
-from leadagent.core.rules import Rules
+from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules
 from leadagent.core.state_machine import FINAL_STATES, Event, State, can, next_state
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
 from leadagent.llm.base import ChatMessage, LLMClient, LLMResult
@@ -47,6 +47,20 @@ _GREETINGS = {"салем", "сәлем", "салам", "привет", "здр�
               "доброе утро", "сәлеметсіз бе", "сәлеметсіз", "ассалаумағалейкум", "қайырлы күн", "қайырлы таң",
               "қайырлы кеш", "hello", "hi"}
 _RU_IN_KK = ("коммерческ", "предложени", "толщ", "уточн", "пожалуйста", "необходим", "поставк", "заявк")
+# Words a small model mixes into Kazakh from Kyrgyz or Russian ("болсо", "бул", "менен").
+_NOT_KK = {"болсо", "бул", "менен", "кылып", "жана", "эмес", "үчүн", "керек болсо", "принял", "записал"}
+
+
+def _first_word_of_sentence(name: str, customer_texts: list[str]) -> bool:
+    """True if a one-word "name" is only the first word of a longer message ("Шатырға мембрана керек, 250 м2").
+    A name given alone or set off by a comma ("Ақерке, пеноплекс керек") stays."""
+    if len(name.split()) != 1:
+        return False
+    for text in customer_texts:
+        words = text.split()
+        if len(words) >= 4 and words[0].strip(".!").lower() == name.lower():
+            return True
+    return False
 
 
 def _kazakh_text_ok(text: str) -> bool:
@@ -61,10 +75,23 @@ def _kazakh_text_ok(text: str) -> bool:
         return False
     if sum(1 for w in words if w.startswith(_RU_IN_KK)) > 1:
         return False
+    if any(w in _NOT_KK for w in words):
+        return False
     sentences = [s.strip().lower() for s in re.split(r"[.!?]+", text) if len(s.strip()) > 15]
     return len(sentences) == len(set(sentences))
 
 
+# Words that are never a person's name ("Ты бот" was taken as a name).
+# "Нужен", "керек": the request itself, not a part of what is needed.
+_NEED_WORDS_RE = re.compile(r"(?<![\w-])(?:нужен|нужна|нужно|нужны|надо|керек|қажет)(?![\w-])", re.IGNORECASE)
+
+# "Кеңсеңіз" (your office), "Шатырға" (for the roof), "ТОО Энергосервис": words of the message, not a name.
+_NOT_A_NAME_RE = re.compile(r"(?i)(ңіз|ңыз|ғыз|ныз|ніз)\b|\b(тоо|ип|жшс|ао|ооо|llp)\b")
+
+_NOT_NAMES = {"ты", "вы", "бот", "я", "да", "нет", "ок", "это", "менеджер", "клиент", "здесь", "тут", "иә", "жоқ", "сен", "сіз"}
+# Words that say nothing about the product in "what is needed".
+_DETAIL_FILLER = {"нужен", "нужна", "нужно", "нужны", "керек", "для", "под", "или", "это", "тенге", "тг", "цена", "стоимость",
+                  "метр", "метров", "метра", "штук", "шт", "дана", "толщина", "толщиной", "диаметр", "размер", "мм"}
 _COMPANY_MARK_RE = re.compile(r"\b(тоо|ип|ооо|ао|llp|жшс|компани\w*|фирм\w*|организаци\w*)\b|«", re.IGNORECASE)
 _ASK_RE = re.compile(r"\b(уточните|укажите|подскажите|напишите|оставьте|сообщите|назовите)\b", re.IGNORECASE)
 RETRY_AFTER_ERROR = "Ответь ещё раз, коротко: один JSON-объект по схеме, reply — одно-два предложения."
@@ -186,6 +213,16 @@ class Engine:
                 f"Клиент написал в чат на ручной обработке ({t.contact.channel}, {t.contact.name or t.contact.external_chat_id}):\n{text}")
             res.state = state
             res.flags.append("handoff_active")
+            phone = textutil.find_phone(text)
+            if phone and not (t.lead.fields or {}).get("phone"):
+                # The number asked for in the handoff reply goes into the lead card; the class stays as it was.
+                t.lead.fields = {**(t.lead.fields or {}), "phone": phone}
+                t.contact.phone = phone
+                reply = self.rules.msg("phone_received", t.language)
+                if reply:
+                    await self._send(t, reply, False)
+                    res.reply = reply
+                res.flags.append("phone_saved")
             return res
 
         first_turn = state == State.NEW
@@ -283,11 +320,11 @@ class Engine:
                     if value:
                         fields[name] = value
                         res.flags.append(f"cue:{name}")
-            cat = self.rules.category_in(text)
-            if cat and fields.get("product_category") != cat and not self.rules.category_in(
-                    text, only=str(fields.get("product_category") or "")):
-                # "клей и лента" are accessories even when the model says "self-adhesive rolls":
-                # one category whose keywords are in the message wins over a category without any.
+            cat = self._category_from_keywords(customer_texts, str(fields.get("product_category") or ""),
+                                               str(before.get("product_category") or ""))
+            if cat and cat != fields.get("product_category"):
+                # "клей и лента" are accessories even when the model says "self-adhesive rolls": the category
+                # with the most keywords in what the customer wrote wins over a category with fewer or none.
                 fields["product_category"] = cat
                 res.flags.append("cue:product_category")
             if not fields.get("quantity"):
@@ -304,6 +341,21 @@ class Engine:
         if phone and fields.get("phone") != phone:
             fields["phone"] = phone  # the model may copy an older number from the history
             res.flags.append("phone_from_text")
+        if self.options.use_validation:
+            self._tidy_amounts(fields, before, customer_texts, res)
+        if not fields.get("name") and t.contact.name:
+            fields["name"] = textutil.clean_name(t.contact.name)
+        if pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
+            # "Выставьте счёт за 100 м трубки": a request for an invoice or a call about a product is a purchase.
+            fields["intent"] = "buy"
+        elif fields.get("intent") in ("", None, "other") and fields.get("product_category") not in ("", None, "other"):
+            if before.get("intent") in ("buy", "price"):
+                # A later short answer ("Темиртау") does not turn a purchase into "other".
+                fields["intent"] = before["intent"]
+                res.flags.append("intent_kept")
+            elif _NEED_WORDS_RE.search(" ".join(customer_texts)) or re.search(r"(?i)\b(возьм|купи|закаж|заказ)", " ".join(customer_texts)):
+                fields["intent"] = "buy"  # "Нужна ПВХ мембрана": a purchase
+                res.flags.append("cue:intent")
         for name in self.rules.unknown_fields:
             if before.get(name) == self.rules.unknown_value and not fields.get(name):
                 fields[name] = before[name]  # the model must not erase the mark
@@ -330,6 +382,26 @@ class Engine:
         if t.conv.misunderstandings >= self.rules.max_misunderstandings:
             return await self._handoff(t, res, "misunderstanding", fields)
 
+        if self.options.use_state_machine and self.rules.off_list(text):
+            # "Нужны трубки" from a company that does not sell them: the agent says nothing about the
+            # product and hands the request to the manager, who decides whether it can be supplied.
+            res.flags.append("off_list")
+            before = t.lead.fields or {}
+            if before.get("product_category") and before.get("product_category") != "other":
+                # "Нужен пеноплекс 50" and then "а трубки есть?": the card keeps the product from the price list.
+                fields["product_category"] = before["product_category"]
+                fields["product_details"] = before.get("product_details") or fields.get("product_details", "")
+            else:
+                fields["product_category"] = "other" if "other" in self.rules.categories else ""
+            reply = self.rules.msg("off_list_phone" if fields.get("phone") else "off_list", lang)
+            return await self._handoff(t, res, "off_list", fields, reply=reply or None)
+        if (self.options.use_state_machine and not fields.get("product_details")
+                and self.rules.price_answer(text, lang)):
+            # "Сколько стоит воронка кровельная обогреваемая?": the product in the customer's own words.
+            named = self.rules.product_in_question(text)
+            if named:
+                fields["product_details"] = named
+                res.flags.append("details_from_question")
         missing = self.rules.missing_fields(fields)
         next_after = self.rules.next_field_to_ask(fields)
         reply = strip_internal(out.reply)
@@ -360,14 +432,61 @@ class Engine:
             res.flags.extend(guard.flags)
             trace.flags = list(res.flags)
 
+        no_question = False
+        prices = self.rules.price_answer(text, lang) if self.options.use_state_machine else ""
+        quick = (self.rules.quick_answer(text, lang)
+                 if self.options.use_state_machine and textutil.looks_like_question(text) else "")
+        if prices and quick and not self.rules.asks_price(text):
+            prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
+
+        if self.options.use_state_machine and self.rules.asks_if_bot(text):
+            # "Ты бот?": the customer is told plainly that an automated assistant answers.
+            reply = self.rules.msg("bot_answer", lang) or reply
+            res.flags.append("bot_question")
+        elif prices:
+            # "Сколько стоит пеноплекс 50?": the lines of the client's price list, as a manager would answer.
+            reply = prices
+            res.flags.append("price_answer")
+        elif quick:
+            # Working hours, address, delivery: the profile's own answer, the same in both languages.
+            reply = quick
+            res.flags.append("quick_answer")
+        elif (self.options.use_state_machine and out.lead.intent == "other"
+              and not any(fields.get(k) for k in PROGRESS_FIELDS if k != "product_category")
+              and str(out.lead.product_category or "other") == "other"
+              and self.rules.msg("not_a_lead", lang)):
+            # A supplier, a job seeker: thanked, without sales questions. A category set only from a
+            # keyword ("мы производитель минваты") does not make it a lead.
+            reply = self.rules.msg("not_a_lead", lang)
+            no_question = True
+            res.flags.append("not_a_lead")
+        elif lang == "kk" and self.rules.routine_replies and textutil.looks_like_question(text) and not (
+                reply and re.search(r"[әғқңөұүһі]", reply.lower()) and _kazakh_text_ok(reply)):
+            # A Kazakh question with a Russian or broken Kazakh answer from the model: the manager answers it.
+            reply = self.rules.msg("manager_will_clarify", lang)
+            res.flags.append("kk_reply_replaced")
+        elif (self.options.use_state_machine and self.rules.routine_replies and next_after and missing
+              and not textutil.looks_like_question(text)):
+            # The customer only gave data: a short acknowledgement and the next question, as a manager
+            # would write. The model's free text here was often a retelling of the card or a question
+            # about something already known.
+            turn_no = sum(1 for d, _ in t.history if d == "out")
+            reply = self.rules.ack(lang, turn_no)
+            res.flags.append("routine_reply")
+
         if not missing:
             if self.options.use_state_machine:
                 state = next_state(state, Event.ALL_REQUIRED_PRESENT)
                 t.conv.state = state
                 return await self._reply(t, res, confirmation_text(fields, self.rules, t.language), fields, state)
             return await self._finish(t, res, fields, reply=reply)
-        if self.options.use_state_machine and next_after:
+        if self.options.use_state_machine and next_after and not no_question:
             reply = self._ensure_question(reply, next_after, res, lang, known=fields)
+            sent = [h[1].strip() for h in t.history if h[0] == "out"]
+            if reply.strip() in sent:
+                # The same long reply three times in a row reads like a broken bot.
+                reply = self._ensure_question(self.rules.ack(lang, len(sent)), next_after, res, lang, known=fields)
+                res.flags.append("repeat_replaced")
         state = next_state(state, Event.FIELD_EXTRACTED)
         return await self._reply(t, res, reply, fields, state, ask_phone=next_after == "phone")
 
@@ -498,7 +617,12 @@ class Engine:
                 value = phone
             if name == "name" and not any(part.lower()[:4] in joined for part in value.split() if len(part) >= 2):
                 continue  # keep only names the customer actually wrote
-            if name == "name" and (value.lower().strip(" !,.") in _GREETINGS or self.rules.city_in(value)):
+            if name == "name" and (value.lower().strip(" !,.") in _GREETINGS or self.rules.city_in(value)
+                                   or len(value.split()) > 3 or self.rules.category_hits(value)
+                                   or _NOT_A_NAME_RE.search(value) or _first_word_of_sentence(value, customer_texts)
+                                   or re.search(rf"(?i)\b(тоо|ип|жшс|ооо)\s+[«\"]?{re.escape(value)}", joined)
+                                   or any(w in _NOT_NAMES for w in re.findall(r"\w+", value.lower()))
+                                   or value.lower() == str(merged.get("city") or out.lead.city or "").lower()):
                 dropped.append(name)
                 continue  # "Салем" is a greeting and "Абай" a city here, not names
             if name == "product_category" and value == "other" and "other" in self.rules.categories:
@@ -533,6 +657,10 @@ class Engine:
                 if any(n not in said for n in re.findall(r"\d+", value)):
                     dropped.append(name)
                     continue
+            if name == "budget" and not (re.search(r"\d", value)
+                                         and all(n in digits for n in re.findall(r"\d+", value.replace(" ", "")))):
+                dropped.append(name)
+                continue  # a budget is an amount the customer wrote, not the model's comment
             if name in GROUNDED_FIELDS and value != fields.get(name) and not self.rules.grounded(name, value, joined):
                 dropped.append(name)
                 continue  # the customer did not say it; small models often fill fields by guess
@@ -604,6 +732,145 @@ class Engine:
         in_question = sum(1 for w in words if w[:5] in question)
         from_customer = sum(1 for w in words if w[:4] in joined)
         return not (in_question * 5 >= len(words) * 3 and from_customer * 2 < len(words))
+
+    def _category_from_keywords(self, customer_texts: list[str], current: str, previous: str = "") -> str:
+        """The category to set from keywords in everything the customer wrote, or "" to keep the current one.
+
+        The model's category stays when it has as many keyword hits as the best one. Otherwise the
+        category of the previous turn wins if it is among the best (a turn without keywords, "Темиртау",
+        cannot move the lead to another category), then the single best one."""
+        hits = self.rules.category_hits(" ".join(customer_texts))
+        if not hits:
+            return ""
+        top = max(hits.values())
+        best = [c for c, n in hits.items() if n == top]
+        if hits.get(current, 0) == top:
+            return ""
+        if previous in best:
+            return previous
+        return best[0] if len(best) == 1 else ""
+
+    def _tidy_amounts(self, fields: dict[str, Any], before: dict[str, Any], customer_texts: list[str],
+                      res: TurnResult) -> None:
+        """Keep "what is needed" and the amount apart and in the customer's own words.
+
+        - "сто метров" -> "100 метров"; a bare "60" gets the unit the customer wrote next to it;
+          a unit the customer did not write ("20 купатмас") is replaced by his own words;
+        - the amount is removed from "what is needed" ("ПВХ мембрана, площадь 600 м2" -> "ПВХ мембрана");
+        - a value without the product ("25", "100 тенге за метр") does not replace a better earlier one
+          and gets the product word the customer used ("50 мм" -> "пеноплекс 50 мм").
+        """
+        joined = " ".join(customer_texts)
+        low = joined.lower().replace("ё", "е")
+        qty = str(fields.get("quantity") or "")
+        if qty and qty != self.rules.unknown_value:
+            new_qty = textutil.words_to_digits(qty, NUMBER_WORDS)
+            nums = re.findall(r"\d+(?:[.,]\d+)?", new_qty)
+            letters = re.findall(r"[a-zа-яёәғқңөұүһі]{2,}", new_qty.lower())
+            own = ""
+            if len(nums) == 1:
+                m = re.search(rf"(?<![\d.,]){re.escape(nums[0])}\s*{UNIT_RE}", textutil.words_to_digits(low, NUMBER_WORDS))
+                own = f"{nums[0]} {m.group(1)}" if m else ""
+            if own and (not letters or any(w[:4] not in low for w in letters)):
+                new_qty = own  # "60" -> "60 метров", "20 купатмас" -> "20 қаптама"
+            if new_qty != qty:
+                fields["quantity"] = new_qty
+                res.flags.append("quantity_tidied")
+            qty = new_qty
+        det = str(fields.get("product_details") or "")
+        if not det or det == self.rules.unknown_value:
+            return
+        q_nums = set(re.findall(r"\d+(?:[.,]\d+)?", qty))
+        if q_nums:
+            parts = [p.strip() for p in re.split(r"\s*[,;]\s*|\s+—\s+|\s+-\s+", det) if p.strip()]
+            kept = []
+            for part in parts:
+                p_nums = set(re.findall(r"\d+(?:[.,]\d+)?", part))
+                is_amount = p_nums and p_nums <= q_nums and re.search(UNIT_RE, part.lower()) and not re.search(r"мм|mm", part.lower())
+                if not is_amount:
+                    kept.append(part)
+            if kept and len(kept) != len(parts):
+                det = ", ".join(kept)
+                res.flags.append("amount_removed_from_details")
+        words = [w for w in re.findall(r"[a-zа-яёәғқңөұүһі]{3,}", det.lower())
+                 if w not in _DETAIL_FILLER and not re.fullmatch(UNIT_RE, w)]
+        old = str(before.get("product_details") or "")
+        if not words:
+            if old and old != det and re.findall(r"[a-zа-яёәғқңөұүһі]{3,}", old.lower()):
+                det = old  # "25" must not replace "самоклей 19мм для вентиляции"
+                res.flags.append("details_kept")
+            else:
+                product = self._product_word(low, str(fields.get("product_category") or ""))
+                if product and det.lower().startswith(product.lower()):
+                    product = ""  # "рулона 19 мм" already starts with it: no "рулона рулона"
+                if product:
+                    det = f"{product} {det}"
+                    res.flags.append("details_product_added")
+                elif not re.search(r"\d+\s*(мм|mm)|\d+\s*[хx×*/]\s*\d+", det.lower()):
+                    det = ""  # "100 тенге за метр": no product and no size
+                    res.flags.append("details_dropped")
+        elif not re.search(r"\d", det):
+            grounded = sum(1 for w in words if w[:4] in low)
+            if grounded * 2 < len(words):
+                det = old if old != det else ""  # "оса керек", "рука 76 мм": not what the customer wrote
+                res.flags.append("details_ungrounded")
+        if det and det != self.rules.unknown_value:
+            # A product word the customer never wrote ("клей-пена" for "монтажная пена") is the model's guess.
+            raw_low = joined.lower()
+            det_low = det.lower()
+            invented = [pt for pats in self.rules.category_keywords.values() for pt in pats
+                        if (re.search(pt, det_low) or re.search(pt, det_low.replace("ё", "е")))
+                        and not (re.search(pt, low, re.IGNORECASE) or re.search(pt, raw_low, re.IGNORECASE))]
+            if invented:
+                det = old if old != det and not any(re.search(pt, old, re.IGNORECASE) for pt in invented) else ""
+                if old == self.rules.unknown_value:
+                    det = old  # the manager's mark ("не знает") stays
+                elif not det:
+                    det = self._product_phrase(low, str(fields.get("product_category") or ""))
+                res.flags.append("details_product_invented")
+            det = _NEED_WORDS_RE.sub(" ", det)
+            # Words the customer never wrote ("Основа", "парапетная") are taken out; his own stay.
+            kept_words = [w for w in det.split()
+                          if not re.fullmatch(r"[a-zа-яёәғқңөұүһі-]{4,}[,.]?", w.lower())
+                          or w.lower().replace("ё", "е").strip(",.")[:4] in low]
+            if kept_words != det.split() and any(re.search(r"[a-zа-яёәғқңөұүһі]{4,}", w.lower()) for w in kept_words):
+                det = " ".join(kept_words)
+                uniq: list[str] = []
+                for part in (p.strip() for p in re.split(r",\s+", det)):
+                    if part and not set(part.lower().split()) <= {w for p in uniq for w in p.lower().split()}:
+                        uniq.append(part)  # "…, воронка" adds nothing to "воронка кровельная обогреваемая"
+                det = ", ".join(uniq)
+                res.flags.append("details_words_removed")
+            det = " ".join(det.split()).strip(" ,.")
+        fields["product_details"] = det
+
+    def _product_phrase(self, low_text: str, category: str) -> str:
+        """The customer's own words that name the product ("монтажная пена"), found by the category keywords."""
+        for p in self.rules.category_keywords.get(category, []):
+            m = re.search(p, low_text, re.IGNORECASE)
+            if m:
+                start, end = m.start(), m.end()
+                while start > 0 and low_text[start - 1].isalpha():
+                    start -= 1
+                while end < len(low_text) and low_text[end].isalpha():
+                    end += 1
+                return low_text[start:end]
+        return ""
+
+    def _product_word(self, low_text: str, category: str = "") -> str:
+        """The customer's own word for the product, found by the category keywords ("пеноплекс", "самоклей")."""
+        groups = [self.rules.category_keywords.get(category, [])] if category else []
+        for pats in groups or list(self.rules.category_keywords.values()):
+            for p in pats:
+                m = re.search(p, low_text, re.IGNORECASE)
+                if m:
+                    start = m.start()
+                    while start > 0 and low_text[start - 1].isalpha():
+                        start -= 1
+                    word = re.match(r"\w+", low_text[start:])
+                    if word and len(word.group(0)) >= 4:
+                        return word.group(0)
+        return ""
 
     def _urgent_unknown(self, fields: dict[str, Any]) -> bool:
         """A HOT lead (urgent, with a phone) where the customer does not know a parameter:

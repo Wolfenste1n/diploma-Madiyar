@@ -18,7 +18,7 @@ from leadagent.core.rules import Rules
 from leadagent.llm.base import ChatMessage
 from leadagent.retrieval.store import Chunk
 
-PROMPT_VERSION = "p5"  # p5: role and style lines from the client profile
+PROMPT_VERSION = "p6"  # p6: details without the amount, amount in the customer's units
 
 LANG_NAMES = {"ru": "русском", "kk": "казахском", "en": "английском"}
 
@@ -68,7 +68,8 @@ def system_prompt(rules: Rules, ctx: TurnContext, canary: str) -> str:
 Извлеки данные о клиенте в поле lead. Пустая строка = неизвестно. Не придумывай значения: заполняй поле, только если клиент это сказал.
 - intent: buy (хочет купить), price (спрашивает цену), availability (наличие), consultation (совет), other.
 - product_category: одно из: {cats}.
-- product_details: что именно нужно (модель, размер, мощность), коротко.
+- product_details: что именно нужно (товар и размер) словами клиента, коротко, без количества.
+- quantity: сколько нужно, с единицей, как написал клиент (300 м, 40 рулонов, 20 пачек).
 - urgency: today, this_week, planning. fulfilment: delivery, pickup. project_type: apartment, house, commercial.
 - phone: только если клиент написал номер.
 qualification: HOT (готов купить скоро и оставил контакт), WARM (интерес есть), COLD (слабый интерес).

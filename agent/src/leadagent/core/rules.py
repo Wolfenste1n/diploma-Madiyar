@@ -59,8 +59,12 @@ class ClassRule:
 
 QTY_RE = re.compile(
     r"(?<![\w/×x*.,-])(\d+(?:[.,]\d+)?)\s*(мешк\w*|штук\w*|шт\b|куб\w*|м³|м3\b|м²|м2\b|кв\.?\s?м\b|тонн\w*|т\b"
-    r"|лист\w*|упаков\w*|поддон\w*|рулон\w*|метр\w*|дана\b|қап\w*)"
+    r"|лист\w*|упаков\w*|поддон\w*|рулон\w*|метр\w*|дана\b|қап\w*|пач\w*|банк\w*|шелек\w*|коробк\w*"
+    r"|орам\w*|шаршы\s+метр\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*|м\b)"
 )
+# Units the customer may write after an amount; used to put the unit back next to a bare number.
+UNIT_RE = (r"(шаршы\s+метр\w*|квадрат\w*|кв\.?\s?м\b|м²|м2\b|м³|м3\b|метр\w*|м\b|рулон\w*|орам\w*|штук\w*|шт\b"
+           r"|дана\b|куб\w*|пач\w*|банк\w*|шелек\w*|упаков\w*|қаптама\w*|қап\w*|коробк\w*|лист\w*|мешк\w*|поддон\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*)")
 
 
 def _has_cue(text: str, cue: str) -> bool:
@@ -80,6 +84,32 @@ NUMBER_WORDS = {"один": "1", "одна": "1", "одну": "1", "одного
                 "тоқсан": "90", "жүз": "100", "мың": "1000"}
 CITY_ALIASES = {"астана": ["нур-султан", "нурсултан", "столиц", "левый берег", "правый берег", "есиль"],
                 "алматы": ["алма-ат"], "косшы": ["қосшы"]}
+
+
+@dataclass
+class PriceItem:
+    """One line of the client's price list."""
+
+    name: str
+    unit: str
+    price: int | None                 # None = "по запросу"
+    size: str = ""                    # thickness or density as the customer may write it ("50")
+    pack: str = ""                    # what is in one package
+    patterns: list[re.Pattern[str]] = field(default_factory=list)  # the group's words ("пвх", "минвата")
+    own: list[re.Pattern[str]] = field(default_factory=list)       # the item's own words ("logicroof")
+    category: str = ""                                               # its category key, if the group gives one
+
+
+@dataclass
+class PriceList:
+    items: list[PriceItem] = field(default_factory=list)
+    ask: list[re.Pattern[str]] = field(default_factory=list)  # "цена", "сколько стоит", "бағасы"
+    avail: list[re.Pattern[str]] = field(default_factory=list)  # "есть ли", "в наличии", "бар ма"
+    notes: dict[str, str] = field(default_factory=dict)       # language -> line after the prices
+    max_lines: int = 5
+    # Strict mode: the agent sells only what is in the price list; these words name products that are not.
+    strict: bool = False
+    off_list: list[re.Pattern[str]] = field(default_factory=list)
 
 
 @dataclass
@@ -122,9 +152,18 @@ class Rules:
     unknown_fields: list[str] = field(default_factory=list)  # fields the customer may not know
     unknown_value: str = "не знает, уточнит менеджер"
     urgent_unknown_handoff: bool = False     # HOT lead with an unknown parameter goes to the manager at once
+    # Replies: when the customer only gives data, the agent answers with a short acknowledgement and the
+    # fixed question for the next field (the model's free text is used when the customer asks something).
+    routine_replies: bool = False
+    acks: dict[str, list[str]] = field(default_factory=dict)          # language -> acknowledgements
+    bot_question: list[re.Pattern[str]] = field(default_factory=list)  # "ты бот?"
+    # Fixed answers to common questions (working hours, address, delivery), by language.
+    quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str]]] = field(default_factory=list)
     work_hours: WorkHours = field(default_factory=WorkHours)
     # Classes the lead cannot go above for a handoff reason ("договор, счёт — WARM").
     handoff_class_cap: dict[str, str] = field(default_factory=dict)
+    # Prices the agent may name: the client's own price list (empty = the manager names all prices).
+    price_list: PriceList = field(default_factory=PriceList)
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -184,8 +223,14 @@ class Rules:
             unknown_fields=list(handoff.get("unknown_fields") or []),
             unknown_value=str(handoff.get("unknown_value") or "не знает, уточнит менеджер"),
             urgent_unknown_handoff=bool(handoff.get("urgent_unknown_handoff", False)),
+            routine_replies=bool((data.get("replies") or {}).get("routine", False)),
+            acks={str(lang): [str(a) for a in items] for lang, items in ((data.get("replies") or {}).get("ack") or {}).items()},
+            bot_question=pats((data.get("replies") or {}).get("bot_question_patterns")),
             work_hours=_work_hours(data.get("notifications") or {}),
             handoff_class_cap={str(k): str(v) for k, v in (handoff.get("class_cap") or {}).items()},
+            price_list=_price_list(data.get("price_list") or {}),
+            quick_answers=[(pats(item.get("patterns")), {str(k): str(v) for k, v in item.items() if k != "patterns"})
+                           for item in (data.get("replies") or {}).get("quick_answers") or []],
         )
 
     # ------------------------------------------------------------------ checks
@@ -266,6 +311,125 @@ class Rules:
         found = [c for c, pats in cats.items() if any(re.search(p, low, re.IGNORECASE) for p in pats)]
         return found[0] if len(found) == 1 else ""
 
+    def category_hits(self, text: str) -> dict[str, int]:
+        """How many keyword patterns of each category are in the text (categories without hits left out)."""
+        low = text.lower().replace("ё", "е")
+        hits = {c: sum(1 for p in pats if re.search(p, low, re.IGNORECASE)) for c, pats in self.category_keywords.items()}
+        return {c: n for c, n in hits.items() if n}
+
+    def ack(self, language: str, turn: int) -> str:
+        """A short acknowledgement ("Принял.", "Записал."), a different one on each turn."""
+        items = self.acks.get(language) or self.acks.get("ru") or []
+        return items[turn % len(items)] if items else ""
+
+    def quick_answer(self, text: str, language: str) -> str:
+        """The fixed answer to a common question in the text, or "" (one answer per message)."""
+        for patterns, texts in self.quick_answers:
+            if any(p.search(text) for p in patterns):
+                return texts.get(language) or texts.get("ru", "")
+        return ""
+
+    def price_answer(self, text: str, language: str) -> str:
+        """Prices from the client's price list for the products named in a price question, or "".
+
+        "Сколько стоит пеноплекс 50?" -> the line for Пеноплекс 50 мм. A number in the message that is
+        the size of some matched items keeps only those items. Only lines of the price list are used,
+        nothing is calculated."""
+        pl = self.price_list
+        asks_price = any(p.search(text) for p in pl.ask)
+        if not pl.items or not (asks_price or any(p.search(text) for p in pl.avail)):
+            return ""
+        low = text.lower().replace("ё", "е")
+        # A brand or a model named by the customer ("ПВХ Logicroof") wins over the words of its group ("ПВХ").
+        found = ([it for it in pl.items if any(p.search(low) for p in it.own)]
+                 or [it for it in pl.items if any(p.search(low) for p in it.patterns)])
+        if not found:
+            # "Сколько стоит плёнка?": the lines of the category the message is about.
+            hits = self.category_hits(low)
+            if hits:
+                best = max(hits.values())
+                cats = {c for c, n in hits.items() if n == best}
+                found = [it for it in pl.items if it.category in cats]
+        if not found:
+            return ""
+        # Sizes: numbers that are not an amount ("30 пачек" is not 30 мм).
+        sizes_text = re.sub(rf"(?<![\d.,])\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", low)
+        numbers = {n.replace(".", ",") for n in re.findall(r"(?<![\d.,])(\d{1,3}(?:[.,]\d)?)(?![\d.,]*\d)", sizes_text)}
+        if len(found) > 1:
+            # "Воронка кровельная обогреваемая": the lines whose names fit the customer's words best.
+            said = {w[:5] for w in re.findall(r"[a-zа-яёәғқңөұүһі]{3,}", low)}
+
+            def fit(it: PriceItem) -> int:
+                words = {w[:5] for w in re.findall(r"[a-zа-яёәғқңөұүһі]{3,}", it.name.lower().replace("ё", "е"))}
+                return len(words & said) - len(words - said)
+
+            best_fit = max(fit(it) for it in found)
+            if any(fit(it) < best_fit for it in found) and best_fit > 0:
+                found = [it for it in found if fit(it) == best_fit]
+        sized = [it for it in found if it.size and it.size in numbers]
+        kk = language == "kk"
+        lines: list[str] = []
+        missing_size = ""
+        asked_mm = [n.replace(".", ",") for n in re.findall(r"(\d+(?:[.,]\d)?)\s*(?:мм|mm|миллиметр)", low)]
+        if sized:
+            found = sized
+        elif asked_mm and any(it.size for it in found):
+            # "Пеноплекс 40 мм": not in the price list. The sizes that are there, and the manager for the rest.
+            missing_size = asked_mm[0]
+        for it in found[:pl.max_lines]:
+            if it.price is None:
+                cost = "бағасын менеджер сұраныс бойынша айтады" if kk else "цену менеджер сообщит по запросу"
+            else:
+                cost = f"{it.price:,}".replace(",", " ") + f" ₸/{it.unit}"
+            pack = f" ({it.pack})" if it.pack else ""
+            lines.append(f"— {it.name}{pack}: {cost}")
+        rest = len(found) - len(lines)
+        if rest > 0:
+            lines.append(f"…және прайста тағы {rest} позиция бар" if kk else f"…и ещё {rest} поз. в прайсе")
+        head = "Прайс бойынша (бағалар ҚҚС-пен):" if kk else "По прайсу (цены с НДС):"
+        note = pl.notes.get(language) or pl.notes.get("ru", "")
+        if not asks_price:
+            # "Техноэласт есть?": the price list is not the stock, so the manager confirms it.
+            note = pl.notes.get(f"avail_{language}") or pl.notes.get("avail_ru") or note
+        if missing_size:
+            head = (f"{missing_size} мм өлшемі прайста жоқ. Прайс бойынша бар (бағалар ҚҚС-пен):" if kk
+                    else f"Размера {missing_size} мм в прайсе нет. По прайсу есть (цены с НДС):")
+            note = ("Басқа өлшем керек болса, менеджер жеткізу мүмкіндігін нақтылайды." if kk
+                    else "Если нужен именно такой размер, менеджер уточнит возможность поставки.")
+        return "\n".join([head, *lines] + ([note] if note else []))
+
+    def off_list(self, text: str) -> bool:
+        """True if the message names a product that is not in the price list (strict mode only).
+
+        "Нужны трубки Rokaflex", "минвата Rockwool": the manager decides, the agent does not answer
+        about products it does not sell."""
+        pl = self.price_list
+        return pl.strict and any(p.search(text) for p in pl.off_list)
+
+    def product_in_question(self, text: str) -> str:
+        """The product as the customer wrote it in a price question, or "".
+
+        "Сколько стоит воронка кровельная обогреваемая?" -> "воронка кровельная обогреваемая". Only the
+        customer's words: the price words, greetings and punctuation are removed."""
+        rest = text
+        for p in self.price_list.ask + self.price_list.avail:
+            rest = p.sub(" ", rest)
+        rest = re.sub(r"(?i)\b(здравствуйте|добрый\s+день|добрый\s+вечер|привет|сәлеметсіз\s+бе|подскажите|"
+                      r"пожалуйста|у\s+вас|а|и|на|за|какая|какой|скажите|сколько|стоит|будет|есть|ли)\b", " ", rest)
+        rest = re.sub(r"[?!.,:;]+", " ", rest)
+        words = [w for w in rest.split() if not re.match(r"(?i)(баға|бағас|қанша|тұра|құн|неше|сы$|ма$)", w)]
+        rest = " ".join(words)
+        if not 1 <= len(words) <= 6 or not self.category_hits(rest):
+            return ""
+        return rest
+
+    def asks_price(self, text: str) -> bool:
+        """True if the message asks for a price ("сколько стоит", "бағасы")."""
+        return any(p.search(text) for p in self.price_list.ask)
+
+    def asks_if_bot(self, text: str) -> bool:
+        return any(p.search(text) for p in self.bot_question)
+
     def city_in(self, text: str) -> str:
         """The only known city named in the text, or ""."""
         low = text.lower().replace("ё", "е")
@@ -298,6 +462,28 @@ class Rules:
         if language and language != "ru" and self.messages.get(f"{key}_{language}"):
             return self.messages[f"{key}_{language}"]
         return self.messages.get(key, "")
+
+
+def _price_list(cfg: dict[str, Any]) -> PriceList:
+    """The price_list block: groups of items sharing patterns and a unit."""
+    items = []
+    for group in cfg.get("groups") or []:
+        group_pats = [str(p) for p in group.get("match") or []]
+        for it in group.get("items") or []:
+            own = [str(p) for p in it.get("match") or []]
+            price = it.get("price")
+            items.append(PriceItem(
+                name=str(it["name"]), unit=str(it.get("unit") or group.get("unit") or ""),
+                price=int(price) if isinstance(price, (int, float)) else None,
+                size=str(it.get("size") or ""), pack=str(it.get("pack") or ""),
+                patterns=[re.compile(p, re.IGNORECASE) for p in group_pats],
+                own=[re.compile(p, re.IGNORECASE) for p in own], category=str(group.get("category") or "")))
+    return PriceList(items=items, ask=[re.compile(p, re.IGNORECASE) for p in cfg.get("ask_patterns") or []],
+                     avail=[re.compile(p, re.IGNORECASE) for p in cfg.get("availability_patterns") or []],
+                     notes={str(k): str(v) for k, v in (cfg.get("note") or {}).items()},
+                     max_lines=int(cfg.get("max_lines", 5)), strict=bool(cfg.get("strict", False)),
+                     off_list=[re.compile(p, re.IGNORECASE) for p in cfg.get("off_list_patterns") or []])
+
 
 def _work_hours(cfg: dict[str, Any]) -> WorkHours:
     def hm(v: str, default: time) -> time:

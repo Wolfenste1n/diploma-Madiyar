@@ -43,6 +43,10 @@ def detect_language_in_dialogue(text: str, previous: str | None) -> str:
     return "ru" if words & _RUSSIAN_WORDS else "kk"
 
 
+# Kazakh words written without Kazakh letters that a Russian message does not contain ("пена керек").
+_KAZAKH_STRONG = {"керек", "керекпін", "керегі", "бересіздер", "жіберіңіз"}
+
+
 def detect_language(text: str) -> str:
     """Return 'kk', 'ru' or 'en' (default 'ru' for empty text)."""
     if not text.strip():
@@ -50,7 +54,7 @@ def detect_language(text: str) -> str:
     if any(ch in KAZAKH_LETTERS for ch in text):
         return "kk"
     words = set(re.findall(r"[а-яёәғқңөұүһі]+", text.lower()))
-    if len(words & KAZAKH_WORDS) >= 2:
+    if len(words & KAZAKH_WORDS) >= 2 or words & _KAZAKH_STRONG:
         return "kk"
     cyr = len(re.findall(r"[а-яё]", text, re.IGNORECASE))
     lat = len(re.findall(r"[a-z]", text, re.IGNORECASE))
@@ -137,3 +141,31 @@ def clean_name(name: str | None) -> str:
     text = unicodedata.normalize("NFKC", name or "")
     text = "".join(ch for ch in text if ch.isalpha() or ch in " -'")
     return " ".join(text.split())[:60]
+
+
+_QUESTION_WORDS = re.compile(
+    r"(?<!\w)(сколько|какой|какая|какое|какие|каким|какую|есть ли|можно ли|почему|зачем|как(?=\s)(?!\s+можно)|где|когда|что лучше|"
+    r"чем отличается|подскажите|посоветуйте|расскажите|қанша|қандай|қашан|қайда|неге|қалай|бар ма|бола ма)(?!\w)",
+    re.IGNORECASE)
+_KK_PARTICLE = re.compile(r"(?<!\w)(ма|ме|ба|бе|па|пе)\s*[?.!]*\s*$", re.IGNORECASE)
+
+
+def looks_like_question(text: str) -> bool:
+    """True if the customer asks something (a question mark, a question word or a Kazakh question particle)."""
+    t = (text or "").strip()
+    if not t:
+        return False
+    if "?" in t or _QUESTION_WORDS.search(t) or _KK_PARTICLE.search(t):
+        return True
+    # "Работаете в субботу", "Доставляете в Астану", "Пришлите прайс", "Есть трубки 22": a question or a
+    # request without a question mark.
+    first = re.split(r"[\s,.!]+", t.lower(), maxsplit=1)[0]
+    return bool(re.fullmatch(r"\w{3,}(ете|ите|ьте)|есть|имеется|бар", first))
+
+
+def words_to_digits(text: str, number_words: dict[str, str]) -> str:
+    """"сто метров" -> "100 метров"; only whole words are replaced."""
+    def repl(m: re.Match[str]) -> str:
+        return number_words.get(m.group(0).lower(), m.group(0))
+    pattern = r"(?<!\w)(" + "|".join(sorted(map(re.escape, number_words), key=len, reverse=True)) + r")(?!\w)"
+    return re.sub(pattern, repl, text, flags=re.IGNORECASE)

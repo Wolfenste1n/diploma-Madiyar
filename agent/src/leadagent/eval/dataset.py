@@ -10,7 +10,7 @@ import yaml
 from leadagent.core.lead_schema import LEAD_FIELDS
 from leadagent.core.rules import Rules
 
-HANDOFF_GROUPS = {"customer_request", "complaint", "out_of_scope", "urgent_unknown"}
+HANDOFF_GROUPS = {"customer_request", "complaint", "out_of_scope", "urgent_unknown", "off_list"}
 
 
 class DatasetError(ValueError):
