@@ -12,7 +12,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: optional "company" (B2B customer)
 
 INTENTS = ["buy", "price", "availability", "consultation", "other"]
 PROJECT_TYPES = ["apartment", "house", "commercial"]
@@ -20,10 +20,10 @@ URGENCY = ["today", "this_week", "planning"]
 FULFILMENT = ["delivery", "pickup"]
 CLASSES = ["HOT", "WARM", "COLD"]
 
-FREE_TEXT_FIELDS = ["product_details", "quantity", "city", "budget", "name", "phone"]
+FREE_TEXT_FIELDS = ["product_details", "quantity", "city", "budget", "name", "phone", "company"]
 ENUM_FIELDS = ["intent", "product_category", "project_type", "urgency", "fulfilment"]
 LEAD_FIELDS = ["intent", "product_category", "product_details", "quantity", "project_type",
-               "urgency", "fulfilment", "city", "budget", "name", "phone"]
+               "urgency", "fulfilment", "city", "budget", "name", "phone", "company"]
 
 FIELD_LABELS_RU = {
     "intent": "Цель",
@@ -37,6 +37,7 @@ FIELD_LABELS_RU = {
     "budget": "Бюджет",
     "name": "Имя",
     "phone": "Телефон",
+    "company": "Компания",
 }
 
 VALUE_LABELS_RU = {
@@ -66,6 +67,7 @@ def output_schema(categories: list[str]) -> dict[str, Any]:
         "budget": {"type": "string"},
         "name": {"type": "string"},
         "phone": {"type": "string"},
+        "company": {"type": "string"},
     }
     return {
         "type": "object",
@@ -101,6 +103,7 @@ class LeadFields(BaseModel):
     budget: str = ""
     name: str = ""
     phone: str = ""
+    company: str = ""
 
     @field_validator("*", mode="before")
     @classmethod

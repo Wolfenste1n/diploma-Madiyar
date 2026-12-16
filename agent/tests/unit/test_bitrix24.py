@@ -167,3 +167,11 @@ async def test_existing_contact_is_found_by_phone() -> None:
     deal = respx.post(f"{HOOK}/crm.deal.add").mock(return_value=httpx.Response(200, json={"result": 13}))
     await deal_crm().upsert_lead(card(name="Ерлан"))
     assert not add_contact.called and body(deal.calls[0])["fields"]["CONTACT_ID"] == "44"
+
+
+@respx.mock
+async def test_company_goes_to_lead_company_title() -> None:
+    respx.post(f"{HOOK}/crm.lead.list").mock(return_value=httpx.Response(200, json={"result": []}))
+    add = respx.post(f"{HOOK}/crm.lead.add").mock(return_value=httpx.Response(200, json={"result": 9}))
+    await Bitrix24CRM(HOOK, backoff_s=0).upsert_lead(card(fields={"company": "ТОО Монтаж Строй"}))
+    assert body(add.calls[0])["fields"]["COMPANY_TITLE"] == "ТОО Монтаж Строй"

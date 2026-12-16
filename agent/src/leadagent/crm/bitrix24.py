@@ -125,6 +125,8 @@ class Bitrix24CRM:
         }
         if card.name:
             fields["NAME"] = card.name
+        if card.fields.get("company"):
+            fields["COMPANY_TITLE"] = card.fields["company"]
         if card.city:
             fields["ADDRESS_CITY"] = card.city
         if self.source_id:
@@ -262,6 +264,8 @@ class Bitrix24CRM:
         comments = self._comments(card)
         if card.city:
             comments = f"<b>Город:</b> {html.escape(card.city)}<br>" + comments
+        if card.fields.get("company"):
+            comments = f"<b>Компания:</b> {html.escape(str(card.fields['company']))}<br>" + comments
         fields: dict[str, Any] = {
             "TITLE": card.title,
             "COMMENTS": comments,
