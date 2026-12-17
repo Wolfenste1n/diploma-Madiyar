@@ -1,0 +1,145 @@
+# Production stack (home server: Ubuntu, GTX 1650 Super 4 GB, Ryzen 5 2600, 16 GB RAM).
+#
+# One client (the folder itself, .env and kb/ next to this file):
+#   docker compose up -d --build          start everything
+#   docker compose logs -f worker         watch the agent
+#   docker compose run --rm api leadagent ingest /app/kb      load the price list
+#
+# Several clients on one server: every client is a separate stack with its own database,
+# queue, knowledge base and tokens (bash deploy/new_client.sh <name> <profile>), then
+#   bash deploy/client.sh <name> up -d --build
+# All stacks share the one Ollama on the host.
+#
+# Ollama (the language model and embeddings) runs on the host, not in Docker, so it
+# gets the GPU directly. Containers reach it at host.docker.internal:11434.
+# Postgres, Redis and Qdrant publish no ports: only the containers can reach them,
+# so they do not clash with anything already running on the server.
+
+x-app: &app
+  build: .
+  image: leadagent:latest
+  env_file: ${CLIENT_DIR:-.}/.env
+  environment:
+    APP_ENV: prod
+    DATABASE_URL: postgresql+asyncpg://leadagent:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/leadagent
+    REDIS_URL: redis://redis:6379/0
+    QDRANT_URL: http://qdrant:6333
+    LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
+    EMBED_BASE_URL: ${EMBED_BASE_URL:-http://host.docker.internal:11434}
+    KB_DIR: /app/kb
+    MOCK_CRM_PATH: /app/data/mock_crm.jsonl
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - ${CLIENT_DIR:-.}/kb:/app/kb:ro          # the client's price list and FAQ (csv/xlsx/md)
+    - ${CLIENT_DIR:-.}/config:/app/config:ro  # qualification rules can be edited without a rebuild
+    - appdata:/app/data
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: leadagent
+      POSTGRES_USER: leadagent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leadagent -d leadagent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    mem_limit: 1g
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    mem_limit: 256m
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3   # same minor version as qdrant-client in requirements.txt
+    volumes:
+      - qdrantdata:/qdrant/storage
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    restart: unless-stopped
+    mem_limit: 1g
+
+  migrate:
+    <<: *app
+    command: ["leadagent", "migrate"]
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api:
+    <<: *app
+    command: ["leadagent", "api"]
+    environment:
+      APP_ENV: prod
+      API_HOST: 0.0.0.0
+      API_PORT: "8000"            # inside the container; API_PORT in .env is the port on the server
+      DATABASE_URL: postgresql+asyncpg://leadagent:${POSTGRES_PASSWORD}@postgres:5432/leadagent
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
+      EMBED_BASE_URL: ${EMBED_BASE_URL:-http://host.docker.internal:11434}
+      KB_DIR: /app/kb
+      MOCK_CRM_PATH: /app/data/mock_crm.jsonl
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"   # only local; the internet reaches it through the tunnel
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_started}
+    mem_limit: 768m
+
+  worker:
+    <<: *app
+    command: ["leadagent", "worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_started}
+    healthcheck: {disable: true}
+    mem_limit: 768m
+
+  telegram:
+    <<: *app
+    command: ["leadagent", "telegram"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck: {disable: true}
+    mem_limit: 512m
+    profiles: ["telegram"]
+
+  # Public HTTPS address for the WhatsApp webhook without opening ports on the home router.
+  # Create a tunnel in the Cloudflare dashboard, point it to http://api:8000 and put the token in .env.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [api]
+    restart: unless-stopped
+    profiles: ["tunnel"]
+
+volumes:
+  pgdata:
+  redisdata:
+  qdrantdata:
+  appdata:
