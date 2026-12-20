@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import time
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from leadagent.core.notify import WorkHours
 
 
 @dataclass
@@ -15,13 +18,34 @@ class Condition:
     field: str
     values: list[str] | None = None
     present: bool | None = None
+    not_values: list[str] | None = None
+    min_number: float | None = None   # "от 100 000 тг": the number in the value is at least this
 
     def matches(self, fields: dict[str, Any]) -> bool:
         value = fields.get(self.field)
         filled = value not in (None, "")
         if self.present is not None and filled != self.present:
             return False
+        if self.not_values is not None and value in self.not_values:
+            return False
+        if self.min_number is not None and (amount_in(str(value or "")) or 0) < self.min_number:
+            return False
         return not (self.values is not None and value not in self.values)
+
+
+def amount_in(text: str) -> float | None:
+    """The amount of money in a value: "150 000 тг" -> 150000, "200 тыс" -> 200000, "1,5 млн" -> 1500000."""
+    low = text.lower().replace("\u00a0", " ")
+    m = re.search(r"(\d[\d ]*(?:[.,]\d+)?)\s*(млн|миллион\w*|тыс\w*|к\b|k\b)?", low)
+    if not m:
+        return None
+    number = float(m.group(1).replace(" ", "").replace(",", "."))
+    unit = m.group(2) or ""
+    if unit.startswith(("млн", "миллион")):
+        number *= 1_000_000
+    elif unit.startswith(("тыс", "к", "k")):
+        number *= 1_000
+    return number
 
 
 @dataclass
@@ -98,6 +122,9 @@ class Rules:
     unknown_fields: list[str] = field(default_factory=list)  # fields the customer may not know
     unknown_value: str = "не знает, уточнит менеджер"
     urgent_unknown_handoff: bool = False     # HOT lead with an unknown parameter goes to the manager at once
+    work_hours: WorkHours = field(default_factory=WorkHours)
+    # Classes the lead cannot go above for a handoff reason ("договор, счёт — WARM").
+    handoff_class_cap: dict[str, str] = field(default_factory=dict)
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -113,7 +140,8 @@ class Rules:
         rules = []
         for item in data.get("classification", []):
             conds = [
-                Condition(field=c["field"], values=c.get("in"), present=c.get("present"))
+                Condition(field=c["field"], values=c.get("in"), present=c.get("present"), not_values=c.get("not_in"),
+                          min_number=float(c["min"]) if c.get("min") is not None else None)
                 for c in item.get("all", [])
             ]
             rules.append(ClassRule(label=item["class"], conditions=conds))
@@ -156,6 +184,8 @@ class Rules:
             unknown_fields=list(handoff.get("unknown_fields") or []),
             unknown_value=str(handoff.get("unknown_value") or "не знает, уточнит менеджер"),
             urgent_unknown_handoff=bool(handoff.get("urgent_unknown_handoff", False)),
+            work_hours=_work_hours(data.get("notifications") or {}),
+            handoff_class_cap={str(k): str(v) for k, v in (handoff.get("class_cap") or {}).items()},
         )
 
     # ------------------------------------------------------------------ checks
@@ -268,3 +298,14 @@ class Rules:
         if language and language != "ru" and self.messages.get(f"{key}_{language}"):
             return self.messages[f"{key}_{language}"]
         return self.messages.get(key, "")
+
+def _work_hours(cfg: dict[str, Any]) -> WorkHours:
+    def hm(v: str, default: time) -> time:
+        try:
+            h, m = str(v).split(":")
+            return time(int(h), int(m))
+        except (ValueError, AttributeError):
+            return default
+    return WorkHours(days=frozenset(int(d) for d in cfg.get("work_days", [0, 1, 2, 3, 4])),
+                     start=hm(cfg.get("work_start", "09:00"), time(9, 0)), end=hm(cfg.get("work_end", "18:00"), time(18, 0)),
+                     tz=str(cfg.get("timezone", "Asia/Almaty")), defer_outside=bool(cfg.get("defer_outside_hours", False)))
