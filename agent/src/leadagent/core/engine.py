@@ -488,6 +488,12 @@ class Engine:
                  if self.options.use_state_machine else "")
         if prices and quick and not self.rules.asks_price(text):
             prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
+        if not prices and not quick and self.options.use_state_machine:
+            offer = self.rules.price_answer(text, lang, named_only=True)
+            first_line = next((ln for ln in offer.splitlines() if ln.startswith("— ")), "")
+            item = first_line[2:].split(" (")[0].split(":")[0]
+            if offer and item and not any(item in (body or "") for d, body in t.history if d == "out"):
+                prices = offer  # the price of a named position is shown once per conversation
 
         if self.options.use_state_machine and self.rules.asks_if_bot(text):
             # "Ты бот?": the customer is told plainly that an automated assistant answers.

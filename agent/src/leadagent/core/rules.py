@@ -357,7 +357,7 @@ class Rules:
             return False
         return all(w in _GREETING_FILLERS or any(_close(w, g) for g in _GREETING_WORDS) for w in words)
 
-    def price_answer(self, text: str, language: str) -> str:
+    def price_answer(self, text: str, language: str, named_only: bool = False) -> str:
         """Prices from the client's price list for the products named in a price question, or "".
 
         "Сколько стоит пеноплекс 50?" -> the line for Пеноплекс 50 мм. A number in the message that is
@@ -365,7 +365,7 @@ class Rules:
         nothing is calculated."""
         pl = self.price_list
         asks_price = any(p.search(text) for p in pl.ask)
-        if not pl.items or not (asks_price or any(p.search(text) for p in pl.avail)):
+        if not pl.items or not (named_only or asks_price or any(p.search(text) for p in pl.avail)):
             return ""
         low = text.lower().replace("ё", "е")
         # A brand or a model named by the customer ("ПВХ Logicroof") wins over the words of its group ("ПВХ").
@@ -399,6 +399,12 @@ class Rules:
         lines: list[str] = []
         missing_size = ""
         asked_mm = [n.replace(".", ",") for n in re.findall(r"(\d+(?:[.,]\d)?)\s*(?:мм|mm|миллиметр)", low)]
+        if named_only:
+            # "Нужен пеноплекс 50 мм": a position named with its size gets its price line, as a
+            # salesperson would say it; a bare category ("пеноплекс") does not.
+            if not sized or len(sized) > 2:
+                return ""
+            asks_price = True
         if sized:
             found = sized
         elif asked_mm and any(it.size for it in found):
