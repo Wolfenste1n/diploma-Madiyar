@@ -29,21 +29,23 @@ Handoff (the agent stops answering and the manager continues the chat) is separa
 
 ## 18.3 Borderline cases
 
+The manager's decisions come from the questionnaire filled in by the RUKUS sales manager on 14.12.2026 (Google Form, 7 of the 11 cases asked; cases 8, 10 and 11 keep the proposal). Changes against the proposal are in bold.
+
 The supervisor's example "the customer needs it today but does not know the size and the connection type" becomes, for this client, case 1.
 
 | # | Situation | Proposed class | When the manager takes over | Implemented as | Manager's decision |
 |---|---|---|---|---|---|
-| 1 | Needs pipe insulation today, does not know the pipe diameter or the thickness ("монтажник уехал"); gave a phone | HOT | At once: the agent marks the size as "не знает, уточнит менеджер", does not ask further and hands the chat over; the manager calls and helps to choose | `unknown_patterns`, `urgent_unknown_handoff` (test `test_urgent_lead_with_unknown_size_goes_to_manager`) | |
-| 2 | Same as 1, but no phone yet | WARM until the phone is given, then HOT | Right after the phone | The agent asks for the phone next; the same rule fires when it arrives | |
-| 3 | Sends a specification, a project page or a photo of a drawing | HOT | At once: the agent does not read files, the manager does | `attachment_handoff`, `attachment_class: HOT` (test `test_specification_file_goes_to_manager_as_hot`) | |
-| 4 | Knows the material and the size but not the volume ("считаем объект") | WARM | After the dialogue: the volume is marked for the manager, the agent goes on with the city and the deadline | `unknown_fields: [quantity]` (test `test_unknown_volume_without_urgency_continues`) | |
-| 5 | Large project planned for spring, asks for a preliminary price | WARM (HOT above [volume or amount threshold]) | After the phone | Threshold rule to be added after the meeting | |
-| 6 | Asks only "сколько стоит метр трубки 22×13", no date, no phone | WARM | After the dialogue ends | The agent does not name prices that are not in the price list; "the manager will give the exact amount in the offer" | |
-| 7 | Tender, contract, invoice or deferred payment | HOT if needed this week, else WARM | At once: these terms are not given by the agent | `out_of_scope_patterns` (тендер, договор, счёт на оплату, отсрочка) | |
-| 8 | Technical question: which thickness for a cold line at −20 °C, outdoor or indoor | WARM | At once if the customer insists; the agent gives only general information from the catalog and does not calculate the thickness | Knowledge base and reply checks; the model's `needs_human` flag | |
-| 9 | Small retail order (2 m of tube for an air conditioner) | WARM | After the dialogue; the manager decides whether to serve small orders | — | |
-| 10 | Complaint about a previous delivery | not classified as a sale | At once (handoff reason "complaint") | `complaint_patterns` | |
-| 11 | Supplier offers his goods, job seeker, spam | COLD | Never | — | |
+| 1 | Needs pipe insulation today, does not know the pipe diameter or the thickness ("монтажник уехал"); gave a phone | HOT | At once: the agent marks the size as "не знает, уточнит менеджер", does not ask further and hands the chat over; the manager calls and helps to choose | `unknown_patterns`, `urgent_unknown_handoff` (test `test_urgent_lead_with_unknown_size_goes_to_manager`) | HOT, at once (agreed) |
+| 2 | Same as 1, but no phone yet | WARM until the phone is given, then HOT | Right after the phone | The agent asks for the phone next; the same rule fires when it arrives | WARM until the phone (agreed) |
+| 3 | Sends a specification, a project page or a photo of a drawing | HOT | At once: the agent does not read files, the manager does | `attachment_handoff`, `attachment_class: HOT` (test `test_specification_file_goes_to_manager_as_hot`) | HOT, at once (agreed) |
+| 4 | Knows the material and the size but not the volume ("считаем объект") | WARM | After the dialogue: the volume is marked for the manager, the agent goes on with the city and the deadline | `unknown_fields: [quantity]`; class rule "details known, volume unknown, phone" → HOT | **HOT** if a phone is left: the manager calls and helps to count the volume |
+| 5 | Large project planned for spring, asks for a preliminary price | WARM (HOT above [volume or amount threshold]) | After the phone | Class rule `budget: min 100000` | WARM; **HOT from 100 000 ₸** regardless of the date |
+| 6 | Asks only "сколько стоит метр трубки 22×13", no date, no phone | WARM | After the dialogue ends | The agent does not name prices that are not in the price list; "the manager will give the exact amount in the offer" | WARM (agreed) |
+| 7 | Tender, contract, invoice or deferred payment | HOT if needed this week, else WARM | At once: these terms are not given by the agent | `out_of_scope_patterns` (тендер, договор, счёт на оплату, отсрочка); `class_cap: {out_of_scope: WARM}` | **WARM** in all cases; handed over at once |
+| 8 | Technical question: which thickness for a cold line at −20 °C, outdoor or indoor | WARM | At once if the customer insists; the agent gives only general information from the catalog and does not calculate the thickness | Knowledge base and reply checks; the model's `needs_human` flag | Not asked; proposal kept |
+| 9 | Small retail order (2 m of tube for an air conditioner) | WARM | After the dialogue; the manager decides whether to serve small orders | — | WARM (agreed) |
+| 10 | Complaint about a previous delivery | not classified as a sale | At once (handoff reason "complaint") | `complaint_patterns` | Not asked; handed over at once |
+| 11 | Supplier offers his goods, job seeker, spam | COLD | Never | — | Not asked; proposal kept |
 
 ## 18.4 Handoff rules
 
@@ -68,3 +70,15 @@ The agent returns to the chat only when the manager gives it back (`/release`) o
 4. Are small retail orders served, and from which volume?
 5. Working hours for instant notifications and who receives them.
 6. Which Bitrix24 mode and stages are used (leads or deals only), and which stage the manager moves a lead to after the call (see DIP-25).
+
+### Answers of the manager (14.12.2026)
+
+1. The three classes and their meaning: agreed.
+2. Cases 1–11: see the last column of 18.3.
+3. Large order threshold: from 100 000 ₸ the lead is HOT regardless of the date.
+4. Small retail orders are WARM; whether they are served at all was not asked.
+5. Notifications go to the sales manager. HOT leads at once, also at night and on weekends; the others in the morning of the next working day. The manager calls back on a HOT lead within 15 minutes in working hours (Mon–Fri 9:00–18:00).
+6. Bitrix24 works with deals only (no leads); inquiries are rarely recorded in Bitrix24 now.
+7. Prices: the agent may give exact prices from the price list once the list is provided; until then it names no prices.
+8. Delivery: in Karaganda, to other cities of Kazakhstan, by a transport company.
+9. The manager sends the catalog to the customer and rounds the volume to whole packages.
