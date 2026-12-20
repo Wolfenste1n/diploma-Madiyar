@@ -11,6 +11,7 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -260,6 +261,12 @@ class Engine:
                     await self._send(t, reply, False)
                     res.reply = reply
                 res.flags.append("phone_saved")
+            return res
+
+        if not t.conv.auto_reply:
+            # Paused by the customer (/stop) or the manager: the message is kept, no answer.
+            res.state = state
+            res.flags.append("paused")
             return res
 
         first_turn = state == State.NEW
@@ -951,6 +958,13 @@ class Engine:
     async def _send(self, t: _Turn, text: str, ask_phone: bool) -> None:
         """Send the reply. A channel error does not lose the turn: the lead data is still saved
         and the manager is told that the customer did not get an answer."""
+        if not any(d == "out" for d, _ in t.history) and not t.disclosed and self.rules.msg("welcome"):
+            # A configured welcome (who answers, the price list file) goes first as its own message.
+            t.disclosed = True
+            await self.send_welcome(t.s, t.conv, t.contact, t.language)
+            greet = self.rules.msg("greeting_again", t.language)
+            if greet and text.startswith(greet) and text[len(greet):].strip():
+                text = text[len(greet):].strip()
         if not any(d == "out" for d, _ in t.history) and not t.disclosed:
             # The first message of a conversation says that an automated assistant is answering
             # (informing users about AI systems; text in config, messages.ai_disclosure).
@@ -1003,6 +1017,46 @@ class Engine:
         return [(r.direction, r.body) for r in rows if r.body]
 
     # ======================================================================= manager actions
+    async def send_welcome(self, s: AsyncSession, conv: Conversation, contact: Contact, lang: str = "ru") -> str:
+        """Welcome message and, if configured, the price list file (messages.welcome, welcome_document)."""
+        text = self.rules.msg("welcome", lang)
+        if not text:
+            return ""
+        sender = self.senders.get(contact.channel)
+        if sender is not None:
+            try:
+                await sender.send(OutboundMessage(chat_id=contact.external_chat_id, text=text))
+                doc = self.rules.msg("welcome_document")
+                send_doc = getattr(sender, "send_document", None)
+                if doc and send_doc is not None and Path(doc).is_file():
+                    await send_doc(contact.external_chat_id, doc, self.rules.msg("welcome_document_caption", lang))
+            except Exception as exc:
+                log.warning("welcome to %s failed: %s", contact.channel, exc)
+        s.add(Message(conversation_id=conv.id, channel=contact.channel, direction="out", kind="welcome", body=text))
+        return text
+
+    async def start_new(self, channel: str, chat_id: str, name: str | None = None) -> None:
+        """The customer asked for a clean start (/start, /new): open conversations are closed,
+        a new one begins with the welcome. Old leads stay in the database and the CRM."""
+        async with self.sessionmaker() as s:
+            contact = (await s.execute(select(Contact).where(
+                Contact.channel == channel, Contact.external_chat_id == chat_id))).scalar_one_or_none()
+            if contact is None:
+                contact = Contact(channel=channel, external_chat_id=chat_id, name=name)
+                s.add(contact)
+                await s.flush()
+            for conv in (await s.execute(select(Conversation).where(
+                    Conversation.contact_id == contact.id,
+                    Conversation.state.not_in([st.value for st in FINAL_STATES])))).scalars().all():
+                conv.state = State.CLOSED.value
+                conv.auto_reply = False
+                conv.closed_at = utcnow()
+            fresh = Conversation(contact_id=contact.id, state=State.NEW.value)
+            s.add(fresh)
+            await s.flush()
+            await self.send_welcome(s, fresh, contact, contact.language or "ru")
+            await s.commit()
+
     async def release(self, conversation_id: uuid.UUID) -> str:
         async with self.sessionmaker() as s:
             conv = await s.get(Conversation, conversation_id)
