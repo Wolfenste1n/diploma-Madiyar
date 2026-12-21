@@ -236,7 +236,8 @@ async def test_kazakh_amount_and_product_word(b2b: tuple[Container, ScriptedLLM,
                                quantity="20 купатмас")]
     r = await say(c, "Іргетасқа пеноплекс керек, 50 мм, 20 қаптама", name="Ерлан")
     assert r.fields["quantity"] == "20 қаптама" and r.fields["product_details"] == "пеноплекс 50 мм"
-    assert "Түсіндім" in (r.reply or "") or "Жазып" in (r.reply or "")
+    # The named position gets its price line once, then the next question.
+    assert "XPS 50 мм" in (r.reply or "") and "Қай қалаға" in (r.reply or "")
 
 
 async def test_name_is_not_a_city_or_a_phrase(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
@@ -509,3 +510,11 @@ async def test_first_message_greeting_and_thanks(b2b: tuple[Container, ScriptedL
     llm.answers = [make_output("Жақсы, жазып алдым.", intent="other")]
     r = await say(c, "Рахмет")
     assert "thanks" in r.flags and not (r.reply or "").startswith("Жақсы")
+
+
+def test_named_position_gets_its_price_without_a_price_question() -> None:
+    rules = Rules.load(PROFILE / "qualification.yaml")
+    assert rules.price_answer("Нужен пеноплекс 50 мм", "ru") == ""
+    offer = rules.price_answer("Нужен пеноплекс 50 мм", "ru", named_only=True)
+    assert "XPS 50 мм" in offer and "29 000" in offer and "XPS 30 мм" not in offer
+    assert rules.price_answer("Нужен пеноплекс", "ru", named_only=True) == ""  # no size: no price line
