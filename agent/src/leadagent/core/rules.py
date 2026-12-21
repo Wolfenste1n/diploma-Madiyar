@@ -158,10 +158,14 @@ class Rules:
     acks: dict[str, list[str]] = field(default_factory=dict)          # language -> acknowledgements
     bot_question: list[re.Pattern[str]] = field(default_factory=list)  # "ты бот?"
     # Fixed answers to common questions (working hours, address, delivery), by language.
-    quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str]]] = field(default_factory=list)
+    quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str], bool]] = field(default_factory=list)
     work_hours: WorkHours = field(default_factory=WorkHours)
     # Classes the lead cannot go above for a handoff reason ("договор, счёт — WARM").
     handoff_class_cap: dict[str, str] = field(default_factory=dict)
+    # A customer who comes back after this many hours starts a new conversation (0 = never).
+    session_restart_hours: float = 0
+    # A chat handed to the manager returns to the agent if the customer writes after this many hours (0 = never).
+    handoff_release_hours: float = 0
     # Prices the agent may name: the client's own price list (empty = the manager names all prices).
     price_list: PriceList = field(default_factory=PriceList)
 
@@ -228,8 +232,12 @@ class Rules:
             bot_question=pats((data.get("replies") or {}).get("bot_question_patterns")),
             work_hours=_work_hours(data.get("notifications") or {}),
             handoff_class_cap={str(k): str(v) for k, v in (handoff.get("class_cap") or {}).items()},
+            session_restart_hours=float((data.get("session") or {}).get("restart_after_hours", 0)),
+            handoff_release_hours=float((data.get("session") or {}).get("release_handoff_after_hours", 0)),
             price_list=_price_list(data.get("price_list") or {}),
-            quick_answers=[(pats(item.get("patterns")), {str(k): str(v) for k, v in item.items() if k != "patterns"})
+            quick_answers=[(pats(item.get("patterns")),
+                            {str(k): str(v) for k, v in item.items() if k not in ("patterns", "always")},
+                            bool(item.get("always", False)))
                            for item in (data.get("replies") or {}).get("quick_answers") or []],
         )
 
@@ -322,12 +330,32 @@ class Rules:
         items = self.acks.get(language) or self.acks.get("ru") or []
         return items[turn % len(items)] if items else ""
 
-    def quick_answer(self, text: str, language: str) -> str:
-        """The fixed answer to a common question in the text, or "" (one answer per message)."""
-        for patterns, texts in self.quick_answers:
-            if any(p.search(text) for p in patterns):
+    def quick_answer(self, text: str, language: str, question: bool = True) -> str:
+        """The fixed answer to a common question in the text, or "" (one answer per message).
+
+        With question=False only the answers marked `always` are used ("не знаю, что у вас есть" is a
+        request for the range even without a question mark)."""
+        for patterns, texts, always in self.quick_answers:
+            if (question or always) and any(p.search(text) for p in patterns):
                 return texts.get(language) or texts.get("ru", "")
         return ""
+
+    def always_answer(self, text: str) -> bool:
+        """True if one of the answers marked `always` fits the text."""
+        return any(always and any(p.search(text) for p in patterns) for patterns, _, always in self.quick_answers)
+
+    def is_thanks(self, text: str) -> bool:
+        """True if the message only thanks ("Спасибо!", "Рахмет", "спс")."""
+        words = re.findall(r"[a-zа-яёәғқңөұүһі]+", text.lower().replace("ё", "е"))
+        return bool(words) and len(words) <= 4 and any(w in _THANKS_WORDS for w in words) and all(
+            w in _THANKS_WORDS or w in _THANKS_FILLERS for w in words)
+
+    def is_greeting(self, text: str) -> bool:
+        """True if the message is only a greeting ("Привет", "Привте", "Сәлеметсіз бе", "Добрый день!")."""
+        words = re.findall(r"[a-zа-яёәғқңөұүһі]+", text.lower().replace("ё", "е"))
+        if not words or len(words) > 4:
+            return False
+        return all(w in _GREETING_FILLERS or any(_close(w, g) for g in _GREETING_WORDS) for w in words)
 
     def price_answer(self, text: str, language: str) -> str:
         """Prices from the client's price list for the products named in a price question, or "".
@@ -462,6 +490,31 @@ class Rules:
         if language and language != "ru" and self.messages.get(f"{key}_{language}"):
             return self.messages[f"{key}_{language}"]
         return self.messages.get(key, "")
+
+
+_GREETING_WORDS = ("привет", "приветствую", "здравствуйте", "здравствуй", "здрасте", "добрый", "доброе", "салем",
+                   "сәлем", "сәлеметсіз", "салеметсиз", "ассалаумағалейкум", "ассаламуалейкум", "салам", "hello", "hi",
+                   "хай", "қайырлы", "алло", "ау")
+_GREETING_FILLERS = {"день", "вечер", "утро", "бе", "ба", "всем", "таң", "кеш", "күн", "күніңіз", "кешіңіз", "ребята", "и", "вам"}
+
+
+_THANKS_WORDS = {"спасибо", "спс", "благодарю", "рахмет", "рақмет", "thanks", "thank", "спасиб", "пасиба", "сұрағаныңызға"}
+_THANKS_FILLERS = {"большое", "огромное", "вам", "you", "көп", "үлкен", "ок", "ok", "хорошо", "понятно", "ясно"}
+
+
+def _close(word: str, target: str) -> bool:
+    """Equal, or one typo away for words of five letters or more ("привте", "здраствуйте")."""
+    if word == target:
+        return True
+    if min(len(word), len(target)) < 5 or abs(len(word) - len(target)) > 1:
+        return False
+    # Damerau-Levenshtein distance <= 1
+    if len(word) == len(target):
+        diff = [i for i in range(len(word)) if word[i] != target[i]]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1
+                                  and word[diff[0]] == target[diff[1]] and word[diff[1]] == target[diff[0]])
+    short, long_ = (word, target) if len(word) < len(target) else (target, word)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
 
 
 def _price_list(cfg: dict[str, Any]) -> PriceList:

@@ -427,3 +427,85 @@ async def test_words_of_the_message_are_not_names(b2b: tuple[Container, Scripted
     llm.answers = [make_output("Передаю.", intent="buy", product_category="pipe_insulation", name="Энергосервис")]
     r = await say(c, "Нам нужен договор поставки на год, ТОО Энергосервис", name="Галина", chat="c2")
     assert r.fields.get("name") == "Галина"
+
+
+async def test_greeting_in_the_middle_gets_a_greeting_and_the_next_question(
+        b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    c, llm, _ = b2b
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="XPS 50 мм")]
+    await say(c, "Нужен XPS 50 мм")
+    llm.answers = [make_output("Понял, спасибо.", intent="other")]
+    r = await say(c, "Привте")
+    assert "greeting" in r.flags and (r.reply or "").startswith("Здравствуйте!") and "Принял" not in (r.reply or "")
+    assert "?" in (r.reply or "")
+
+
+async def test_question_about_the_range_is_not_an_unknown_answer(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    c, llm, _ = b2b
+    llm.answers = [make_output("Здравствуйте!", intent="other")]
+    await say(c, "Здравствуйте")
+    llm.answers = [make_output("Понял.", intent="other", urgency="today")]
+    r = await say(c, "Не знаю подскажите пожалуйста что у вас есть")
+    assert not any(f.startswith("unknown:") for f in r.flags) and r.handoff_reason is None
+    assert "трубная изоляция" in (r.reply or "")
+
+
+async def test_off_topic_message_does_not_go_to_the_manager(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    c, llm, _ = b2b
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="XPS 50 мм")]
+    await say(c, "Нужен XPS 50 мм")
+    llm.answers = [make_output("Передаю менеджеру.", intent="other", needs_human=True,
+                               product_category="xps", product_details="XPS 50 мм")]
+    r = await say(c, "Напиши мне эссе на любую тему")
+    assert r.handoff_reason is None and "off_topic" in r.flags and "заявками" in (r.reply or "")
+    llm.answers = [make_output("Мяу!", intent="other", product_category="xps", product_details="XPS 50 мм")]
+    r = await say(c, "Мяу")
+    assert "off_topic" in r.flags and "?" in (r.reply or "")
+
+
+async def test_customer_back_after_a_day_starts_a_new_conversation(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    from datetime import timedelta
+
+    from leadagent.db.models import Conversation
+    c, llm, _ = b2b
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="XPS 50 мм")]
+    first = await say(c, "Нужен XPS 50 мм")
+    async with c.sessionmaker() as s:
+        conv = await s.get(Conversation, first.conversation_id)
+        assert conv is not None and conv.last_inbound_at is not None
+        conv.last_inbound_at = conv.last_inbound_at - timedelta(days=2)
+        await s.commit()
+    llm.answers = [make_output("Здравствуйте!", intent="other")]
+    r = await say(c, "Привет")
+    assert "session_restarted" in r.flags and r.conversation_id != first.conversation_id
+    assert not r.fields.get("product_details")
+
+
+async def test_chat_left_with_the_manager_returns_to_the_agent(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from leadagent.db.models import Handoff
+    c, llm, _ = b2b
+    r = await say(c, "Позовите менеджера")
+    assert r.handoff_reason == "customer_request"
+    r = await say(c, "Алло")
+    assert "handoff_active" in r.flags
+    async with c.sessionmaker() as s:
+        for h in (await s.execute(select(Handoff))).scalars().all():
+            h.created_at = h.created_at - timedelta(hours=5)
+        await s.commit()
+    llm.answers = [make_output("Подскажите, какой материал нужен?", intent="other")]
+    r = await say(c, "Есть кто?")
+    assert "handoff_released_by_time" in r.flags and "handoff_active" not in r.flags and r.reply
+
+
+async def test_first_message_greeting_and_thanks(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
+    c, llm, _ = b2b
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="XPS")]
+    r = await say(c, "Добрый день")
+    assert "greeting" in r.flags and "Здравствуйте!" in (r.reply or "") and not r.fields.get("product_category")
+    llm.answers = [make_output("Жақсы, жазып алдым.", intent="other")]
+    r = await say(c, "Рахмет")
+    assert "thanks" in r.flags and not (r.reply or "").startswith("Жақсы")
