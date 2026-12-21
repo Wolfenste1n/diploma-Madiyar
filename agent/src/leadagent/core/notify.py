@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, time
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from leadagent.channels.base import ChannelSender, OutboundMessage
@@ -60,8 +62,27 @@ class ManagerNotifier:
         return len(notes)
 
     async def _telegram(self, text: str) -> None:
-        if self.telegram and self.manager_chat_id:
+        ids = all_manager_ids(self.manager_chat_id)
+        if self.telegram and ids:
             try:
-                await self.telegram.send(OutboundMessage(chat_id=self.manager_chat_id, text=text))
+                for chat_id in ids:
+                    await self.telegram.send(OutboundMessage(chat_id=chat_id, text=text))
             except Exception as exc:
                 log.warning("Telegram notification to manager failed: %s", exc)
+
+
+def manager_ids(value: str | int | None) -> list[str]:
+    """MANAGER_TELEGRAM_CHAT_ID may list several managers: "123,456"."""
+    return [p.strip() for p in str(value or "").replace(";", ",").split(",") if p.strip()]
+
+
+def all_manager_ids(value: str | int | None) -> list[str]:
+    """Managers from the settings plus those who logged in with /login (shared data volume)."""
+    ids = manager_ids(value)
+    path = Path(os.environ.get("MANAGERS_FILE", "/app/data/telegram_managers.txt"))
+    try:
+        if path.is_file():
+            ids += [i for i in manager_ids(path.read_text()) if i not in ids]
+    except OSError:
+        pass
+    return ids

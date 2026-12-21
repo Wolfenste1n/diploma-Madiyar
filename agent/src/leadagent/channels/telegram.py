@@ -46,6 +46,19 @@ class TelegramClient:
                                 + (f" retry_after={retry}" if retry else ""))
         return data.get("result")
 
+    async def call_file(self, method: str, data: dict[str, Any], field: str, path: str) -> Any:
+        """Upload a file (multipart/form-data), e.g. sendDocument."""
+        content = Path(path).read_bytes()
+        try:
+            resp = await self._http.post(f"{self.base}/{method}", data=data,
+                                         files={field: (Path(path).name, content)}, timeout=60.0)
+        except httpx.HTTPError as exc:
+            raise TelegramError(f"{method}: {exc.__class__.__name__}") from exc
+        payload = resp.json() if resp.content else {}
+        if not payload.get("ok"):
+            raise TelegramError(f"{method}: {payload.get('error_code')} {payload.get('description')}")
+        return payload.get("result")
+
     async def get_updates(self, offset: int | None, timeout: int = 25) -> list[dict[str, Any]]:
         payload: dict[str, Any] = {"timeout": timeout, "allowed_updates": ["message"]}
         if offset is not None:
@@ -83,6 +96,13 @@ class TelegramSender:
             return None
         # Telegram numbers messages per chat, so the chat id is part of the stored id.
         return f"{msg.chat_id}:{result['message_id']}"
+
+    async def send_document(self, chat_id: str, path: str, caption: str = "") -> str | None:
+        data = {"chat_id": chat_id}
+        if caption:
+            data["caption"] = caption[:1024]
+        result = await self.client.call_file("sendDocument", data, "document", path)
+        return f"{chat_id}:{result['message_id']}" if isinstance(result, dict) and "message_id" in result else None
 
     async def typing(self, chat_id: str, reply_to: str | None = None) -> None:
         try:

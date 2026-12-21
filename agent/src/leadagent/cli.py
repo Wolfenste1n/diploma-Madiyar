@@ -7,8 +7,10 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
 import signal
 import sys
+from pathlib import Path
 from typing import Any
 
 from leadagent.config import get_settings
@@ -59,7 +61,12 @@ async def _telegram() -> None:
     from leadagent.channels.base import InboundMessage, OutboundMessage
     from leadagent.channels.telegram import TelegramClient, TelegramPoller
     from leadagent.container import build_container
+    from leadagent.core.customer_commands import MENU as CUSTOMER_MENU
+    from leadagent.core.customer_commands import handle_customer_command
+    from leadagent.core.manager_commands import HELP as MANAGER_HELP
+    from leadagent.core.manager_commands import MENU as MANAGER_MENU
     from leadagent.core.manager_commands import handle_command
+    from leadagent.core.notify import manager_ids
     from leadagent.core.service import accept_inbound
     from leadagent.db.session import create_all
 
@@ -75,10 +82,56 @@ async def _telegram() -> None:
 
     log = logging.getLogger("leadagent.telegram")
 
+    # Managers: MANAGER_TELEGRAM_CHAT_ID plus accounts that logged in with /login <MANAGER_LOGIN_CODE>.
+    managers_file = Path(os.environ.get("MANAGERS_FILE", "/app/data/telegram_managers.txt"))
+    managers = set(manager_ids(s.manager_telegram_chat_id))
+    if managers_file.is_file():
+        managers |= set(manager_ids(managers_file.read_text()))
+    login_code = os.environ.get("MANAGER_LOGIN_CODE", "").strip()
+
+    async def manager_menu(chat_id: str) -> None:
+        try:
+            await client.call("setMyCommands", {"commands": [{"command": k, "description": d} for k, d in MANAGER_MENU],
+                                                "scope": {"type": "chat", "chat_id": int(chat_id)}})
+        except Exception as exc:
+            logging.getLogger(__name__).warning("setMyCommands failed: %s", exc)
+
+    try:  # command menus: customers see their commands, managers see theirs
+        await client.call("setMyCommands", {"commands": [{"command": k, "description": d} for k, d in CUSTOMER_MENU]})
+    except Exception as exc:
+        logging.getLogger(__name__).warning("setMyCommands failed: %s", exc)
+    for m in managers:
+        await manager_menu(m)
+
     async def handle(inbound: InboundMessage) -> None:
-        if s.manager_telegram_chat_id and inbound.chat_id == str(s.manager_telegram_chat_id):
-            answer = await handle_command(inbound.text, c.sessionmaker, c.engine)
+        words = (inbound.text or "").strip().split()
+        if words[:1] == ["/login"] and login_code and words[1:2] == [login_code] and inbound.chat_id not in managers:
+            managers.add(inbound.chat_id)
+            with contextlib.suppress(OSError):
+                managers_file.parent.mkdir(parents=True, exist_ok=True)
+                managers_file.write_text(",".join(sorted(managers)))
+            await manager_menu(inbound.chat_id)
+            await c.senders["telegram"].send(OutboundMessage(
+                chat_id=inbound.chat_id, text="Готово, вы менеджер RUKUS: сюда будут приходить заявки.\n" + MANAGER_HELP))
+            return
+        if words[:1] == ["/logout"] and inbound.chat_id in managers:
+            managers.discard(inbound.chat_id)
+            with contextlib.suppress(OSError):
+                managers_file.write_text(",".join(sorted(managers)))
+            await c.senders["telegram"].send(OutboundMessage(
+                chat_id=inbound.chat_id, text="Вы вышли из режима менеджера. Теперь вы пишете боту как клиент."))
+            return
+        if inbound.chat_id in managers:
+            if inbound.text.strip().split()[:1] == ["/start"]:
+                answer = "Вы вошли как менеджер RUKUS.\n" + MANAGER_HELP
+            else:
+                answer = await handle_command(inbound.text, c.sessionmaker, c.engine)
             await c.senders["telegram"].send(OutboundMessage(chat_id=inbound.chat_id, text=answer))
+            return
+        reply = await handle_customer_command(inbound, c.sessionmaker, c.engine)
+        if reply is not None:
+            if reply:
+                await c.senders["telegram"].send(OutboundMessage(chat_id=inbound.chat_id, text=reply))
             return
         if await accept_inbound(c.sessionmaker, c.queue, inbound):
             log.info("message from chat_id=%s", inbound.chat_id)  # helps to find MANAGER_TELEGRAM_CHAT_ID
