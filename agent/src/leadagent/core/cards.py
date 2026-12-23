@@ -81,6 +81,8 @@ def lead_card(*, key: str, channel: str, fields: dict[str, Any], qualification: 
 
 def manager_note(card: LeadCard, reason: str | None = None) -> str:
     head = f"Новый лид {card.qualification}" if reason is None else f"Нужен менеджер ({reason_label(reason)})"
+    if reason == "started":
+        head = f"Новый клиент пишет, бот собирает заявку ({card.qualification})"
     parts = [head, card.title]
     if card.name:
         parts.append(f"Имя: {card.name}")

@@ -211,6 +211,9 @@ class Engine:
                     and (dict(lead.fields or {}) != fields_before or conv.state != state_before)
                     and any((lead.fields or {}).get(k) for k in PROGRESS_FIELDS)):
                 turn.sync_reason = "progress"   # keep the CRM card and its status current, without notifying
+                if self.rules.first_note and not fields_before.get("product_category") and (
+                        lead.fields or {}).get("product_category"):
+                    turn.sync_reason = "started"  # the managers see the customer at once and can take the chat over
             if turn.sync_reason is not None:
                 # Recorded in the same transaction: if the process dies before the CRM call,
                 # the worker finds this "pending" row on start and sends the lead (CrmSyncService.retry_pending).
@@ -472,13 +475,23 @@ class Engine:
                      and not first_turn and bool(self.rules.msg("off_topic", lang)))
         # A product outside the price list has its own handoff below, with the catalogue facts.
         off_list = self.options.use_state_machine and self.rules.off_list(mtext)
+        order_info = ""
+        if off_list and self.rules.is_to_order(mtext):
+            # "ОСП 12 мм, 40 листов": the manager confirms the stock, the agent collects the lead like any other one.
+            off_list = False
+            order_info = self.rules.off_list_answer(mtext, lang)
+            res.flags.append("to_order")
+            if not before.get("product_category") and "other" in self.rules.categories:
+                fields["product_category"] = "other"
+            if fields.get("intent") in ("", None, "other", "consultation"):
+                fields["intent"] = "buy"
         # "Шахтинск, хотя нет, Сарань": a short answer with data in the middle of an order is not a reason to
         # call the manager, whatever the model thinks; complaints and requests for a person are found by rules.
         plain_answer = (self.options.use_state_machine and learned and bool(before.get("product_category"))
                         and len(text.split()) <= 8 and not textutil.looks_like_question(text))
         if out.needs_human and plain_answer:
             res.flags.append("needs_human_ignored")
-        if out.needs_human and not off_topic and not off_list and not plain_answer:
+        if out.needs_human and not off_topic and not off_list and not plain_answer and not order_info:
             return await self._handoff(t, res, "model_needs_human", fields)
         if t.conv.misunderstandings >= self.rules.max_misunderstandings:
             return await self._handoff(t, res, "misunderstanding", fields)
@@ -542,6 +555,8 @@ class Engine:
         prices = self.rules.price_answer(mtext, lang) if self.options.use_state_machine else ""
         quick = (self.rules.quick_answer(mtext, lang, question=textutil.looks_like_question(text))
                  if self.options.use_state_machine else "")
+        if order_info:
+            prices, quick = "", order_info
         if prices and quick and not self.rules.asks_price(mtext):
             prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
         if not prices and not quick and self.options.use_state_machine:

@@ -159,3 +159,23 @@ def test_thickness_is_not_density() -> None:
     assert "Вата А" in thick and "Вата Б" in thick and "Толщину плиты подтвердит менеджер" in thick
     dense = rules.price_answer("минплита плотность 100 цена", "ru")
     assert "Вата А" not in dense and "Вата Б" in dense
+
+
+async def test_product_to_order_is_collected_like_a_lead(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    base = Rules.from_dict({
+        "notifications": {"first_note": True},
+        "price_list": {"strict": True, "off_list_patterns": ["\\bосп\\b"], "off_list_info": [
+            {"patterns": ["\\bосп\\b"], "order": True, "ru": "По ОСП уточнит менеджер."}],
+            "groups": [{"match": ["пеноплекс"], "unit": "м³", "items": [{"name": "XPS 50", "price": 1}]}]}})
+    c.rules.price_list, c.rules.off_list_info, c.rules.to_order = base.price_list, base.off_list_info, base.to_order
+    c.rules.first_note = c.engine.progressive_crm = True
+    llm.answers = [make_output("Нет.", intent="buy", product_details="ОСП 12 мм", quantity="40 листов", needs_human=True),
+                   make_output("Принял.", city="Караганда")]
+    r = await say(c, "Нужны ОСП 12 мм, 40 листов")
+    assert r.handoff_reason is None and (r.reply or "").startswith("По ОСП уточнит менеджер.") and "?" in (r.reply or "")
+    assert r.fields["quantity"] == "40 листов" and r.qualification == "WARM"
+    assert [n for n in c.notifier.sent if n.startswith("Новый клиент пишет")]
+    r = await say(c, "Караганда")
+    assert r.fields["city"] == "Караганда" and r.handoff_reason is None
+    assert len([n for n in c.notifier.sent if n.startswith("Новый клиент пишет")]) == 1
