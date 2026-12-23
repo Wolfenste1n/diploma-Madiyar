@@ -49,6 +49,16 @@ A candidate open-weight model is admitted to E1 only if it meets all of the foll
 
 Selection is then made on the development set by field F1, qualification macro-F1, JSON validity rate and p95 latency (section 9). The result and the reasons are recorded in this section.
 
+**Interim result (21 December 2026, GTX 1650 Super 4 GB, 16 development dialogues on the pilot client's price list):**
+
+| Model (Q4_K_M) | Field F1 | Reached confirmation | Handoff precision | Turn p50 / p95, s | Licence | Criterion 1 |
+|---|---|---|---|---|---|---|
+| qwen2.5:3b | 0.929 | 0.769 | 1.0 | 8.8 / 10.4 | Qwen Research License | **Not met** |
+| qwen3.5:4b | 0.929 | 0.769 | 1.0 | 10.3 / 11.9 | Apache-2.0 | Met |
+| qwen3:4b | 0.943 | 0.538 | 0.5 | 12.3 / 15.3 | Apache-2.0 | Met |
+
+qwen2.5:3b runs in the prototype because it is the fastest, but its licence does not allow commercial use, so it cannot be the final choice for a business. The candidate for the pilot release is qwen3.5:4b. The choice is made after the run on the held-out set; details are in `agent/docs/EVALUATION.md`.
+
 ## 5.4 Hardware and deployment options
 
 Available hardware: home server (Ryzen 5 2600, 16 GB RAM, GTX 1650 Super 4 GB, Ubuntu), gaming PC (Ryzen 5 7600X, 32 GB RAM, RTX 3070 8 GB), MacBook M1, laptop with GTX 1660 Ti 6 GB.

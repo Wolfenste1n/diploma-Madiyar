@@ -26,7 +26,8 @@ Versions are pinned in `requirements.txt` and `docker-compose.yml`; this table i
 | Model | Role | Licence |
 |---|---|---|
 | bge-m3 (BAAI) | Embeddings | MIT |
-| `<MODEL_NAME>` | Main LLM | To be filled after experiment E1; only a licence that allows commercial use is admitted (section 5.3) |
+| qwen2.5:3b (digest 357c53fb659c) | Main LLM of the prototype | Qwen Research License: research and evaluation only, no commercial use. Must be replaced before a commercial launch |
+| qwen3.5:4b (digest d8b0f5e9760c) | Candidate for the pilot release (section 5.3) | Apache-2.0 |
 | Hosted reference model | Evaluation only (R1) | Provider terms of service; receives only synthetic data |
 
 ## 14.3 External services
