@@ -31,7 +31,14 @@ from leadagent.core.lead_schema import (
     parse_model_output,
 )
 from leadagent.core.notify import ManagerNotifier
-from leadagent.core.prompt import PROMPT_VERSION, TurnContext, build_messages, new_canary, retry_message
+from leadagent.core.prompt import (
+    PROMPT_VERSION,
+    TurnContext,
+    build_messages,
+    new_canary,
+    retry_message,
+    trim_history,
+)
 from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules
 from leadagent.core.state_machine import FINAL_STATES, Event, InvalidTransition, State, can, next_state
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
@@ -95,6 +102,14 @@ _DETAIL_FILLER = {"нужен", "нужна", "нужно", "нужны", "ке�
                   "метр", "метров", "метра", "штук", "шт", "дана", "толщина", "толщиной", "диаметр", "размер", "мм"}
 _COMPANY_MARK_RE = re.compile(r"\b(тоо|ип|ооо|ао|llp|жшс|компани\w*|фирм\w*|организаци\w*)\b|«", re.IGNORECASE)
 _NEXT_WEEK_RE = re.compile(r"(?i)следующ\w*\s+недел|через\s+(?:неделю|недельку|\d+\s+недел|две\s+недели|пару\s+недель)|келесі\s+апта")
+# "Через три дня", "через пару дней", "үш күннен кейін": within a week.
+_SOON_RE = re.compile(r"(?i)через\s+(?:(?:[1-7]|один|два|три|четыре|пять|шесть|семь|пару|несколько)\s+)?(?:день|дня|дней)\b"
+                      r"|(?:[1-7]|бір|екі|үш|төрт|бес|алты|жеті|бірнеше)\s+күн(?:нен|де|\s+ішінде)")
+# Sizes in the customer's own words: "50 мм", "28 на 13", "диаметр 32", "қалыңдығы 19 мм".
+_SIZE_RE = re.compile(r"(?i)(?:наружн\w*\s+)?(?:диаметр\w*|толщин\w*|қалыңдығ\w*)\s+(?:трубы\s+|изоляции\s+)?\d+(?:[.,]\d+)?(?:\s*(?:мм|mm))?"
+                      r"|\d+(?:[.,]\d+)?\s*(?:на|[xх×*])\s*\d+(?:[.,]\d+)?(?:\s*(?:мм|mm))?"
+                      r"|\d+(?:[.,]\d+)?\s*(?:мм|mm|мкм|микрон\w*)(?!\w)")
+_SIZE_WORD_RE = re.compile(r"(?i)размер|диаметр|толщин|өлшем|қалыңдығ")
 _ASK_RE = re.compile(r"\b(уточните|укажите|подскажите|напишите|оставьте|сообщите|назовите)\b", re.IGNORECASE)
 RETRY_AFTER_ERROR = "Ответь ещё раз, коротко: один JSON-объект по схеме, reply — одно-два предложения."
 # A lead is created in the CRM (progressive mode) once one of these is known; greetings alone are not leads.
@@ -115,6 +130,7 @@ class EngineOptions:
     llm_timeout_s: float = 30.0
     llm_retries: int = 1
     max_history: int = 6
+    analysis: bool = False             # a short private analysis before the reply (JSON field "analysis")
     max_reply_chars: int = 700
 
 
@@ -168,7 +184,9 @@ class Engine:
         self.options = options or EngineOptions()
         self.model_digest = model_digest
         self.progressive_crm = progressive_crm
-        self.schema = output_schema(list(rules.categories))
+        self.schema = output_schema(list(rules.categories), analysis=self.options.analysis)
+        # One mark per process: a new one on every turn would reset the inference server's prompt cache.
+        self.canary = new_canary()
 
     # ======================================================================= entry
     async def handle_message(self, message_id: uuid.UUID) -> TurnResult:
@@ -328,10 +346,10 @@ class Engine:
 
         chunks = await self._retrieve(mtext, fields)
         next_field = self.rules.next_field_to_ask(fields) if self.options.use_state_machine else None
-        ctx = TurnContext(customer_text=text, history=t.history[-self.options.max_history:], known_fields=fields,
+        ctx = TurnContext(customer_text=text, history=trim_history(t.history, self.options.max_history), known_fields=fields,
                           next_field=next_field, chunks=chunks, language=lang, first_turn=first_turn)
-        canary = new_canary()
-        messages = build_messages(self.rules, ctx, canary)
+        canary = self.canary
+        messages = build_messages(self.rules, ctx, canary, self.options.analysis)
         if textutil.looks_like_injection(text):
             res.flags.append("injection_suspected")
 
@@ -375,8 +393,15 @@ class Engine:
                     if value:
                         fields[name] = value
                         res.flags.append(f"cue:{name}")
-            if fields.get("urgency") == "this_week" and _NEXT_WEEK_RE.search(text):
-                # "На следующей неделе" is not "this week": the model reads "неделя" and picks this_week.
+            if not fields.get("urgency") and _SOON_RE.search(text):
+                fields["urgency"] = "this_week"
+                res.flags.append("cue:urgency")
+            stated = bool(self.rules.cue_value("urgency", text) or _SOON_RE.search(text))
+            later = before.get("urgency") == "planning" and not stated and any(
+                _NEXT_WEEK_RE.search(x) for x in customer_texts)
+            if fields.get("urgency") == "this_week" and (_NEXT_WEEK_RE.search(text) or later):
+                # "На следующей неделе" is not "this week": the model reads "неделя" and picks this_week,
+                # also on the next turns, when it reads the history again.
                 fields["urgency"] = "planning"
                 res.flags.append("urgency_next_week")
             cat = self._category_from_keywords(customer_texts, str(fields.get("product_category") or ""),
@@ -402,6 +427,8 @@ class Engine:
             res.flags.append("phone_from_text")
         if self.options.use_validation:
             self._tidy_amounts(fields, before, customer_texts, res)
+        if self.options.use_state_machine:
+            self._keep_sizes(fields, text, res)
         if not fields.get("name") and t.contact.name:
             fields["name"] = textutil.clean_name(t.contact.name)
         if pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
@@ -443,12 +470,20 @@ class Engine:
             t.conv.misunderstandings = 0
         off_topic = (self.options.use_state_machine and out.lead.intent == "other" and not learned
                      and not first_turn and bool(self.rules.msg("off_topic", lang)))
-        if out.needs_human and not off_topic:
+        # A product outside the price list has its own handoff below, with the catalogue facts.
+        off_list = self.options.use_state_machine and self.rules.off_list(mtext)
+        # "Шахтинск, хотя нет, Сарань": a short answer with data in the middle of an order is not a reason to
+        # call the manager, whatever the model thinks; complaints and requests for a person are found by rules.
+        plain_answer = (self.options.use_state_machine and learned and bool(before.get("product_category"))
+                        and len(text.split()) <= 8 and not textutil.looks_like_question(text))
+        if out.needs_human and plain_answer:
+            res.flags.append("needs_human_ignored")
+        if out.needs_human and not off_topic and not off_list and not plain_answer:
             return await self._handoff(t, res, "model_needs_human", fields)
         if t.conv.misunderstandings >= self.rules.max_misunderstandings:
             return await self._handoff(t, res, "misunderstanding", fields)
 
-        if self.options.use_state_machine and self.rules.off_list(mtext):
+        if off_list:
             # "Нужны трубки" from a company that does not sell them: the agent says nothing about the
             # product and hands the request to the manager, who decides whether it can be supplied.
             res.flags.append("off_list")
@@ -937,6 +972,21 @@ class Engine:
                 res.flags.append("details_words_removed")
             det = " ".join(det.split()).strip(" ,.")
         fields["product_details"] = det
+
+    def _keep_sizes(self, fields: dict[str, Any], text: str, res: TurnResult) -> None:
+        """The size the customer gives in a separate message is added to the product ("трубка" + "28 на 13")."""
+        det = str(fields.get("product_details") or "")
+        if not det or det == self.rules.unknown_value or re.search(r"\d", det):
+            return
+        if ("product_details" in self.rules.unknown_fields and self.rules.says_unknown(text)
+                and _SIZE_WORD_RE.search(text)):
+            fields["product_details"] = self.rules.unknown_value  # "размер трубы не знаю": the manager helps
+            res.flags.append("unknown:product_details")
+            return
+        sizes = [" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(text)]
+        if sizes:
+            fields["product_details"] = ", ".join([det, *sizes])
+            res.flags.append("size_added")
 
     def _product_phrase(self, low_text: str, category: str) -> str:
         """The customer's own words that name the product ("монтажная пена"), found by the category keywords."""

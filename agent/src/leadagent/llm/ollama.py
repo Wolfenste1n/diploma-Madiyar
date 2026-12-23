@@ -109,10 +109,11 @@ class OllamaClient:
         return {"status": "ok", "model": self.model, "digest": digest}
 
     async def warm_up(self) -> None:
-        """Load the model into GPU memory so the first customer does not wait."""
+        """Load the model into GPU memory so the first customer does not wait. The options must be the
+        same as in generate(): with others Ollama loads the model again on the first message."""
         await self._http.post(
             f"{self.base_url}/api/generate",
-            json={"model": self.model, "prompt": "", "keep_alive": self.keep_alive},
+            json={"model": self.model, "prompt": "", "keep_alive": self.keep_alive, "options": self.options},
             timeout=120,
         )
 

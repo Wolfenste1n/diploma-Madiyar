@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     llm_num_gpu: int | None = None
     llm_keep_alive: str = "24h"
     llm_think: bool | None = None
+    llm_analysis: bool = False   # a short private analysis before the reply
     max_history: int = 6
     max_reply_chars: int = 700
 

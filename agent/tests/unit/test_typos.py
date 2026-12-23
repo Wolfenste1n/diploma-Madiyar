@@ -10,6 +10,7 @@ from leadagent.channels.base import CollectingSender
 from leadagent.container import Container, build_container
 from leadagent.core.engine import EngineOptions
 from leadagent.core.rules import Rules, _edit_distance, _nearest_word
+from leadagent.core.textutil import looks_like_question
 from leadagent.crm.mock import MockCRM
 from leadagent.db.session import create_all
 from leadagent.llm.scripted import ScriptedLLM, make_output
@@ -104,7 +105,48 @@ async def test_product_outside_the_price_list_gets_facts_then_the_manager(shop: 
         "strict": True, "off_list_patterns": ["трубк"],
         "groups": [{"match": ["пеноплекс"], "unit": "м³", "items": [{"name": "XPS 50", "price": 1}]}]}}).price_list
     c.rules.off_list_info = [([re.compile("трубк", re.I)], {"ru": "Трубки из каучука подходят для отопления."})]
-    llm.answers = [make_output("Да, есть.", intent="buy", product_category="pipe_insulation")]
+    # The model asks for a person at once: the facts are said all the same.
+    llm.answers = [make_output("Да, есть.", intent="buy", product_category="pipe_insulation", needs_human=True)]
     r = await say(c, "Нужны трубки для отопления")
     assert r.handoff_reason == "off_list" and "off_list_info" in r.flags
     assert (r.reply or "").startswith("Трубки из каучука подходят для отопления.")
+
+
+def test_question_without_a_question_mark() -> None:
+    assert looks_like_question("чем клеить пеноплекс к бетону")
+    assert looks_like_question("чем лучше утеплить стену")
+    assert not looks_like_question("чем быстрее, тем лучше")
+    assert not looks_like_question("пеноплекс 50 мм, 30 пачек")
+
+
+async def test_size_in_a_separate_message_is_kept(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    llm.answers = [make_output("Принял.", intent="buy", product_category="pipe_insulation", product_details="трубка"),
+                   make_output("Принял.", intent="buy", product_category="pipe_insulation", product_details="трубка")]
+    await say(c, "Нужна трубка для отопления")
+    r = await say(c, "Наружный диаметр 32, изоляция 13 мм")
+    assert r.fields["product_details"] == "трубка, Наружный диаметр 32, 13 мм"
+
+
+async def test_deadline_in_days_and_next_week_stay(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"),
+                   make_output("Принял.", intent="buy", product_category="xps"),
+                   make_output("Принял.", intent="buy", product_category="xps", urgency="this_week"),
+                   make_output("Принял.", intent="buy", product_category="xps", urgency="this_week")]
+    await say(c, "Нужен пеноплекс 50 мм")
+    assert (await say(c, "через три дня")).fields["urgency"] == "this_week"
+    assert (await say(c, "хотя лучше на следующей неделе")).fields["urgency"] == "planning"
+    assert (await say(c, "30 пачек")).fields["urgency"] == "planning"  # not changed back on the next turn
+
+
+async def test_plain_answer_does_not_call_the_manager(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"),
+                   make_output("Принял.", intent="buy", product_category="xps", city="Сарань", needs_human=True),
+                   make_output("Уточню.", intent="buy", product_category="xps", needs_human=True)]
+    await say(c, "Нужен пеноплекс 50 мм")
+    r = await say(c, "Шахтинск, хотя нет, Сарань")
+    assert r.handoff_reason is None and "needs_human_ignored" in r.flags
+    r = await say(c, "А кто у вас отвечает за монтаж на объекте?")
+    assert r.handoff_reason == "model_needs_human"

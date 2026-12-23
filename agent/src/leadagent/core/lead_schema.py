@@ -49,8 +49,10 @@ VALUE_LABELS_RU = {
 }
 
 
-def output_schema(categories: list[str]) -> dict[str, Any]:
-    """JSON schema passed to the inference server as the required output format."""
+def output_schema(categories: list[str], analysis: bool = False) -> dict[str, Any]:
+    """JSON schema passed to the inference server as the required output format.
+
+    With `analysis` the model first writes a short note for itself; the note is dropped by the parser."""
 
     def enum(values: list[str]) -> dict[str, Any]:
         return {"type": "string", "enum": [*values, ""]}
@@ -69,9 +71,11 @@ def output_schema(categories: list[str]) -> dict[str, Any]:
         "phone": {"type": "string"},
         "company": {"type": "string"},
     }
+    first: dict[str, Any] = {"analysis": {"type": "string", "maxLength": 400}} if analysis else {}
     return {
         "type": "object",
         "properties": {
+            **first,
             "reply": {"type": "string"},
             "lead": {"type": "object", "properties": lead_props, "required": list(lead_props)},
             "qualification": {"type": "string", "enum": CLASSES},
@@ -79,7 +83,7 @@ def output_schema(categories: list[str]) -> dict[str, Any]:
             "understood": {"type": "boolean"},
             "needs_human": {"type": "boolean"},
         },
-        "required": ["reply", "lead", "qualification", "confidence", "understood", "needs_human"],
+        "required": [*first, "reply", "lead", "qualification", "confidence", "understood", "needs_human"],
     }
 
 

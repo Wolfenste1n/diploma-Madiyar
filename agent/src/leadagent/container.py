@@ -118,7 +118,7 @@ def build_container(settings: Settings, *, llm: LLMClient | None = None, embedde
     notifier = ManagerNotifier(crm, senders.get("telegram"), settings.manager_telegram_chat_id, hours=rules.work_hours)
     crm_sync = CrmSyncService(sessionmaker, crm, notifier, rules, max_attempts=settings.crm_max_attempts)
     options = options or EngineOptions(llm_timeout_s=settings.llm_timeout_s, llm_retries=settings.llm_retries,
-                                       max_history=settings.max_history, max_reply_chars=settings.max_reply_chars)
+                                       max_history=settings.max_history, analysis=settings.llm_analysis, max_reply_chars=settings.max_reply_chars)
     engine = Engine(sessionmaker, llm, retriever, rules, senders, crm_sync, notifier, options,
                     model_digest=settings.model_digest, progressive_crm=settings.crm_sync_mode == "progressive")
     return Container(settings=settings, db_engine=db_engine, sessionmaker=sessionmaker,

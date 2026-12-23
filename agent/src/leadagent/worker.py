@@ -91,6 +91,12 @@ class Worker:
                 log.info("sent %d leads that had not reached the CRM", pending)
         except Exception:
             log.exception("could not resend pending CRM leads")
+        warm = getattr(self.c.llm, "warm_up", None)
+        if warm is not None:
+            try:
+                await warm()
+            except Exception:
+                log.warning("could not load the model in advance; it is loaded on the first message")
         tasks = [asyncio.create_task(self._loop()) for _ in range(self.concurrency)]
         tasks.append(asyncio.create_task(self._periodic()))
         log.info("worker started (concurrency=%d)", self.concurrency)
