@@ -54,6 +54,12 @@ category_keywords:
   xps: ["пеноплекс", "xps", "экструд", "пенополистирол", "техноплекс", "carbon", "карбон"]
   pipe_insulation: ["трубк", "труб", "изоляц\\w* на труб", "құбыр"]
 
+# Words the customer may misspell or cut short ("пенаплекс", "мембр", "фундамет"): fixed before the rules and
+# the knowledge base search. The words of the price-list item names are added automatically.
+typo_words: [пеноплекс, пенополистирол, техноэласт, унифлекс, биполь, мембрана, мембраны, минвата, утеплитель, утепление,
+             теплоизоляция, гидроизоляция, пароизоляция, фундамент, фундамента, кровля, кровли, кровлю, крыша, крыши, крышу,
+             фасад, фасада, праймер, мастика, геотекстиль, пленка, пленки, герметик, трубка, трубки, каучук, вентиляция]
+
 # Replies. When the customer only gives data, the agent answers with a short acknowledgement and the next
 # question; the model's own text is used when the customer asks something.
 replies:
@@ -197,26 +203,26 @@ claim_terms: ["бесплатн", "в стоимость", "включен", "с
 classification:
   - class: HOT
     all:
-      - {field: intent, in: [buy, price]}
+      - {field: intent, in: [buy, price, consultation]}
       - {field: urgency, in: [today, this_week]}
       - {field: phone, present: true}
   # Agreed with the manager (14.12.2026): material and size known, the volume is still being counted,
   # a phone is left -> HOT (the manager calls and helps with the volume).
   - class: HOT
     all:
-      - {field: intent, in: [buy, price]}
+      - {field: intent, in: [buy, price, consultation]}
       - {field: product_details, present: true, not_in: ["не знает, уточнит менеджер"]}
       - {field: quantity, in: ["не знает, уточнит менеджер"]}
       - {field: phone, present: true}
   # An order from 100 000 tenge is always HOT, even without a deadline.
   - class: HOT
     all:
-      - {field: intent, in: [buy, price]}
+      - {field: intent, in: [buy, price, consultation]}
       - {field: budget, min: 100000}
       - {field: phone, present: true}
   - class: WARM
     all:
-      - {field: intent, in: [buy, price, availability]}
+      - {field: intent, in: [buy, price, availability, consultation]}
       - {field: product_category, present: true}
   - class: COLD
     all: []
@@ -367,6 +373,11 @@ price_list:
     ru: "Итоговую сумму менеджер укажет в коммерческом предложении."
     kk: "Қорытынды соманы менеджер коммерциялық ұсыныста көрсетеді."
   max_lines: 5
+  # Facts about a product that is not in the price list, said before the request goes to the manager
+  # (used with strict: true and off_list_patterns). The first matching entry wins; no prices here.
+  # off_list_info:
+  #   - patterns: ["трубк"]
+  #     ru: "По каталогу производителя трубки из каучука подходят для отопления и водоснабжения."
   groups:
     - match: ["пеноплекс", "\\bxps\\b", "экструд", "пенополистирол"]
       unit: "м³"

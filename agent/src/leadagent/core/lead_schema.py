@@ -86,7 +86,8 @@ def output_schema(categories: list[str]) -> dict[str, Any]:
 # Small models often write a placeholder instead of the empty string the schema asks for.
 PLACEHOLDERS = {"not specified", "unspecified", "unknown", "default", "none", "null", "n/a", "na", "-", "—", "?",
                 "не указано", "не указан", "не указана", "неизвестно", "нет данных", "отсутствует", "не знаю",
-                "белгісіз", "жоқ", "empty", "no", "нет"}
+                "белгісіз", "жоқ", "empty", "no", "нет", "не определено", "не определен", "не определён",
+                "не определена", "не задано", "не названо", "не назван", "анықталмаған"}
 
 
 class LeadFields(BaseModel):

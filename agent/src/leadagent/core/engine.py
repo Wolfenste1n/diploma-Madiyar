@@ -94,6 +94,7 @@ _NOT_NAMES = {"ты", "вы", "бот", "я", "да", "нет", "ок", "это"
 _DETAIL_FILLER = {"нужен", "нужна", "нужно", "нужны", "керек", "для", "под", "или", "это", "тенге", "тг", "цена", "стоимость",
                   "метр", "метров", "метра", "штук", "шт", "дана", "толщина", "толщиной", "диаметр", "размер", "мм"}
 _COMPANY_MARK_RE = re.compile(r"\b(тоо|ип|ооо|ао|llp|жшс|компани\w*|фирм\w*|организаци\w*)\b|«", re.IGNORECASE)
+_NEXT_WEEK_RE = re.compile(r"(?i)следующ\w*\s+недел|через\s+(?:неделю|недельку|\d+\s+недел|две\s+недели|пару\s+недель)|келесі\s+апта")
 _ASK_RE = re.compile(r"\b(уточните|укажите|подскажите|напишите|оставьте|сообщите|назовите)\b", re.IGNORECASE)
 RETRY_AFTER_ERROR = "Ответь ещё раз, коротко: один JSON-объект по схеме, reply — одно-два предложения."
 # A lead is created in the CRM (progressive mode) once one of these is known; greetings alone are not leads.
@@ -297,6 +298,9 @@ class Engine:
         if t.msg.kind == "unsupported" and not text:
             return await self._reply(t, res, self.rules.msg("unsupported_media", t.language), fields, state)
 
+        # The same text with misspelt or cut-short product words fixed ("пенаплекс", "мембр"): used to
+        # match the profile's rules and to search the knowledge base; the card keeps the customer's words.
+        mtext = self.rules.fix_typos(text) if self.options.use_state_machine else text
         reason = self.rules.handoff_reason(text)
         pending: str | None = None
         if reason in ("out_of_scope", "customer_request") and self.options.use_state_machine:
@@ -314,7 +318,7 @@ class Engine:
             t.conv.state = state
 
         if (self.options.use_state_machine and self.rules.unknown_fields and self.rules.says_unknown(text)
-                and not self.rules.always_answer(text)):
+                and not self.rules.always_answer(mtext)):
             # ("Не знаю, подскажите, что у вас есть" asks for the range: nothing is marked unknown.)
             asked = self.rules.next_field_to_ask(fields)
             if asked in self.rules.unknown_fields:
@@ -322,7 +326,7 @@ class Engine:
                 fields[asked] = self.rules.unknown_value
                 res.flags.append(f"unknown:{asked}")
 
-        chunks = await self._retrieve(text, fields)
+        chunks = await self._retrieve(mtext, fields)
         next_field = self.rules.next_field_to_ask(fields) if self.options.use_state_machine else None
         ctx = TurnContext(customer_text=text, history=t.history[-self.options.max_history:], known_fields=fields,
                           next_field=next_field, chunks=chunks, language=lang, first_turn=first_turn)
@@ -355,6 +359,9 @@ class Engine:
         out = outcome.output
 
         customer_texts = [h[1] for h in t.history if h[0] == "in"] + [text]
+        if self.options.use_state_machine:
+            # "пенаплекс 50": the corrected word counts as the customer's own ("Пеноплекс 50 мм" in the card).
+            customer_texts += [f for f in (self.rules.fix_typos(x) for x in customer_texts) if f not in customer_texts]
         before = dict(fields)
         fields, dropped = self._merge(fields, out, customer_texts)
         if self.options.use_state_machine and (self.rules.is_greeting(text) or self.rules.is_thanks(text)):
@@ -368,6 +375,10 @@ class Engine:
                     if value:
                         fields[name] = value
                         res.flags.append(f"cue:{name}")
+            if fields.get("urgency") == "this_week" and _NEXT_WEEK_RE.search(text):
+                # "На следующей неделе" is not "this week": the model reads "неделя" and picks this_week.
+                fields["urgency"] = "planning"
+                res.flags.append("urgency_next_week")
             cat = self._category_from_keywords(customer_texts, str(fields.get("product_category") or ""),
                                                str(before.get("product_category") or ""))
             if cat and cat != fields.get("product_category"):
@@ -396,14 +407,19 @@ class Engine:
         if pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
             # "Выставьте счёт за 100 м трубки": a request for an invoice or a call about a product is a purchase.
             fields["intent"] = "buy"
-        elif fields.get("intent") in ("", None, "other") and fields.get("product_category") not in ("", None, "other"):
+        elif (fields.get("intent") in ("", None, "other", "consultation")
+              and fields.get("product_category") not in ("", None, "other")):
             if before.get("intent") in ("buy", "price"):
-                # A later short answer ("Темиртау") does not turn a purchase into "other".
+                # A later short answer ("Темиртау") or a question about the product ("а чем отличается?")
+                # does not turn a purchase into "other" or "consultation".
                 fields["intent"] = before["intent"]
                 res.flags.append("intent_kept")
             elif _NEED_WORDS_RE.search(" ".join(customer_texts)) or re.search(r"(?i)\b(возьм|купи|закаж|заказ)", " ".join(customer_texts)):
                 fields["intent"] = "buy"  # "Нужна ПВХ мембрана": a purchase
                 res.flags.append("cue:intent")
+            elif fields.get("intent") != "consultation" and before.get("intent") == "consultation":
+                fields["intent"] = "consultation"  # advice first, then data: still the same customer
+                res.flags.append("intent_kept")
         for name in self.rules.unknown_fields:
             if before.get(name) == self.rules.unknown_value and not fields.get(name):
                 fields[name] = before[name]  # the model must not erase the mark
@@ -432,7 +448,7 @@ class Engine:
         if t.conv.misunderstandings >= self.rules.max_misunderstandings:
             return await self._handoff(t, res, "misunderstanding", fields)
 
-        if self.options.use_state_machine and self.rules.off_list(text):
+        if self.options.use_state_machine and self.rules.off_list(mtext):
             # "Нужны трубки" from a company that does not sell them: the agent says nothing about the
             # product and hands the request to the manager, who decides whether it can be supplied.
             res.flags.append("off_list")
@@ -444,9 +460,14 @@ class Engine:
             else:
                 fields["product_category"] = "other" if "other" in self.rules.categories else ""
             reply = self.rules.msg("off_list_phone" if fields.get("phone") else "off_list", lang)
+            info = self.rules.off_list_answer(mtext, lang)
+            if info:
+                # "Трубки Rokaflex для отопления?": what the catalogue says, then the manager confirms.
+                reply = f"{info}\n\n{reply}".strip()
+                res.flags.append("off_list_info")
             return await self._handoff(t, res, "off_list", fields, reply=reply or None)
         if (self.options.use_state_machine and not fields.get("product_details")
-                and self.rules.price_answer(text, lang)):
+                and self.rules.price_answer(mtext, lang)):
             # "Сколько стоит воронка кровельная обогреваемая?": the product in the customer's own words.
             named = self.rules.product_in_question(text)
             if named:
@@ -483,13 +504,13 @@ class Engine:
             trace.flags = list(res.flags)
 
         no_question = False
-        prices = self.rules.price_answer(text, lang) if self.options.use_state_machine else ""
-        quick = (self.rules.quick_answer(text, lang, question=textutil.looks_like_question(text))
+        prices = self.rules.price_answer(mtext, lang) if self.options.use_state_machine else ""
+        quick = (self.rules.quick_answer(mtext, lang, question=textutil.looks_like_question(text))
                  if self.options.use_state_machine else "")
-        if prices and quick and not self.rules.asks_price(text):
+        if prices and quick and not self.rules.asks_price(mtext):
             prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
         if not prices and not quick and self.options.use_state_machine:
-            offer = self.rules.price_answer(text, lang, named_only=True)
+            offer = self.rules.price_answer(mtext, lang, named_only=True)
             first_line = next((ln for ln in offer.splitlines() if ln.startswith("— ")), "")
             item = first_line[2:].split(" (")[0].split(":")[0]
             if offer and item and not any(item in (body or "") for d, body in t.history if d == "out"):
@@ -516,6 +537,9 @@ class Engine:
             # Working hours, address, delivery: the profile's own answer, the same in both languages.
             reply = quick
             res.flags.append("quick_answer")
+            if "?" in quick:
+                # A consultant's answer that ends with its own question ("Что утепляем?") is sent as it is.
+                no_question = True
         elif (self.options.use_state_machine and out.lead.intent == "other"
               and not any(fields.get(k) for k in PROGRESS_FIELDS if k != "product_category")
               and str(out.lead.product_category or "other") == "other"
