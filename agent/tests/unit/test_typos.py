@@ -150,3 +150,12 @@ async def test_plain_answer_does_not_call_the_manager(shop: tuple[Container, Scr
     assert r.handoff_reason is None and "needs_human_ignored" in r.flags
     r = await say(c, "А кто у вас отвечает за монтаж на объекте?")
     assert r.handoff_reason == "model_needs_human"
+
+
+def test_thickness_is_not_density() -> None:
+    rules = Rules.from_dict({"price_list": {"ask_patterns": ["цен"], "groups": [{"match": ["минплит"], "unit": "м³", "items": [
+        {"name": "Вата А (плотность 50)", "size": 50, "price": 1}, {"name": "Вата Б (плотность 100)", "size": 100, "price": 2}]}]}})
+    thick = rules.price_answer("минплита 100 мм цена", "ru")
+    assert "Вата А" in thick and "Вата Б" in thick and "Толщину плиты подтвердит менеджер" in thick
+    dense = rules.price_answer("минплита плотность 100 цена", "ru")
+    assert "Вата А" not in dense and "Вата Б" in dense
