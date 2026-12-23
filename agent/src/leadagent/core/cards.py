@@ -83,6 +83,8 @@ def manager_note(card: LeadCard, reason: str | None = None) -> str:
     head = f"Новый лид {card.qualification}" if reason is None else f"Нужен менеджер ({reason_label(reason)})"
     if reason == "started":
         head = f"Новый клиент пишет, бот собирает заявку ({card.qualification})"
+    if reason == "updated":
+        head = f"Заявка обновилась ({card.qualification}): " + ("есть телефон, можно звонить" if card.phone else "клиент готов купить")
     parts = [head, card.title]
     if card.name:
         parts.append(f"Имя: {card.name}")

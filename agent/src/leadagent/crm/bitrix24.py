@@ -54,6 +54,10 @@ DEFAULT_DEAL_STAGE_MAP = {
 }
 
 
+# The manager writes his notes below this line of the comment; the agent rewrites only what is above it.
+NOTES_MARK = "=== Заметки менеджера (пишите ниже, бот их не меняет) ==="
+
+
 class Bitrix24CRM:
     name = "bitrix24"
 
@@ -194,6 +198,7 @@ class Bitrix24CRM:
             fields = self._fields(card, include_phone=True)
             if status:
                 fields["STATUS_ID"] = status
+            fields["COMMENTS"] += f"<br><br>{NOTES_MARK}"
             result = await self.call("crm.lead.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}})
             log.info("bitrix24 lead %s created for %s", result, card.key)
             return str(result)
@@ -206,6 +211,7 @@ class Bitrix24CRM:
         # has moved it further in the funnel (e.g. CONVERTED), the agent no longer touches it.
         if status and str(current.get("STATUS_ID") or "NEW") in self.managed_statuses:
             fields["STATUS_ID"] = status
+        self._keep_manager_edits(fields, current)
         await self.call("crm.lead.update", {"id": lead_id, "fields": fields})
         log.info("bitrix24 lead %s updated for %s", lead_id, card.key)
         return lead_id
@@ -213,6 +219,19 @@ class Bitrix24CRM:
     @property
     def managed_statuses(self) -> set[str]:
         return {"NEW", *self.status_map.values()}
+
+    @staticmethod
+    def _keep_manager_edits(fields: dict[str, Any], current: dict[str, Any]) -> None:
+        """An update after every message must not erase what the manager changed: the responsible person,
+        his own title and his notes under NOTES_MARK in the comment stay."""
+        if current.get("ASSIGNED_BY_ID"):
+            fields.pop("ASSIGNED_BY_ID", None)
+        title = str(current.get("TITLE") or "")
+        ours = str(fields.get("TITLE") or "").split(":")[0] + ":"
+        if title and not title.startswith(ours):
+            fields.pop("TITLE", None)
+        _, mark, notes = str(current.get("COMMENTS") or "").partition(NOTES_MARK)
+        fields["COMMENTS"] = f"{fields.get('COMMENTS', '')}<br><br>{NOTES_MARK}{notes if mark else ''}"
 
     # ------------------------------------------------------------------ deals (Simple CRM mode)
     async def find_deal(self, key: str) -> str | None:
@@ -293,6 +312,7 @@ class Bitrix24CRM:
                 fields["CONTACT_ID"] = contact_id
             if stage:
                 fields["STAGE_ID"] = stage
+            fields["COMMENTS"] += f"<br><br>{NOTES_MARK}"
             result = await self.call("crm.deal.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}})
             log.info("bitrix24 deal %s created for %s", result, card.key)
             return str(result)
@@ -303,6 +323,7 @@ class Bitrix24CRM:
         # Same rule as for leads: once the manager has moved the deal on, the agent leaves the stage alone.
         if stage and str(current.get("STAGE_ID") or "NEW") in {"NEW", *self.deal_stage_map.values()}:
             fields["STAGE_ID"] = stage
+        self._keep_manager_edits(fields, current)
         await self.call("crm.deal.update", {"id": deal_id, "fields": fields})
         log.info("bitrix24 deal %s updated for %s", deal_id, card.key)
         return deal_id

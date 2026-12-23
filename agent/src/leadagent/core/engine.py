@@ -202,18 +202,21 @@ class Engine:
             lead = await self._lead_for(s, conv)
             history = await self._history(s, conv.id, exclude=msg.id)
             turn = _Turn(s=s, msg=msg, conv=conv, contact=contact, lead=lead, history=history)
-            fields_before, state_before = dict(lead.fields or {}), conv.state
+            fields_before, class_before = dict(lead.fields or {}), lead.qualification
             result = await self._process(turn)
             if restarted:
                 result.flags.append(restarted)
             msg.processed_at = utcnow()
-            if (turn.sync_reason is None and self.progressive_crm
-                    and (dict(lead.fields or {}) != fields_before or conv.state != state_before)
-                    and any((lead.fields or {}).get(k) for k in PROGRESS_FIELDS)):
-                turn.sync_reason = "progress"   # keep the CRM card and its status current, without notifying
-                if self.rules.first_note and not fields_before.get("product_category") and (
-                        lead.fields or {}).get("product_category"):
-                    turn.sync_reason = "started"  # the managers see the customer at once and can take the chat over
+            if turn.sync_reason is None and self.progressive_crm and self._is_inquiry(dict(lead.fields or {})):
+                # The CRM card follows the dialogue: fields, class, stage and the conversation after every message.
+                turn.sync_reason = "progress"
+                if self.rules.first_note and conv.auto_reply:
+                    now = dict(lead.fields or {})
+                    if not self._is_inquiry(fields_before):
+                        turn.sync_reason = "started"  # the managers see the customer at once and can take the chat over
+                    elif (now.get("phone") and not fields_before.get("phone")) or (
+                            lead.qualification == "HOT" and class_before != "HOT"):
+                        turn.sync_reason = "updated"  # a phone to call or a hot lead: worth a second note
             if turn.sync_reason is not None:
                 # Recorded in the same transaction: if the process dies before the CRM call,
                 # the worker finds this "pending" row on start and sends the lead (CrmSyncService.retry_pending).
@@ -226,6 +229,12 @@ class Engine:
         elif turn.sync_reason is not None:
             await self.crm_sync.sync(lead.id, reason=turn.sync_reason if turn.sync_reason != "done" else None)
         return result
+
+    @staticmethod
+    def _is_inquiry(fields: dict[str, Any]) -> bool:
+        """True once the customer has named a product, left a phone or asked to buy, for a price or for advice."""
+        return any(fields.get(k) for k in PROGRESS_FIELDS) or fields.get("intent") in (
+            "buy", "price", "availability", "consultation")
 
     async def _fresh_conversation(self, s: AsyncSession, conv: Conversation,
                                   msg: Message) -> tuple[Conversation, str]:

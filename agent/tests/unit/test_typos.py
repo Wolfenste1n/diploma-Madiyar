@@ -179,3 +179,27 @@ async def test_product_to_order_is_collected_like_a_lead(shop: tuple[Container, 
     r = await say(c, "Караганда")
     assert r.fields["city"] == "Караганда" and r.handoff_reason is None
     assert len([n for n in c.notifier.sent if n.startswith("Новый клиент пишет")]) == 1
+
+
+async def test_crm_and_manager_follow_the_dialogue(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    c.rules.first_note = c.engine.progressive_crm = True
+    synced: list[tuple[str | None, bool]] = []
+    real = c.engine.crm_sync.sync
+
+    async def spy(lead_id, reason=None, notify=True):  # type: ignore[no-untyped-def]
+        synced.append((reason, notify))
+        return await real(lead_id, reason=reason, notify=notify)
+
+    c.engine.crm_sync.sync = spy  # type: ignore[method-assign]
+    llm.answers = [make_output("Здравствуйте!", intent="other"),
+                   make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"),
+                   make_output("Да, утеплитель плотный.", intent="buy", product_category="xps"),
+                   make_output("Принял.", intent="buy", product_category="xps", phone="87015556677")]
+    await say(c, "Добрый день")
+    assert not synced  # a greeting alone is not a lead
+    await say(c, "Нужен пеноплекс 50 мм")
+    await say(c, "А он плотный?")
+    await say(c, "87015556677")
+    assert synced == [("started", True), (None, False), ("updated", True)]
+    assert any(n.startswith("Заявка обновилась") and "+77015556677" in n for n in c.notifier.sent)

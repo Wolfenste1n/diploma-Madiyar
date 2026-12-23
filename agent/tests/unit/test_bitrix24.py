@@ -175,3 +175,16 @@ async def test_company_goes_to_lead_company_title() -> None:
     add = respx.post(f"{HOOK}/crm.lead.add").mock(return_value=httpx.Response(200, json={"result": 9}))
     await Bitrix24CRM(HOOK, backoff_s=0).upsert_lead(card(fields={"company": "ТОО Монтаж Строй"}))
     assert body(add.calls[0])["fields"]["COMPANY_TITLE"] == "ТОО Монтаж Строй"
+
+
+def test_update_keeps_the_managers_edits() -> None:
+    from leadagent.crm.bitrix24 import NOTES_MARK
+    fields = {"TITLE": "Telegram: XPS (HOT)", "COMMENTS": "новая переписка", "ASSIGNED_BY_ID": "1"}
+    Bitrix24CRM._keep_manager_edits(fields, {
+        "TITLE": "Объект на Мангилик Ел", "ASSIGNED_BY_ID": "7", "COMMENTS": f"старая переписка<br>{NOTES_MARK}<br>Звонил, ждёт КП"})
+    assert "TITLE" not in fields and "ASSIGNED_BY_ID" not in fields
+    assert fields["COMMENTS"].startswith("новая переписка") and fields["COMMENTS"].endswith("Звонил, ждёт КП")
+    assert "старая" not in fields["COMMENTS"]
+    again = {"TITLE": "Telegram: XPS (HOT)", "COMMENTS": "ещё"}
+    Bitrix24CRM._keep_manager_edits(again, {"TITLE": "Telegram: XPS (WARM)", "COMMENTS": fields["COMMENTS"]})
+    assert again["TITLE"] == "Telegram: XPS (HOT)" and again["COMMENTS"].count(NOTES_MARK) == 1
