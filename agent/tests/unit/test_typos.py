@@ -1,0 +1,110 @@
+from __future__ import annotations
+
+import re
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import pytest
+
+from leadagent.channels.base import CollectingSender
+from leadagent.container import Container, build_container
+from leadagent.core.engine import EngineOptions
+from leadagent.core.rules import Rules, _edit_distance, _nearest_word
+from leadagent.crm.mock import MockCRM
+from leadagent.db.session import create_all
+from leadagent.llm.scripted import ScriptedLLM, make_output
+from leadagent.queue import MemoryQueue
+from leadagent.retrieval.embed import HashEmbedder
+from leadagent.retrieval.store import KnowledgeStore
+from tests.conftest import make_settings, say
+
+ROOT = Path(__file__).resolve().parents[2]
+PROFILE = ROOT / "profiles" / "technical_insulation"
+VOCAB = sorted(["пеноплекс", "пенополистирол", "техноэласт", "мембрана", "мембраны", "фундамент", "кровля", "кровли"])
+
+
+def test_edit_distance() -> None:
+    assert _edit_distance("пенаплекс", "пеноплекс") == 1
+    assert _edit_distance("техноэлст", "техноэласт") == 1
+    assert _edit_distance("кровля", "кролвя") == 1  # two letters swapped
+
+
+def test_nearest_word_typo_and_cut_word() -> None:
+    assert _nearest_word("пенаплекс", VOCAB) == "пеноплекс"
+    assert _nearest_word("фундамет", VOCAB) == "фундамент"
+    assert _nearest_word("мембр", VOCAB) == "мембрана"     # cut short, one stem
+    assert _nearest_word("пено", VOCAB) == ""              # пеноплекс or пенополистирол: not sure
+    assert _nearest_word("кровать", VOCAB) == ""           # an ordinary word stays
+    assert _nearest_word("привет", VOCAB) == ""
+
+
+def test_fix_typos_keeps_other_words() -> None:
+    rules = Rules.load(ROOT / "profiles" / "technical_insulation" / "qualification.yaml")
+    rules.typo_vocab = VOCAB
+    assert rules.fix_typos("Скока стоит пенаплекс 50?") == "Скока стоит пеноплекс 50?"
+    assert rules.fix_typos("нужна мембр на кравлю") == "нужна мембрана на кравлю"
+    assert rules.fix_typos("Добрый день") == "Добрый день"
+
+
+def test_off_list_answer_first_match() -> None:
+    rules = Rules.load(ROOT / "profiles" / "technical_insulation" / "qualification.yaml")
+    rules.off_list_info = [([re.compile("трубк.*улиц", re.I)], {"ru": "для улицы AG"}),
+                           ([re.compile("трубк", re.I)], {"ru": "трубки ST", "kk": "ST түтіктері"})]
+    assert rules.off_list_answer("трубки на улицу", "ru") == "для улицы AG"
+    assert rules.off_list_answer("трубки 22", "kk") == "ST түтіктері"
+    assert rules.off_list_answer("пеноплекс", "ru") == ""
+
+
+@pytest.fixture
+async def shop(tmp_path: Path) -> AsyncIterator[tuple[Container, ScriptedLLM]]:
+    settings = make_settings(tmp_path, qualification_config=str(PROFILE / "qualification.yaml"), kb_dir=str(PROFILE / "kb"))
+    llm = ScriptedLLM([])
+    c = build_container(settings, llm=llm, embedder=HashEmbedder(), store=KnowledgeStore.connect(), crm=MockCRM(),
+                        queue=MemoryQueue(), senders={"telegram": CollectingSender("telegram")},
+                        options=EngineOptions(llm_timeout_s=5))
+    if not settings.is_sqlite():
+        from leadagent.db.models import Base
+        async with c.db_engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
+    await create_all(c.db_engine)
+    yield c, llm
+    await c.close()
+
+
+async def test_misspelt_product_gets_its_price(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    llm.answers = [make_output("Уточню у менеджера.", intent="price", product_category="xps",
+                               product_details="Пеноплекс 50 мм")]
+    r = await say(c, "сколько стоит пенаплекс 50 мм?")
+    assert "XPS 50 мм" in (r.reply or "")
+    assert "еноплекс" in str(r.fields["product_details"])  # the corrected word counts as the customer's own
+
+
+async def test_next_week_is_not_this_week(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", urgency="this_week")]
+    r = await say(c, "Нужен пеноплекс на следующей неделе")
+    assert r.fields["urgency"] == "planning" and "urgency_next_week" in r.flags
+
+
+async def test_question_does_not_turn_a_purchase_into_advice(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    llm.answers = [
+        make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"),
+        make_output("Менеджер подскажет.", intent="consultation", product_category="xps"),
+    ]
+    await say(c, "Нужен пеноплекс 50 мм")
+    r = await say(c, "А чем он отличается от пенопласта?")
+    assert r.fields["intent"] == "buy" and "intent_kept" in r.flags
+
+
+async def test_product_outside_the_price_list_gets_facts_then_the_manager(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    c.rules.price_list = Rules.from_dict({"price_list": {
+        "strict": True, "off_list_patterns": ["трубк"],
+        "groups": [{"match": ["пеноплекс"], "unit": "м³", "items": [{"name": "XPS 50", "price": 1}]}]}}).price_list
+    c.rules.off_list_info = [([re.compile("трубк", re.I)], {"ru": "Трубки из каучука подходят для отопления."})]
+    llm.answers = [make_output("Да, есть.", intent="buy", product_category="pipe_insulation")]
+    r = await say(c, "Нужны трубки для отопления")
+    assert r.handoff_reason == "off_list" and "off_list_info" in r.flags
+    assert (r.reply or "").startswith("Трубки из каучука подходят для отопления.")

@@ -168,6 +168,12 @@ class Rules:
     handoff_release_hours: float = 0
     # Prices the agent may name: the client's own price list (empty = the manager names all prices).
     price_list: PriceList = field(default_factory=PriceList)
+    # Words the customer may misspell or cut short ("пенопл", "техноэлст"): product, brand and
+    # application words. fix_typos() maps such words to these before the rules are matched.
+    typo_vocab: list[str] = field(default_factory=list)
+    # Short facts about products that are not in the price list ("трубки Rokaflex"): said before the
+    # request goes to the manager. Same shape as quick_answers.
+    off_list_info: list[tuple[list[re.Pattern[str]], dict[str, str]]] = field(default_factory=list)
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -239,6 +245,10 @@ class Rules:
                             {str(k): str(v) for k, v in item.items() if k not in ("patterns", "always")},
                             bool(item.get("always", False)))
                            for item in (data.get("replies") or {}).get("quick_answers") or []],
+            typo_vocab=_typo_vocab(data),
+            off_list_info=[(pats(item.get("patterns")),
+                            {str(k): str(v) for k, v in item.items() if k != "patterns"})
+                           for item in (data.get("price_list") or {}).get("off_list_info") or []],
         )
 
     # ------------------------------------------------------------------ checks
@@ -432,6 +442,31 @@ class Rules:
                     else "Если нужен именно такой размер, менеджер уточнит возможность поставки.")
         return "\n".join([head, *lines] + ([note] if note else []))
 
+    def fix_typos(self, text: str) -> str:
+        """The text with misspelt or cut-short product words replaced by the known words.
+
+        "Скока стоит пенаплекс 50", "нужна мембр на крышу" -> "пеноплекс", "мембрана". Used only to
+        match the rules; the lead card keeps the customer's own words."""
+        if not self.typo_vocab:
+            return text
+        known = set(self.typo_vocab)
+
+        def repl(m: re.Match[str]) -> str:
+            word = m.group(0)
+            low = word.lower().replace("ё", "е")
+            if len(low) < 4 or low in known:
+                return word
+            return _nearest_word(low, self.typo_vocab) or word
+
+        return re.sub(r"[a-zA-Zа-яА-ЯёЁәғқңөұүһіӘҒҚҢӨҰҮҺІ]+", repl, text)
+
+    def off_list_answer(self, text: str, language: str) -> str:
+        """Facts about a product that is not in the price list (first matching entry), or ""."""
+        for patterns, texts in self.off_list_info:
+            if any(p.search(text) for p in patterns):
+                return texts.get(language) or texts.get("ru", "")
+        return ""
+
     def off_list(self, text: str) -> bool:
         """True if the message names a product that is not in the price list (strict mode only).
 
@@ -506,6 +541,50 @@ _GREETING_FILLERS = {"день", "вечер", "утро", "бе", "ба", "вс
 
 _THANKS_WORDS = {"спасибо", "спс", "благодарю", "рахмет", "рақмет", "thanks", "thank", "спасиб", "пасиба", "сұрағаныңызға"}
 _THANKS_FILLERS = {"большое", "огромное", "вам", "you", "көп", "үлкен", "ок", "ok", "хорошо", "понятно", "ясно"}
+
+
+def _typo_vocab(data: dict[str, Any]) -> list[str]:
+    """Words for fix_typos: the profile's typo_words and the words of the price-list item names."""
+    words = {str(w).lower().replace("ё", "е") for w in data.get("typo_words") or []}
+    for group in (data.get("price_list") or {}).get("groups") or []:
+        for item in group.get("items") or []:
+            words |= set(re.findall(r"[a-zа-яәғқңөұүһі]{5,}", str(item.get("name", "")).lower().replace("ё", "е")))
+    return sorted(words)
+
+
+def _edit_distance(a: str, b: str) -> int:
+    """Damerau-Levenshtein distance (optimal string alignment)."""
+    prev2: list[int] = []
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        prev2, prev = prev, cur
+    return prev[len(b)]
+
+
+def _nearest_word(word: str, vocab: list[str]) -> str:
+    """The known word this one most likely means, or "".
+
+    A cut-short word ("пенопл", "мембр") is the start of known words of one stem; a misspelt word
+    ("пенаплекс", "техноэлст") is one typo away (two for long words) and starts with the same letter."""
+    starts = [v for v in vocab if v.startswith(word) and len(v) > len(word)]
+    if starts and len({v[:len(word) + 2] for v in starts}) == 1:
+        return min(starts, key=len)
+    if len(word) < 5:
+        return ""
+    limit = 1 if len(word) <= 7 else 2
+    scored = [(d, v) for v in vocab if v[0] == word[0] and abs(len(v) - len(word)) <= limit
+              and (d := _edit_distance(word, v)) <= limit]
+    if not scored:
+        return ""
+    best = min(d for d, _ in scored)
+    found = {v for d, v in scored if d == best}
+    return found.pop() if len(found) == 1 else ""
 
 
 def _close(word: str, target: str) -> bool:

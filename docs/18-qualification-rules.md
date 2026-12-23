@@ -21,8 +21,8 @@ Required for a complete card: category, size, volume, city, deadline, phone. Nam
 
 | Class | Meaning for the manager | Rule (all conditions) | What happens |
 |---|---|---|---|
-| HOT | Ready to buy or needs an offer now; call within 15 minutes in working hours | intent = buy or price; needed today or this week; phone given. Also every inquiry with a specification or project file | The lead goes to Bitrix24 at once; the manager gets a notification in Telegram |
-| WARM | Real interest, not urgent or not complete | intent = buy, price or availability; product category known; not HOT | The lead goes to Bitrix24; the manager calls during working hours |
+| HOT | Ready to buy or needs an offer now; call within 15 minutes in working hours | intent = buy, price or consultation; needed today or this week; phone given. Also every inquiry with a specification or project file | The lead goes to Bitrix24 at once; the manager gets a notification in Telegram |
+| WARM | Real interest, not urgent or not complete | intent = buy, price, availability or consultation; product category known; not HOT | The lead goes to Bitrix24; the manager calls during working hours |
 | COLD | No purchase intent or no product | everything else (general questions, suppliers offering goods, job seekers, unclear messages) | The lead is stored in Bitrix24 for the record; no notification |
 
 Handoff (the agent stops answering and the manager continues the chat) is separate from the class: a HOT, WARM or COLD lead can be handed off.
@@ -61,6 +61,14 @@ The supervisor's example "the customer needs it today but does not know the size
 | Manager writes to the customer himself (WhatsApp Business app, iteration 2) | Message echo from WhatsApp | Silent from that moment |
 
 The agent returns to the chat only when the manager gives it back (`/release`) or closes the chat (`/close`); after `/close` the customer's next message starts a new conversation.
+
+### Advice, misspelt words and products outside the price list (21.12.2026)
+
+- A customer who asks for advice first and then names the product, the deadline and the phone is a buyer: `consultation` counts like `buy` in the class rules. A question in the middle of a purchase does not change its intent.
+- "На следующей неделе" is a planned purchase, not "this week", so it does not make a lead HOT.
+- Misspelt or cut-short product words ("пенаплекс", "мембр") are corrected in code (`typo_words` and the names in the price list) before the rules and the search are applied. A word with two possible meanings is left as it is.
+- For a product outside the price list the agent may first say a fact from the manufacturer's catalog (`price_list.off_list_info`), then hands the request over. Prices and stock of such products come only from the manager.
+- The agent does not calculate the amount of material; the manager does.
 
 ## 18.5 Questions for the manager
 
