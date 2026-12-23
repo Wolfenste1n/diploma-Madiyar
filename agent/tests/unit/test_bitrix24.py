@@ -177,14 +177,29 @@ async def test_company_goes_to_lead_company_title() -> None:
     assert body(add.calls[0])["fields"]["COMPANY_TITLE"] == "ТОО Монтаж Строй"
 
 
-def test_update_keeps_the_managers_edits() -> None:
-    from leadagent.crm.bitrix24 import NOTES_MARK
-    fields = {"TITLE": "Telegram: XPS (HOT)", "COMMENTS": "новая переписка", "ASSIGNED_BY_ID": "1"}
-    Bitrix24CRM._keep_manager_edits(fields, {
-        "TITLE": "Объект на Мангилик Ел", "ASSIGNED_BY_ID": "7", "COMMENTS": f"старая переписка<br>{NOTES_MARK}<br>Звонил, ждёт КП"})
-    assert "TITLE" not in fields and "ASSIGNED_BY_ID" not in fields
-    assert fields["COMMENTS"].startswith("новая переписка") and fields["COMMENTS"].endswith("Звонил, ждёт КП")
-    assert "старая" not in fields["COMMENTS"]
-    again = {"TITLE": "Telegram: XPS (HOT)", "COMMENTS": "ещё"}
-    Bitrix24CRM._keep_manager_edits(again, {"TITLE": "Telegram: XPS (WARM)", "COMMENTS": fields["COMMENTS"]})
-    assert again["TITLE"] == "Telegram: XPS (HOT)" and again["COMMENTS"].count(NOTES_MARK) == 1
+async def test_card_changed_by_a_person_is_left_alone() -> None:
+    from leadagent.crm.base import CRMTakenByManager
+    deal = {"ID": "5", "TITLE": "", "STAGE_ID": "NEW", "ASSIGNED_BY_ID": "1", "COMMENTS": ""}
+    updates: list[dict] = []
+    crm = Bitrix24CRM("https://b24.example/rest/1/x", entity="deal")
+
+    async def call(method: str, params: dict) -> object:
+        if method == "crm.deal.add":
+            deal.update({k: str(v) for k, v in params["fields"].items()})
+            return 5
+        if method == "crm.deal.update":
+            updates.append(params["fields"])
+            deal.update({k: str(v) for k, v in params["fields"].items()})
+            return True
+        return dict(deal) if method == "crm.deal.get" else []
+
+    crm.call = call  # type: ignore[method-assign]
+    c = card(phone=None, name=None)
+    c.track = True
+    assert await crm.upsert_lead(c) == "5" and c.fingerprint
+    await crm.upsert_lead(c, "5")            # nobody touched it: the agent goes on
+    assert len(updates) == 1
+    deal["COMMENTS"] += " Звонил, ждёт КП"   # the manager's note, even under the same Bitrix24 user
+    with pytest.raises(CRMTakenByManager):
+        await crm.upsert_lead(c, "5")
+    assert len(updates) == 1 and deal["COMMENTS"].endswith("Звонил, ждёт КП")

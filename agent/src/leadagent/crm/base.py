@@ -21,12 +21,22 @@ class LeadCard:
     transcript: str = ""
     fields: dict[str, Any] = field(default_factory=dict)
     stage: str = ""               # dialogue state (New, Collecting, Handoff, Done, ...) for CRM status mapping
+    track: bool = False           # compare the CRM card with `fingerprint` before writing and refresh it after
+    fingerprint: str | None = None
 
 
 class CRMError(RuntimeError):
     def __init__(self, message: str, retryable: bool = True) -> None:
         super().__init__(message)
         self.retryable = retryable
+
+
+class CRMTakenByManager(CRMError):
+    """A person has changed the card in the CRM since the agent's last write: the agent leaves it alone."""
+
+    def __init__(self, crm_id: str) -> None:
+        super().__init__(f"card {crm_id} was changed by a person", retryable=False)
+        self.crm_id = crm_id
 
 
 class CRMAdapter(Protocol):

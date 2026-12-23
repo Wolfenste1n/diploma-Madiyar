@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from leadagent.core.cards import lead_card, manager_note
 from leadagent.core.notify import ManagerNotifier
 from leadagent.core.rules import Rules
-from leadagent.crm.base import CRMAdapter, CRMError
+from leadagent.crm.base import CRMAdapter, CRMError, CRMTakenByManager
 from leadagent.db.models import Contact, Conversation, CrmSync, Lead, Message
 from leadagent.timeutil import utcnow
 
@@ -45,15 +45,36 @@ class CrmSyncService:
             if sync is None:
                 sync = CrmSync(lead_id=lead.id, crm=self.crm.name, status="pending", attempts=0)
                 s.add(sync)
+            # Once a person has answered the customer or changed the card in the CRM, the card is his.
+            answered = (await s.execute(select(Message.id).where(
+                Message.conversation_id == conv.id, Message.direction == "out",
+                Message.kind.in_(("manager", "manager_app"))).limit(1))).first() is not None
+            if answered and sync.crm_lead_id:
+                sync.status = "manager"
             card = lead_card(
                 key=f"{contact.channel}:{contact.external_chat_id}:{str(conv.id)[:8]}",
                 channel=contact.channel, fields=dict(lead.fields), qualification=lead.qualification,
                 missing=list(lead.missing_fields), rules=self.rules,
                 messages=[(r.direction, r.body) for r in rows], stage=conv.state,
             )
+            card.track, card.fingerprint = True, sync.fingerprint
+            if sync.status == "manager":
+                await s.commit()
+                if notify:
+                    await self.notifier.notify(manager_note(card, reason), sync.crm_lead_id,
+                                               urgent=lead.qualification == "HOT" or reason == "complaint")
+                return sync
             sync.attempts += 1
             try:
                 crm_id = await self.crm.upsert_lead(card, sync.crm_lead_id)
+            except CRMTakenByManager as exc:
+                sync.crm_lead_id, sync.status = exc.crm_id, "manager"
+                await s.commit()
+                log.info("lead %s: card %s is the manager's now, the agent leaves it alone", lead.id, exc.crm_id)
+                if notify:
+                    await self.notifier.notify(manager_note(card, reason), exc.crm_id,
+                                               urgent=lead.qualification == "HOT" or reason == "complaint")
+                return sync
             except CRMError as exc:
                 sync.status = "failed"
                 sync.last_error = str(exc)[:1000]
@@ -66,6 +87,8 @@ class CrmSyncService:
                 return sync
             sync.crm_lead_id = crm_id
             sync.status = "ok"
+            sync.attempts = 0  # the limit is for one write, not for the whole dialogue
+            sync.fingerprint = card.fingerprint
             sync.last_error = None
             sync.synced_at = utcnow()
             await s.commit()

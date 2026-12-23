@@ -203,3 +203,17 @@ async def test_crm_and_manager_follow_the_dialogue(shop: tuple[Container, Script
     await say(c, "87015556677")
     assert synced == [("started", True), (None, False), ("updated", True)]
     assert any(n.startswith("Заявка обновилась") and "+77015556677" in n for n in c.notifier.sent)
+
+
+async def test_crm_is_not_touched_after_the_manager_answers(shop: tuple[Container, ScriptedLLM]) -> None:
+    c, llm = shop
+    c.engine.progressive_crm = True
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм")]
+    r = await say(c, "Нужен пеноплекс 50 мм")
+    assert r.conversation_id is not None
+    calls = c.engine.crm_sync.crm.calls  # type: ignore[attr-defined]
+    assert calls >= 1
+    await c.engine.manager_reply(r.conversation_id, "Здравствуйте, это Канат. Сколько нужно?")
+    calls = c.engine.crm_sync.crm.calls  # type: ignore[attr-defined]
+    await say(c, "30 пачек, мой номер 87015556677")
+    assert c.engine.crm_sync.crm.calls == calls  # type: ignore[attr-defined]

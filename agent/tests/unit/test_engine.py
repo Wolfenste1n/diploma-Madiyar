@@ -180,7 +180,7 @@ async def test_crm_failure_is_retried(container: Container, llm: ScriptedLLM, cr
     assert await container.crm_sync.retry_failed() == 1
     async with container.sessionmaker() as s:
         sync = (await s.execute(select(CrmSync))).scalar_one()
-        assert sync.status == "ok" and sync.attempts == 2
+        assert sync.status == "ok" and sync.attempts == 0  # reset after a successful write
 
 
 async def test_crm_gives_up_and_alerts(container: Container, crm: MockCRM) -> None:
