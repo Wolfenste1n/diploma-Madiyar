@@ -77,7 +77,7 @@ class HashEmbedder:
             padded = f"#{word}#"
             grams = [padded[i:i + 3] for i in range(max(1, len(padded) - 2))]
             for g in grams + [word]:
-                h = int(hashlib.md5(g.encode()).hexdigest(), 16)
+                h = int(hashlib.md5(g.encode(), usedforsecurity=False).hexdigest(), 16)
                 vec[h % self.dim] += 1.0 if (h >> 8) % 2 else -1.0
         norm = math.sqrt(sum(v * v for v in vec)) or 1.0
         return [v / norm for v in vec]

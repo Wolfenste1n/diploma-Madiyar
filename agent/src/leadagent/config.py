@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./data/leadagent.db"
     redis_url: str | None = "redis://localhost:6379/0"
     retention_days: int = 90
+    # Names, phones and companies of customers who have not written for so long are erased (0 = never).
+    personal_data_days: int = 365
 
     # Language model (local Ollama)
     llm_base_url: str = "http://localhost:11434"
