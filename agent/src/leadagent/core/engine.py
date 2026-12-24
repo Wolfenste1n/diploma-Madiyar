@@ -710,8 +710,11 @@ class Engine:
             if next_field == "quantity" and self.rules.unit_missing(before) and unit and not re.search(r"\d", text):
                 fields["quantity"] = f"{str(before['quantity']).strip()} {unit.group(0)}"  # "200" and then "листов"
                 res.flags.append("unit_added")
+            elif next_field == "quantity" and self.rules.unit_missing(before) and unit and re.search(rf"\d\s*{UNIT_RE}", text.lower()):
+                m = re.search(rf"\d+(?:[.,]\d+)?\s*{UNIT_RE}", textutil.join_thousands(text.lower()))
+                fields["quantity"] = m.group(0) if m else fields.get("quantity")  # "150" and then "500 квадратов"
             elif next_field == "quantity" and not fields.get("quantity") and self.rules.unit_question and re.fullmatch(
-                    r"\D{0,12}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(text)) and not re.search(r"(?i)мм|см", text):
+                    r"\D{0,12}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(text)) and not re.search(r"(?i)мм|см|плотн|толщ|размер|қалың|тығыз", text):
                 fields["quantity"] = re.findall(r"\d+(?:[.,]\d+)?", textutil.join_thousands(text))[0]
             if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
                 qty = self.rules.quantity_in(text, asked=next_field == "quantity")
@@ -982,10 +985,10 @@ class Engine:
             reply = self.rules.msg("off_topic", lang)
             res.flags.append("off_topic")
         elif lang == "kk" and self.rules.routine_replies and textutil.looks_like_question(text) and not (
-                reply and re.search(r"[әғқңөұүһі]", reply.lower()) and _kazakh_text_ok(reply)):
+                self.rules.kazakh_free_text and reply and re.search(r"[әғқңөұүһі]", reply.lower()) and _kazakh_text_ok(reply)):
             # A Kazakh question with a Russian or broken Kazakh answer from the model: the manager answers it.
-            reply = self.rules.msg("manager_will_clarify", lang)
-            res.flags.append("kk_reply_replaced")
+            reply = (self.rules.msg("question_passed", lang) if soft else "") or self.rules.msg("manager_will_clarify", lang)
+            res.flags.extend(["kk_reply_replaced", "question_to_manager"] if soft else ["kk_reply_replaced"])
         elif (self.options.use_state_machine and self.rules.routine_replies and next_after and missing
               and not textutil.looks_like_question(text)):
             # The customer only gave data: a short acknowledgement and the next question, as a manager
@@ -1343,7 +1346,7 @@ class Engine:
 
     def _category_corrected(self, text: str) -> str:
         """"Нет, лучше минвата": the product named in a correction wins over everything said before."""
-        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ|тогда|давайте|ладно)\b", text) and not re.search(
+        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ|тогда|давайте|ладно|онда)\b", text) and not re.search(
                 r"(?i)\b(?:лучше|вместо|передумал\w*)\b", text):
             return ""
         if _ALSO_RE.search(text):

@@ -312,3 +312,21 @@ async def test_two_layers_are_not_an_amount(seller: Shop) -> None:
                    make_output("Принял.", intent="buy")]
     assert not (await say(c, "Пеноплекс 50 мм в 2 слоя")).fields.get("quantity")
     assert (await say(c, "комната двадцать кухня и зал ещё короче шестьдесят квадратов")).fields["quantity"] == "60 м2"
+
+
+async def test_kazakh_question_without_a_prepared_answer_goes_to_the_manager(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.kazakh_free_text = False
+    c.rules.messages["question_passed_kk"] = "Сұрағыңызды менеджерге бердім."
+    llm.answers = [make_output("Гараждың төбесін сұйықтықтармен жабуға болмайды.", intent="consultation")]
+    r = await say(c, "Балам, қарлы жерде төзе ме, қанша жыл шыдайды?")
+    assert "сұйықтық" not in (r.reply or "") and (r.reply or "").startswith("Сұрағыңызды менеджерге бердім.") and "question_to_manager" in r.flags
+
+
+async def test_density_is_not_the_amount(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм")] * 3
+    await say(c, "Нужен пеноплекс 50 мм")
+    assert not (await say(c, "плотность 150")).fields.get("quantity")
+    await say(c, "150")
+    assert (await say(c, "500 квадратов")).fields["quantity"] == "500 квадратов"

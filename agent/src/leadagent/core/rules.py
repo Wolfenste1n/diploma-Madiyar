@@ -160,6 +160,8 @@ class Rules:
     # Replies: when the customer only gives data, the agent answers with a short acknowledgement and the
     # fixed question for the next field (the model's free text is used when the customer asks something).
     routine_replies: bool = False
+    # false: a Kazakh question without a prepared answer goes to the manager; a small model writes poor Kazakh.
+    kazakh_free_text: bool = True
     acks: dict[str, list[str]] = field(default_factory=dict)          # language -> acknowledgements
     bot_question: list[re.Pattern[str]] = field(default_factory=list)  # "ты бот?"
     # Fixed answers to common questions (working hours, address, delivery), by language.
@@ -270,6 +272,7 @@ class Rules:
             unknown_value=str(handoff.get("unknown_value") or "не знает, уточнит менеджер"),
             urgent_unknown_handoff=bool(handoff.get("urgent_unknown_handoff", False)),
             routine_replies=bool((data.get("replies") or {}).get("routine", False)),
+            kazakh_free_text=bool((data.get("replies") or {}).get("kazakh_free_text", True)),
             acks={str(lang): [str(a) for a in items] for lang, items in ((data.get("replies") or {}).get("ack") or {}).items()},
             bot_question=pats((data.get("replies") or {}).get("bot_question_patterns")),
             work_hours=_work_hours(data.get("notifications") or {}),
@@ -719,7 +722,7 @@ _NOT_A_PERSON = {"менеджер", "клиент", "бот", "вы", "ты", "
                  "этот", "сюда", "ватсап", "whatsapp", "телеграм"}
 _ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
 # "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
-_AGREE_WORDS = {"да", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
+_AGREE_WORDS = {"да", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
                 "конечно", "давайте", "отлично", "супер", "спасибо", "благодарю", "жду", "ждем", "пожалуйста", "точно", "именно",
                 "согласен", "согласна", "норм", "нормально", "оформляйте", "отправляйте", "передавайте", "устраивает", "подходит",
                 "заявку", "менеджеру", "иә", "ия", "дұрыс", "бәрі", "болады", "рахмет", "жарайды", "мақұл", "жақсы", "растаймын", "күтемін", "и", "можно", "отправляй", "отправьте", "отправить", "отправлять", "отправляем", "передайте", "передавай",
