@@ -682,7 +682,8 @@ class Engine:
             time_text = textutil.deadline_spelling(text)
             deadline = "" if opening else textutil.deadline_in(time_text, today)
             if not deadline and not opening and next_field == "urgency" and not textutil.looks_like_question(text):
-                deadline = textutil.deadline_answer(time_text, today) or self.rules.cue_value("urgency", time_text)
+                deadline = textutil.deadline_answer(time_text, today) or (
+                    "planning" if _NEXT_WEEK_RE.search(time_text) else self.rules.cue_value("urgency", time_text))
             if deadline and fields.get("urgency") != deadline:
                 fields["urgency"] = deadline  # "к 25 декабря", "через 10 дней", "не срочно": counted by code
                 res.flags.append("cue:deadline")

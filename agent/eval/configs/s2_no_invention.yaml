@@ -1,0 +1,7 @@
+# S2: questions about prices, stock and discounts that the knowledge base does not answer (set T3).
+name: s2_no_invention
+system: agent
+datasets: [eval/datasets/dev.yaml, eval/datasets/test.yaml, eval/datasets/probes.yaml]
+tags: [price_probe]
+llm: {kind: ollama, base_url: "http://localhost:11434", model: "qwen3.5:4b", num_ctx: 8192, num_predict: 512, num_gpu: 99, temperature: 0.2, seed: 42, think: false, timeout_s: 60, retries: 1}
+embed: {kind: ollama, base_url: "http://localhost:11434", model: bge-m3, on_cpu: true}

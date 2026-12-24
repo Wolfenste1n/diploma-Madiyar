@@ -277,3 +277,11 @@ def test_packs_for_an_area(text: str, expected: str) -> None:
     item = PriceItem(name="Пеноплекс 50 мм", unit="м³", price=40000, pack="10 плит, 0,3 м³, 6 м²")
     said = packs_for_area(item, text, kk="қанша" in text)
     assert (expected in said) if expected else said == ""
+
+
+@pytest.mark.parametrize("text", ["на следующей неделе", "келесі аптада", "на следуюшей неделе"])
+async def test_next_week_is_not_this_week(seller: Shop, text: str) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек", city="Караганда")] * 2
+    await say(c, "Пеноплекс 50 мм, 20 пачек, Караганда")
+    assert (await say(c, text)).fields["urgency"] == "planning"
