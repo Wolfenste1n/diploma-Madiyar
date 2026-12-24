@@ -162,11 +162,15 @@ _DEADLINE_WORDS_RE = re.compile(
     r"|(?:до|к|на)\s+\d{1,2}(?:[./]\d{1,2}(?:[./]\d{2,4})?|-?го|\s+числ\w*)"
     r"|(?:через|в\s+течение|за)\s+(?:\w+\s+)?(?:дн\w*|день|недел\w*|месяц\w*)|\d+\s+(?:күн|апта)\w*"
     r"|(?:на|до\s+конца|в\s+конце|в\s+начале)?\s*(?:этой|следующей|той|след\.?)\s+недел\w*|(?:осы|келесі)\s+(?:апта|ай)\w*"
-    r"|(?:в|во|к|до)\s+(?:понедельник\w*|вторник\w*|сред[уеы]|четверг\w*|пятниц\w*|суббот\w*|воскресень\w*)"
+    r"|(?:к|до|в)\s+конц\w\s+(?:этой\s+)?(?:недели|месяца)|(?:на|к|до)\s+выходны\w*|(?:келесі\s+)?(?:дүйсенбі|сейсенбі|сәрсенбі|бейсенбі|жұма|сенбі|жексенбі)(?:ге|ға|де|да)?(?!\w)(?:\s+дейін)?"
+    r"|(?:апта|ай)\s+(?:соң|аяғ)\w*(?:\s+дейін)?|(?:в|во|к|до|на)\s+(?:понедельник\w*|вторник\w*|сред[уеы]|четверг\w*|пятниц\w*|суббот\w*|воскресень\w*)"
     r"|(?:после)?завтра|сегодня|срочно|ертең|бүгін|шұғыл|(?:до|к|после)\s+(?:нового\s+года|нг|праздников)|весной|летом|осенью|зимой|не\s+срочно")
 _BYE_RE = re.compile(r"(?i)\W*(?:(?:ясно|понятно|хорошо|ок|спасибо|всего)[\s,.!]+)*(?:до\s+(?:свидани\w|встречи|связи)|доброго|пока|сау\s+болыңыз)\W*")
 _ACCEPTED_RE = re.compile(r"(?i)(?:заявк\w*|заказ)\s+(?:уже\s+)?(?:принят|оформлен|передан|отправлен)\w*|принял\w*\s+(?:вашу?\s+)?(?:заявку|заказ)|өтінім\w*\s+қабылданды")
 _WHEN_CALL_RE = re.compile(r"(?i)(?:когда|сегодня|во\s+сколько|скоро|қашан|бүгін).{0,30}(?:ответ|позвон|свяж|перезвон|жауап|хабарлас|звон)")
+_REFUSES_RE = re.compile(r"(?i)(?<!не )\b(?:отмен(?:ите|а|яй|яю|яйте|яем|ить)|передумал\w*|неактуальн\w*|не\s+актуальн\w*|бас\s+тарт\w*)\b"
+                         r"|\b(?:уже|сами)\s+(?:\w+\s+)?(?:купил|взял|нашли|нашёл|нашел)\w*|\b(?:ничего|больше|уже)\s+не\s+(?:надо|нужно|нужен|нужна)\b"
+                         r"|\b(?:енді|ештеңе)\s+керек\s+емес")
 MAX_ASKS = 5  # also when the customer keeps asking something himself or promises to answer
 _CANCEL_RE = re.compile(r"(?i)\b(?:отмен\w+|передумал\w*|неактуальн\w*|не\s+актуальн\w*|ошиб\w+)\b|\bбас\s+тарт")
 _CORRECTS_RE = re.compile(r"(?i)\s*(?:ой|нет|не|исправ\w*|измен\w*|поменя\w*|замен\w*|лучше|вместо|только|забыл\w*|жоқ)\b")
@@ -474,6 +478,7 @@ class Engine:
         state = State(t.conv.state)
         text = (t.msg.body or "").strip()
         t.conv.last_inbound_at = t.msg.created_at
+        t.language = textutil.detect_language_in_dialogue(text, t.contact.language) if text else t.contact.language or "ru"
 
         if state in FINAL_STATES:
             if await self._manager_answered_at(t.s, t.conv) is not None:
@@ -583,6 +588,8 @@ class Engine:
             fields["asks_terms"] = " ".join(text.split())[:120]
             res.flags.append("question_to_manager")
 
+        if self.options.use_state_machine and self._cancels(text, fields):
+            return await self._cancelled(t, res, fields, text)
         correcting = False
         if state == State.CONFIRMING:
             answer = self.rules.confirmation(text)
@@ -712,7 +719,7 @@ class Engine:
             elif next_field == "quantity" and self.rules.details_need and not textutil.looks_like_question(text) and not self.rules.category_hits(
                     text) and len(text) <= 80 and len(
                     re.findall(r"\d+", textutil.without_dates(text))) > len(re.findall(r"\d+", str(fields["quantity"]))) and not re.search(
-                    r"\d\s*(?:мм|[xх×*])", text.lower()):
+                    r"\d\s*(?:мм|[xх×*])|диаметр|толщин", text.lower()):
                 fields["quantity"] = _without_lead_in(textutil.join_thousands(text))  # "20 квадратов пол и 45 стены"
                 res.flags.append("quantity_from_words")
             elif correcting and fields.get("quantity") == before.get("quantity"):
@@ -1020,7 +1027,8 @@ class Engine:
                     lead_in = self.rules.msg("question_passed", t.language) if soft else ""
                     reply = f"{lead_in or self.rules.msg('manager_will_clarify', t.language)} {question}".strip()
             digits = len(textutil.digits_only(text))
-            if next_field == next_after == "phone" and 7 <= digits <= 13 and not fixed and not textutil.looks_like_question(text):
+            cut = bool(re.fullmatch(r"\D{0,12}(?:\+\s?7|8)[\s(-]*7\d{2}[\d\s()-]*", text)) and digits in (9, 10, 12) and not fields.get("phone")
+            if (cut or next_field == next_after == "phone") and 7 <= digits <= 13 and not fixed and not textutil.looks_like_question(text):
                 # "8701123456": a digit is missing or extra, the customer should know why he is asked again.
                 res.flags.append("phone_incomplete")
                 reply = self.rules.msg("phone_incomplete", lang) or PHONE_INCOMPLETE.get(lang) or PHONE_INCOMPLETE["ru"]
@@ -1163,6 +1171,10 @@ class Engine:
                 if not phone or phone[2:] not in digits:
                     continue  # the model may not invent a phone number
                 value = phone
+            if name == "name" and self.rules.ask_name and value != fields.get(name) and not all(
+                    re.search(rf"(?<!\w){re.escape(part.lower())}(?!\w)", joined) for part in value.split()):
+                dropped.append(name)
+                continue  # "Аязға шыдай ма?" is about the frost, not about a man called Аяз
             if name == "name" and not any(part.lower()[:4] in joined for part in value.split() if len(part) >= 2):
                 continue  # keep only names the customer actually wrote
             if name == "name" and (value.lower().strip(" !,.") in _GREETINGS or self.rules.city_in(value)
@@ -1244,6 +1256,23 @@ class Engine:
         res.fields, res.qualification, res.missing = dict(t.lead.fields), t.lead.qualification, list(t.lead.missing_fields)
         return res
 
+    def _cancels(self, text: str, fields: dict[str, Any]) -> bool:
+        """"Отмените, муж уже купил": the customer needs nothing any more; "передумал, давайте 100 мм" is a correction."""
+        return bool(self.rules.msg("cancelled") and _REFUSES_RE.search(text) and "?" not in text and not re.search(r"\d", text)
+                    and (fields.get("product_category") or fields.get("product_details"))
+                    and not self.rules.category_hits(self.rules.fix_typos(text)) and not self.rules.city_in(text)
+                    and not re.search(r"(?i)доставк|самовывоз|менять|исправ|кроме|пока\s+(?:что\s+)?нет", text))
+
+    async def _cancelled(self, t: _Turn, res: TurnResult, fields: dict[str, Any], text: str) -> TurnResult:
+        """The request is closed; the manager learns it at once and sees it in the card, so nobody calls for nothing."""
+        res.flags.append("cancelled")
+        t.forced_class = "COLD"
+        fields["asks_terms"] = f"клиент отказался: «{' '.join(text.split())[:100]}»"
+        t.conv.closed_at = utcnow()
+        await self.notifier.notify(self._customer_wrote(t, text, "Клиент отказался от заявки"))
+        return await self._reply(t, res, self.rules.msg("cancelled", t.language), fields,
+                                 next_state(State(t.conv.state), Event.CANCELLED))
+
     async def _finish(self, t: _Turn, res: TurnResult, fields: dict[str, Any], reply: str | None = None) -> TurnResult:
         state = State(t.conv.state)
         state = next_state(state, Event.CONFIRMED) if state == State.CONFIRMING else State.DONE
@@ -1324,9 +1353,12 @@ class Engine:
         if not old or old in (unknown, GAVE_UP):
             return
         parts = [p.strip().lower() for p in re.split(r"[;,]\s", old) if p.strip()]
+        also = bool(_ALSO_RE.search(text) or (re.match(r"(?i)\s*и\s+\w", text) and self.rules.category_hits(text) and not textutil.looks_like_question(text)))
         if len(parts) > 1 and new and all(p in new.lower() for p in parts):
             pass  # the model returned the whole list, the new product included
-        elif _ALSO_RE.search(text) and new and new != old and new != unknown and old.lower() not in new.lower():
+        elif also and new and new != old and self._same_product(old, new) and len(new) > len(old) - 4:
+            pass  # "воронки 110 мм, аэраторы" already contains the first product in other words
+        elif also and new and new != old and new != unknown and old.lower() not in new.lower():
             fields["product_details"] = f"{old}; {new}"
             if old_q and old_q not in (unknown, GAVE_UP) and new_q and new_q != old_q:
                 fields["quantity"] = f"{old_q}; {new_q}"
@@ -1337,17 +1369,27 @@ class Engine:
             fields["product_details"] = old  # the model repeated one of the two
             if "; " in old_q and new_q in old_q:
                 fields["quantity"] = old_q
+        first = re.search(r"\d+", old_q)
+        if (also and new_q and new_q != old_q and first and fields.get("quantity") == new_q and "second_product" not in res.flags
+                and old_q not in (unknown, GAVE_UP) and first.group(0) not in re.findall(r"\d+", new_q)):
+            fields["quantity"] = new_q = f"{old_q}; {new_q}"  # the amount of the first product is not lost
+            return
         amounts = old_q.split("; ")
         if len(amounts) > 1 and new_q and new_q != old_q and "; " not in str(fields.get("quantity")):
             # Several products: "праймера не 20, а 25 ведер" changes its own amount, the others stay.
             def unit_of(amount: str) -> str:
                 return re.sub(r"^[\d\s.,]+", "", amount)[:4].lower()  # "м" and "м2" are different units
             same = [i for i, a in enumerate(amounts) if unit_of(new_q) and unit_of(a) == unit_of(new_q)]
-            if len(same) == 1 and not _ALSO_RE.search(text):
+            if len(same) == 1 and not also:
                 amounts[same[0]] = new_q
                 fields["quantity"] = "; ".join(amounts)
-            elif _ALSO_RE.search(text):
+            elif also:
                 fields["quantity"] = f"{old_q}; {new_q}"
+
+    def _same_product(self, old: str, new: str) -> bool:
+        """True if every product word of the old description is in the new one."""
+        words = [w[:5] for w in re.findall(r"[^\W\d_]{5,}", old.lower()) if self.rules.category_hits(w)]
+        return bool(words) and all(w in new.lower() for w in words)
 
     def _category_from_keywords(self, customer_texts: list[str], current: str, previous: str = "") -> str:
         """The category to set from keywords in everything the customer wrote, or "" to keep the current one.

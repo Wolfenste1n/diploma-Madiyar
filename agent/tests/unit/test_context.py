@@ -8,7 +8,7 @@ import pytest
 
 from leadagent.container import Container
 from leadagent.core.engine import _deadline_words, _own_gender, _without_lead_in
-from leadagent.core.textutil import deadline_answer, detect_language, slang_sizes
+from leadagent.core.textutil import deadline_answer, deadline_in, detect_language, slang_sizes
 from leadagent.llm.scripted import ScriptedLLM, make_output
 from tests.conftest import say
 from tests.unit.test_dialogue_fixes import shop  # noqa: F401
@@ -208,3 +208,46 @@ async def test_when_will_they_call_is_answered_once_after_the_handoff(seller: Sh
     await say(c, "Позовите менеджера")
     assert (await say(c, "когда мне ответят?")).reply == "Менеджер свяжется в рабочее время."
     assert (await say(c, "ну когда позвоните?")).reply is None
+
+
+async def test_cancelled_request_is_closed_and_the_manager_is_told(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.messages["cancelled"] = "Хорошо, заявку оформлять не буду."
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек",
+                               city="Караганда", urgency="this_week")]
+    assert (await say(c, "Пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")).state == "Confirming"
+    r = await say(c, "ой, отмените, пожалуйста, муж уже купил")
+    assert r.state == "Closed" and r.reply == "Хорошо, заявку оформлять не буду." and r.qualification == "COLD"
+    assert "отказался" in c.notifier.sent[-1] and "отказался" in r.fields["asks_terms"]
+    for text in ("передумал, давайте 100 мм", "не отменяйте заявку", "ничего не нужно менять", "а отменить можно?"):
+        assert not c.engine._cancels(text, r.fields), text
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Сәуір айында", "planning"), ("жұмаға дейін", "this_week"), ("ертен немесе бурсикуни", "this_week"), ("на выходных", "this_week"),
+    ("к концу недели", "this_week"), ("на понедельник", "this_week"), ("до конца месяца", "this_week"), ("в субботу уже брали", "")])
+def test_deadlines_in_everyday_words(text: str, expected: str) -> None:
+    assert deadline_in(text, date(2026, 12, 25)) == expected
+
+
+async def test_name_is_taken_only_as_the_customer_wrote_it(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.ask_name = True
+    llm.answers = [make_output("Түсіндім.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", name="Аяз")]
+    assert not (await say(c, "Пеноплекс 50 мм аязға шыдай ма?")).fields.get("name")
+
+
+async def test_cut_phone_is_noticed_at_any_question(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм")] * 2
+    await say(c, "Нужен пеноплекс 50 мм")
+    assert "phone_incomplete" in (await say(c, "8 701 123 45 6")).flags
+
+
+async def test_products_added_one_by_one(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек"),
+                   make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм, минвата 100 мм", quantity="10 пачек")]
+    await say(c, "Нужен пеноплекс 50 мм, 20 пачек")
+    r = await say(c, "и минвата 100 мм 10 пачек")
+    assert r.fields["product_details"] == "пеноплекс 50 мм, минвата 100 мм" and r.fields["quantity"] == "20 пачек; 10 пачек"
