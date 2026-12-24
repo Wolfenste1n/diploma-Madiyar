@@ -1,6 +1,6 @@
 # 14. External dependencies and licences
 
-Versions are pinned in `requirements.txt` and `docker-compose.yml`; this table is updated with every release tag. Licences were taken from the projects' own repositories or model cards.
+Python packages are pinned in `agent/requirements.txt`; container images are set in `agent/docker-compose.yml` (Qdrant by an exact version, PostgreSQL and Redis by the major version, cloudflared by `latest`, it is used only for the optional WhatsApp tunnel). This table is updated with every release tag. Licences were taken from the projects' own repositories or model cards.
 
 ## 14.1 Software
 
@@ -11,11 +11,17 @@ Versions are pinned in `requirements.txt` and `docker-compose.yml`; this table i
 | Uvicorn | ASGI server | BSD-3-Clause |
 | Pydantic | Schemas and validation | MIT |
 | httpx | HTTP client (Ollama, Bitrix24, Telegram) | BSD-3-Clause |
-| psycopg 3 | PostgreSQL driver | LGPL-3.0 (used as a library without changes) |
+| SQLAlchemy, Alembic | Database access and migrations | MIT |
+| asyncpg | PostgreSQL driver | Apache-2.0 |
+| aiosqlite | SQLite driver for tests and a laptop | MIT |
+| redis-py | Redis client | MIT |
+| PyYAML | Configuration files | MIT |
+| openpyxl | Price lists in xlsx | MIT |
+| pydantic-settings | Settings from environment variables | MIT |
 | qdrant-client | Vector store client | Apache-2.0 |
-| pytest | Tests | MIT |
+| pytest, respx, fakeredis, ruff, mypy | Tests and static checks (not in the image) | MIT; respx and fakeredis BSD-3-Clause |
 | PostgreSQL 16 | Database | PostgreSQL License |
-| Redis 8 | Job queue | Tri-licence: RSALv2, SSPLv1 or AGPLv3. Used unmodified on own server; Valkey (BSD-3-Clause) is a drop-in replacement if needed |
+| Redis 7 (image `redis:7-alpine`) | Job queue | From 7.4: RSALv2 or SSPLv1 (up to 7.2 BSD-3-Clause). Used unmodified on own server; Valkey (BSD-3-Clause) is a replacement if needed |
 | Qdrant | Vector store | Apache-2.0 |
 | Ollama | Local model server | MIT |
 | Docker Engine and Compose | Containers | Apache-2.0 |
@@ -26,9 +32,11 @@ Versions are pinned in `requirements.txt` and `docker-compose.yml`; this table i
 | Model | Role | Licence |
 |---|---|---|
 | bge-m3 (BAAI) | Embeddings | MIT |
-| qwen2.5:3b (digest 357c53fb659c) | Main LLM of the prototype | Qwen Research License: research and evaluation only, no commercial use. Must be replaced before a commercial launch |
-| qwen3.5:4b (digest d8b0f5e9760c) | Candidate for the pilot release (section 5.3) | Apache-2.0 |
-| Hosted reference model | Evaluation only (R1) | Provider terms of service; receives only synthetic data |
+| qwen3.5:4b (digest d8b0f5e9760c) | Working LLM since 23 December 2026 | Apache-2.0 |
+| qwen2.5:3b (digest 357c53fb659c) | LLM of the prototype until 23 December 2026; results of 12–21 December | Qwen Research License: research and evaluation only, no commercial use |
+| qwen3:4b (digest 359d7dd4bcda) | Comparison only (E1) | Apache-2.0 |
+| gemma3:4b | Comparison only (E1) | Gemma Terms of Use |
+| Hosted reference model | Planned, evaluation only (R1); not used yet | Provider terms of service; receives only synthetic data |
 
 ## 14.3 External services
 
@@ -40,4 +48,6 @@ Versions are pinned in `requirements.txt` and `docker-compose.yml`; this table i
 
 ## 14.4 Own code
 
-Own code in this repository is published under the MIT licence unless the university or the client requires otherwise. Code taken from other sources is marked in the file header with its origin and licence.
+Own code in this repository is published under the MIT licence (file `LICENSE`) unless the university or the client requires otherwise. Code taken from other sources is marked in the file header with its origin and licence.
+
+The papers in `papers/` belong to their authors and publishers; the sources are listed in `papers/README.md`. The MIT licence does not cover them.

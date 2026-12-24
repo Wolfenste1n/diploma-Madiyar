@@ -10,6 +10,7 @@ stateDiagram-v2
   Confirming --> Handoff: handoff trigger
   Handoff --> Collecting: manager releases chat
   Handoff --> Done: manager closes lead
+  Done --> Handoff: customer asks for a person or complains
   Collecting --> Silent: no reply for 24 h
   Silent --> Collecting: customer answers
   Silent --> Closed: no reply after follow-up (72 h)

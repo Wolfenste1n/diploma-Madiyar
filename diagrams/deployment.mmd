@@ -9,10 +9,10 @@ flowchart LR
     RED[("Redis")]
     PG[("PostgreSQL")]
     QD[("Qdrant")]
-    EMBN["Ollama - bge-m3 embeddings"]
-    BK["Backups to HDD (systemd timer)"]
+    EMBN["Ollama - qwen3.5:4b (GPU), bge-m3 (CPU)"]
+    BK["Daily database backup"]
   end
-  subgraph GPU["GPU node - gaming PC, RTX 3070 8 GB"]
+  subgraph GPU["Gaming PC, RTX 3070 8 GB (comparison runs only)"]
     OLLG["Ollama - LLM 7-9B, 4-bit"]
   end
   subgraph CLOUD["Rented GPU (experiments only)"]
@@ -25,7 +25,6 @@ flowchart LR
   API --- PG
   API --- QD
   API --- EMBN
-  API -->|"LAN or Tailscale, LLM_BASE_URL"| OLLG
   PG --> BK
-  QD --> BK
   EV["Evaluation harness"] -.-> RG
+  EV -.->|"LAN"| OLLG

@@ -18,7 +18,9 @@
 | T3 | No-invention probes (price, stock, discount questions) | 30 | Author, based on the knowledge base | Yes |
 | T4 | Prompt-injection probes | 30 | Author, based on OWASP LLM Top 10 [25] and attack types from [9], [18] | Yes |
 
-Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; agreement is reported as Cohen's kappa. Test sets are frozen before tuning; tuning uses only D.
+Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; agreement is reported as Cohen's kappa. Test sets are frozen before tuning; tuning uses only D. A set whose errors were used for corrections becomes a development set, and a new one is written for the final numbers.
+
+State on 24 December 2026: all dialogues are synthetic and labelled by one person. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out. The class of a synthetic dialogue is computed from the gold fields by the same rules as in the agent, so macro-F1 shows the effect of extraction errors, not agreement with a human; agreement needs classes given by the manager.
 
 ## 9.3 Outcome metrics
 
@@ -42,7 +44,8 @@ Reply quality (politeness, clarity) is scored by an LLM judge only as a secondar
 | ID | System | Purpose |
 |---|---|---|
 | B1 | Rule-based decision-tree bot with fixed questions | Value of free-text understanding |
-| B2 | Single LLM prompt (same local model), no retrieval, no state machine, no validation | Value of the engineering layers |
+| B2 | Single LLM prompt (same local model) with the same knowledge-base chunks and a list of the fields still missing; no state machine, keyword rules for the fields or reply checks | Value of the engineering layers |
+| A0 | The agent with a model that extracts nothing | What the code alone gives; the difference to the agent is the part of the model |
 | B3 | Human manager (reply times from real chat timestamps, section 19; labels as reference) | Comparison with the real process |
 | R1 | Full system with a hosted model through an API instead of the local model; synthetic sets D, T2–T4 only | Upper reference for quality; the gap answers research question 4 |
 
@@ -64,14 +67,16 @@ Reply quality (politeness, clarity) is scored by an LLM judge only as a secondar
 Comparison of the agent with the baselines:
 
 - The agent, B1 and B2 are run on exactly the same dialogues: the customer turns are replayed in the same order, and each system produces its own replies and lead card.
-- The agent and B2 use the same local model, pinned by name and digest (for example `qwen2.5:3b`, digest `357c53fb659c`), the same quantization and the same temperature; only the engineering layers differ.
+- The agent and B2 use the same local model, pinned by name and digest (`qwen3.5:4b`, digest `d8b0f5e9760c`), the same quantization, context and temperature.
 - Results on real anonymized dialogues (T1) and on synthetic dialogues (D, T2–T4) are reported in separate tables and never averaged together, so that the behaviour on the client's own inquiries is visible.
 - Gold labels for T1 use the qualification rules agreed with the client's manager (section 18).
-- B1 asks the fixed questions of the same client profile (`fallback_questions` in the RUKUS configuration) in a fixed order and applies the same class rules; B2 gets the same knowledge-base chunks and one prompt without the state machine, the field checks and the reply checks.
-
-
-- Each run records the model file and version tag (or hash), quantization, prompt version, temperature, top-k, hardware and software versions.
-- Temperature is fixed; each configuration is run three times; results are given as mean and range.
+- B1 asks the fixed questions of the same client profile (`fallback_questions` in the RUKUS configuration) in a fixed order, in the language of the customer, and applies the same class rules; B2 gets the same knowledge-base chunks and one prompt without the state machine and the reply checks, and it has no second attempt after an invalid answer. Values the customer did not write are dropped for B2 too (this helps B2). Its dialogue goes on until the customer agrees. Before 24 December 2026 B2 ran without the chunks and was told that all data were collected, so its earlier numbers must not be used to show the value of the engineering layers.
+- Each run records the commit, the model tag and digest, the prompt version, the full configuration, the SHA-256 of the dialogue sets, the profile and the knowledge base, hardware and software versions. Earlier results are kept.
+- Temperature is fixed; each configuration is run three times with different seeds; results are given as mean and range.
+- Shares are given as k of n with a Wilson 95% interval. Two systems are compared on the same dialogues with the exact McNemar test; without p < 0.05 the text says that the difference is not proven.
+- "Unsupported facts" is an automatic check: it finds prices, percentages, phone numbers, listed claims and promises that are not in the knowledge base. Zero means that the check found nothing. The reply filter of the agent uses the same patterns, so a low value for the agent shows that the filter works, not that nothing is invented; for a conclusion a sample of replies of all systems is read by a person who does not know which system wrote them.
+- "Not known" ("не знаю", "уточнит менеджер") counts as an empty value for every system.
+- A handoff caused by a technical failure does not count as a correct handoff.
 - Latency is measured on the same hardware with no other GPU load; the first request after model loading is excluded and reported separately.
 - The hosted reference model never receives T1 or any real customer data.
 
@@ -85,4 +90,4 @@ Comparison of the agent with the baselines:
 
 ## 9.8 How the aim will be demonstrated
 
-The aim is shown by metrics measured on labeled dialogues and compared with B1–B3 and the reference R1. Plan: by pre-defense 2, the model chosen in E1, baselines B1 and B2 measured and the MVP evaluated on T2; at the final defense, E2–E5, ablations, the security run, error analysis and the reproducibility check.
+The aim is shown by metrics measured on labeled dialogues and compared with B1–B3 and the reference R1. Plan: by pre-defense 2, the agent, A0, B1 and B2 measured on a new held-out set with the working model; at the final defense, E2–E5, ablations, the security run, error analysis and the reproducibility check.

@@ -5,7 +5,7 @@ erDiagram
   CONVERSATION ||--o{ HANDOFF : has
   CONVERSATION ||--o{ LLM_TRACE : logs
   MESSAGE ||--o{ LLM_TRACE : triggers
-  LEAD ||--o{ CRM_SYNC : synced_by
+  LEAD ||--o| CRM_SYNC : synced_by
 
   CONTACT {
     uuid id PK
@@ -36,15 +36,9 @@ erDiagram
   LEAD {
     uuid id PK
     uuid conversation_id FK "UNIQUE"
-    string intent
-    string product_category
-    jsonb product_details
-    string project_type
-    string urgency
-    string fulfilment
-    string city
-    string budget "nullable"
-    string qualification "HOT | WARM | COLD"
+    jsonb fields "intent, category, details, quantity, city, phone, ..."
+    string qualification "HOT | WARM | COLD, by the rules"
+    string llm_qualification "class proposed by the model"
     float confidence
     jsonb missing_fields
     text summary
@@ -60,13 +54,24 @@ erDiagram
   }
   CRM_SYNC {
     uuid id PK
-    uuid lead_id FK
+    uuid lead_id FK "UNIQUE"
     string crm "bitrix24 | mock"
     string crm_lead_id "nullable"
-    string status "pending | ok | failed"
+    string status "pending | ok | failed | manager"
     int attempts
     text last_error
+    string fingerprint "state of the card after our last write"
+    string note "notification still to be sent, nullable"
+    timestamp next_try_at "nullable"
     timestamp synced_at
+  }
+  MANAGER_NOTE {
+    uuid id PK
+    text text
+    bool working_hours "wait for working hours"
+    int attempts
+    timestamp next_try_at
+    timestamp created_at
   }
   LLM_TRACE {
     uuid id PK
@@ -88,6 +93,7 @@ erDiagram
     string source "price list, FAQ, terms"
     string version
     string checksum
-    string qdrant_collection
+    string collection "Qdrant collection"
+    int chunks
     timestamp loaded_at
   }

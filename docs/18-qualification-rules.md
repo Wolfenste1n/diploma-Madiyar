@@ -1,6 +1,6 @@
 # 18. Lead qualification rules (HOT, WARM, COLD)
 
-Status: **proposal, to be confirmed with the sales manager of TOO «RUKUS» at the meeting on 14 December 2026**. After the meeting the tables in 18.2 and 18.4 are updated with the manager's decisions and the date, and the same rules are kept in the client configuration (made from `agent/profiles/technical_insulation/qualification.yaml`, sections `classification` and `handoff`). The agent applies the rules in code, from top to bottom; the language model only extracts the fields.
+Status: **agreed with the sales manager of TOO «RUKUS» on 14 December 2026** (questionnaire, answers in 18.5; cases 8, 10 and 11 of 18.3 were not asked and keep the proposal). The same rules are kept in the client configuration (made from `agent/profiles/technical_insulation/qualification.yaml`, sections `classification` and `handoff`). The agent applies the rules in code, from top to bottom; the language model only extracts the fields.
 
 Pilot client: TOO «RUKUS», Karaganda. The company supplies technical thermal insulation Rokaflex (synthetic rubber, made by Rokacell), Technonikol membranes, films and waterproofing, and extruded polystyrene (XPS). Customers are mostly installation and construction companies, designers and industrial sites. Inquiries come through WhatsApp, phone, e-mail and the site form, which opens a WhatsApp chat. A typical inquiry ends with a commercial offer (КП) that the manager prepares within a working day. The pilot client changed from Altay Santeh Opt to RUKUS in December 2026 (see 11.1, DIP-12).
 
@@ -60,7 +60,7 @@ The supervisor's example "the customer needs it today but does not know the size
 | Model unavailable or invalid output | Code | Same |
 | Manager writes to the customer himself (WhatsApp Business app, iteration 2) | Message echo from WhatsApp | Silent from that moment |
 
-The agent returns to the chat only when the manager gives it back (`/release`) or closes the chat (`/close`); after `/close` the customer's next message starts a new conversation.
+The agent returns to the chat when the manager gives it back (`/release`), closes the chat (`/close`), or has not answered for the time in `session.release_handoff_after_hours` (4 hours in the profile); after `/close` the customer's next message starts a new conversation.
 
 ### Advice, misspelt words and products outside the price list (21.12.2026)
 
@@ -69,6 +69,15 @@ The agent returns to the chat only when the manager gives it back (`/release`) o
 - Misspelt or cut-short product words ("пенаплекс", "мембр") are corrected in code (`typo_words` and the names in the price list) before the rules and the search are applied. A word with two possible meanings is left as it is.
 - For a product outside the price list the agent may first say a fact from the manufacturer's catalog (`price_list.off_list_info`), then hands the request over. Prices and stock of such products come only from the manager.
 - The agent does not calculate the amount of material; the manager does.
+
+### Notifications, promises and the card (23–24.12.2026)
+
+- The manager is notified at once about every request, not only HOT ones (`notifications.first_note`, `defer_outside_hours: false` in the client configuration; the general profile keeps the earlier rule of 14.12). The classes stay.
+- The agent does not promise stock, a delivery date or that an order will be accepted, also for products that can be supplied to order.
+- The card in Bitrix24 is updated after every message until the manager answers the customer or changes the card.
+- A question the customer passes over is asked at most twice (up to five times if he asks something himself or promises to answer); then the field is marked "уточнит менеджер" and the dialogue goes on.
+- "Да, но нужно 200 м2" is a correction, not a confirmation: the card is shown again.
+- After a confirmed request a correction or a cancellation goes to the manager, a request for a person or a complaint hands the chat over, a new product starts a new request.
 
 ## 18.5 Questions for the manager
 

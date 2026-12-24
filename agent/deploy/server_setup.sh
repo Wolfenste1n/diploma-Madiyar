@@ -46,7 +46,7 @@ fi
 
 say "5/6 Models"
 MODEL=$(grep -E '^MODEL_NAME=' .env 2>/dev/null | cut -d= -f2- || true)
-MODEL=${MODEL:-qwen2.5:3b}
+MODEL=${MODEL:-qwen3.5:4b}
 ollama pull "$MODEL"
 ollama pull bge-m3
 
