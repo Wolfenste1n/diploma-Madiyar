@@ -663,14 +663,15 @@ class Engine:
                 res.flags.append("urgency_next_week")
             today = datetime.now(ZoneInfo(self.rules.work_hours.tz)).date()
             opening = textutil.asks_opening_hours(text)
-            deadline = "" if opening else textutil.deadline_in(text, today)
+            time_text = textutil.deadline_spelling(text)
+            deadline = "" if opening else textutil.deadline_in(time_text, today)
             if not deadline and not opening and next_field == "urgency" and not textutil.looks_like_question(text):
-                deadline = textutil.deadline_answer(text, today)
+                deadline = textutil.deadline_answer(time_text, today) or self.rules.cue_value("urgency", time_text)
             if deadline and fields.get("urgency") != deadline:
                 fields["urgency"] = deadline  # "к 25 декабря", "через 10 дней", "не срочно": counted by code
                 res.flags.append("cue:deadline")
             if not opening and (deadline or (fields.get("urgency") and fields.get("urgency") != before.get("urgency"))):
-                fields["deadline_text"] = _deadline_words(text, asked=next_field == "urgency")
+                fields["deadline_text"] = _deadline_words(text.lower() if text.isupper() else text, asked=next_field == "urgency")
             stated = bool(deadline or _SOON_RE.search(text) or _NEXT_WEEK_RE.search(text)
                           or self.rules.mentions("urgency", text))
             if opening:
@@ -1492,7 +1493,7 @@ class Engine:
             return re.fullmatch(rf"(?i)\s*(?:нужно|надо|где-то|примерно|около)?\s*\d+(?:[.,]\d+)?\s*{UNIT_RE}\W*", textutil.join_thousands(text)) is not None
         if asked == "urgency":
             today = datetime.now(ZoneInfo(self.rules.work_hours.tz)).date()
-            return bool(textutil.deadline_answer(text, today)) and not re.search(rf"(?i)\d\s*{UNIT_RE}", text)
+            return bool(textutil.deadline_answer(textutil.deadline_spelling(text), today)) and not re.search(rf"(?i)\d\s*{UNIT_RE}", text)
         if asked == "name":
             return bool(self.rules.name_in_answer(text)) and len(words) <= 3 and not _COMPANY_MARK_RE.search(text.lower())
         return False

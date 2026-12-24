@@ -397,7 +397,7 @@ class Rules:
                 or (len(words) > 1 and any(w[0].islower() for w in words))  # "скиньте прайс"; "иван петров" is left to the model
                 or any(len(w) < 2 for w in words) or self.category_hits(part) or self.is_greeting(part)):
             return ""
-        return " ".join(w[:1].upper() + w[1:] for w in words)
+        return " ".join(w[:1].upper() + (w[1:].lower() if w.isupper() and len(w) > 2 else w[1:]) for w in words)
 
     def leans_yes(self, text: str) -> bool:
         """"Да, пусть позвонит Марат": begins with yes and names nothing that the rules know as data or as an
@@ -724,7 +724,7 @@ _THANKS_FILLERS = {"большое", "огромное", "вам", "you", "кө�
 
 
 # Ordinary words that are one letter away from a product word: "труба", "крышка", "примерно".
-_NOT_TYPOS = ("труба", "трубы", "трубе", "трубу", "трубой", "крышк", "тепло", "плотно", "примерно", "крыш", "фасовк", "плит", "пленум")
+_NOT_TYPOS = ("него", "монтаж", "прочн", "труба", "трубы", "трубе", "трубу", "трубой", "крышк", "тепло", "плотно", "примерно", "крыш", "фасовк", "плит", "пленум")
 
 
 def _typo_vocab(data: dict[str, Any]) -> list[str]:

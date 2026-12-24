@@ -30,7 +30,7 @@ def seller(shop: Shop) -> Shop:  # noqa: F811
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("пеноплекс 5ка", "пеноплекс 50 мм"), ("пятёрка нужна", "50 мм нужна"), ("5 см", "50 мм"), ("10см вата", "100 мм вата"), ("2,5 см", "25 мм"),
-    ("30 мм", "30 мм"), ("сотка", "100 мм"), ("Пеноплекс пятёрка, 50 мм", "Пеноплекс 50 мм"), ("50х60 см", "50х60 см"), ("карта 5 кассир", "карта 5 кассир")])
+    ("30 мм", "30 мм"), ("сотка", "100 мм"), ("полтинник бери", "50 мм бери"), ("Пеноплекс пятёрка, 50 мм", "Пеноплекс 50 мм"), ("50х60 см", "50х60 см"), ("карта 5 кассир", "карта 5 кассир")])
 def test_slang_sizes(text: str, expected: str) -> None:
     assert slang_sizes(text) == expected
 
@@ -44,6 +44,10 @@ def test_deadline_words(text: str, asked: bool, expected: str) -> None:
 
 
 def test_small_helpers() -> None:
+    from leadagent.core.textutil import deadline_spelling
+    from tests.unit.test_dialogue_fixes import RULES
+    assert deadline_spelling("на этай ниделе") == "на этой неделе" and deadline_spelling("К 1 Января") == "К 1 Января"
+    assert RULES.name_in_answer("АЛЕКСЕЙ") == "Алексей"
     assert _own_gender("Приняла, Айгуль. Она приняла решение.") == "Принял, Айгуль. Она приняла решение."
     assert _without_lead_in("ладно, давайте пол пеноплекс 50, стены вату") == "пол пеноплекс 50, стены вату"
     assert detect_language("пеноплекс алайын") == "kk" and detect_language("нужен пеноплекс") == "ru"
