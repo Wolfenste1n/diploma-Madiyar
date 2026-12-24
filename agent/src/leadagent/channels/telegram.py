@@ -22,8 +22,33 @@ log = logging.getLogger(__name__)
 MAX_TEXT = 4096
 
 
+MAX_UPDATE_ATTEMPTS = 3
+
+
 class TelegramError(RuntimeError):
-    pass
+    """`code` is Telegram's error code; without it the request did not get an answer (network)."""
+
+    def __init__(self, message: str, code: int | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+
+    @property
+    def permanent(self) -> bool:
+        """The same request will fail again: the customer blocked the bot, the chat does not exist."""
+        return self.code in (400, 403, 404)
+
+
+def _is_outage(exc: Exception) -> bool:
+    """The network, the database or the queue is down: the update must wait, it is not at fault."""
+    from redis.exceptions import RedisError
+    from sqlalchemy.exc import DataError, DBAPIError, IntegrityError, ProgrammingError
+
+    if isinstance(exc, TelegramError):
+        return not exc.permanent
+    if isinstance(exc, (DataError, IntegrityError, ProgrammingError)):
+        return False
+    # PostgreSQL that is starting or overloaded answers with asyncpg's own errors, not wrapped by SQLAlchemy.
+    return isinstance(exc, (OSError, DBAPIError, RedisError)) or type(exc).__module__.split(".")[0] == "asyncpg"
 
 
 class TelegramClient:
@@ -36,14 +61,15 @@ class TelegramClient:
 
     async def call(self, method: str, payload: dict[str, Any], timeout: float | None = None) -> Any:
         try:
-            resp = await self._http.post(f"{self.base}/{method}", json=payload, timeout=timeout)
+            resp = await self._http.post(f"{self.base}/{method}", json=payload,
+                                         timeout=httpx.USE_CLIENT_DEFAULT if timeout is None else timeout)
         except httpx.HTTPError as exc:
             raise TelegramError(f"{method}: {exc.__class__.__name__}") from exc
         data = resp.json() if resp.content else {}
         if not data.get("ok"):
             retry = (data.get("parameters") or {}).get("retry_after")
             raise TelegramError(f"{method}: {data.get('error_code')} {data.get('description')}"
-                                + (f" retry_after={retry}" if retry else ""))
+                                + (f" retry_after={retry}" if retry else ""), code=data.get("error_code"))
         return data.get("result")
 
     async def call_file(self, method: str, data: dict[str, Any], field: str, path: str) -> Any:
@@ -56,7 +82,8 @@ class TelegramClient:
             raise TelegramError(f"{method}: {exc.__class__.__name__}") from exc
         payload = resp.json() if resp.content else {}
         if not payload.get("ok"):
-            raise TelegramError(f"{method}: {payload.get('error_code')} {payload.get('description')}")
+            raise TelegramError(f"{method}: {payload.get('error_code')} {payload.get('description')}",
+                                code=payload.get("error_code"))
         return payload.get("result")
 
     async def get_updates(self, offset: int | None, timeout: int = 25) -> list[dict[str, Any]]:
@@ -104,6 +131,9 @@ class TelegramSender:
         result = await self.client.call_file("sendDocument", data, "document", path)
         return f"{chat_id}:{result['message_id']}" if isinstance(result, dict) and "message_id" in result else None
 
+    async def copy_message(self, chat_id: str, from_chat_id: str, message_id: int) -> None:
+        await self.client.call("copyMessage", {"chat_id": chat_id, "from_chat_id": from_chat_id, "message_id": message_id})
+
     async def typing(self, chat_id: str, reply_to: str | None = None) -> None:
         try:
             await self.client.call("sendChatAction", {"chat_id": chat_id, "action": "typing"})
@@ -140,6 +170,8 @@ def parse_update(update: dict[str, Any]) -> InboundMessage | None:
         text = f"Мой номер: {phone}" if phone else ""
         return InboundMessage(text=text, kind="contact", phone=phone, **base)  # type: ignore[arg-type]
     caption = msg.get("caption") or ""
+    if any(k in msg for k in ("sticker", "voice", "video_note", "animation", "audio")):
+        return InboundMessage(text=caption, kind="media", **base)  # type: ignore[arg-type]  # not a specification
     return InboundMessage(text=caption, kind="unsupported", **base)  # type: ignore[arg-type]
 
 
@@ -154,6 +186,7 @@ class TelegramPoller:
         self.offset_path = Path(offset_file) if offset_file else None
         self.offset: int | None = self._load_offset()
         self._stop = asyncio.Event()
+        self._failures: dict[int, int] = {}
 
     def _load_offset(self) -> int | None:
         if self.offset_path and self.offset_path.exists():
@@ -174,10 +207,22 @@ class TelegramPoller:
     async def poll_once(self) -> int:
         updates = await self.client.get_updates(self.offset, timeout=self.poll_timeout)
         for update in updates:
-            inbound = parse_update(update)
-            if inbound is not None:
-                await self.handle(inbound)
-            self.offset = int(update["update_id"]) + 1
+            update_id = int(update["update_id"])
+            try:
+                inbound = parse_update(update)
+                if inbound is not None:
+                    await self.handle(inbound)
+            except Exception as exc:
+                # One bad update (the customer blocked the bot, data the database rejects) must not stop
+                # the messages of everybody else. An outage is different: then the update waits.
+                tries = self._failures[update_id] = self._failures.get(update_id, 0) + 1
+                skip = isinstance(exc, TelegramError) and exc.permanent
+                if not skip and (_is_outage(exc) or tries < MAX_UPDATE_ATTEMPTS):
+                    raise
+                log.error("telegram update %s skipped after %d attempts: %s: %s", update_id, tries,
+                          exc.__class__.__name__, str(exc).split("\n")[0][:200])
+            self._failures.pop(update_id, None)
+            self.offset = update_id + 1
             self._save_offset()
         return len(updates)
 

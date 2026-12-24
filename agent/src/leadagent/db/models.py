@@ -114,6 +114,22 @@ class CrmSync(Base):
     synced_at: Mapped[datetime | None] = mapped_column(sa.DateTime)
     # The CRM card after the agent's last write; a difference means that a person has changed it.
     fingerprint: Mapped[str | None] = mapped_column(sa.String(64))
+    # Why the manager must be told ("started", "done", a handoff reason); empty once the note is sent.
+    note: Mapped[str | None] = mapped_column(sa.String(40))
+    next_try_at: Mapped[datetime | None] = mapped_column(sa.DateTime)
+
+
+class ManagerNote(Base):
+    """A note to the managers that Telegram has not taken yet, or that waits for the working hours."""
+
+    __tablename__ = "manager_note"
+
+    id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, primary_key=True, default=uuid.uuid4)
+    text: Mapped[str] = mapped_column(sa.Text)
+    working_hours: Mapped[bool] = mapped_column(sa.Boolean, default=False)
+    attempts: Mapped[int] = mapped_column(sa.Integer, default=0)
+    next_try_at: Mapped[datetime] = mapped_column(sa.DateTime, default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime, default=utcnow)
 
 
 class LlmTrace(Base):

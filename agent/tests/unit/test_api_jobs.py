@@ -222,6 +222,10 @@ async def test_retention_keeps_active_chats(container: Container, llm: ScriptedL
     assert r.conversation_id
     await container.engine.close_by_manager(r.conversation_id)
     future = utcnow() + timedelta(days=100)
+    async with container.sessionmaker() as s:  # this customer still writes
+        conv = (await s.execute(select(Conversation).where(Conversation.id != r.conversation_id))).scalar_one()
+        conv.last_inbound_at = future - timedelta(days=1)
+        await s.commit()
     stats = await run_retention(container, days=90, now=future)
     assert stats["messages_deleted"] >= 2
     async with container.sessionmaker() as s:
@@ -258,7 +262,7 @@ async def test_worker_gives_up_after_attempts(container: Container, monkeypatch:
     worker = Worker(container)
     await worker.process({"kind": "inbound", "message_id": str(uuid.uuid4()), "attempts": 2})
     assert worker.failed == 1
-    assert "не обработано" in container.notifier.sent[-1]
+    assert "не смог ответить клиенту" in container.notifier.sent[-1]
 
 
 # ----------------------------------------------------------------------------- ingest

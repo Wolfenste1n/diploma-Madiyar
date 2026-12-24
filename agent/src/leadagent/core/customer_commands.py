@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from leadagent.channels.base import InboundMessage
 from leadagent.core.engine import Engine
 from leadagent.core.state_machine import FINAL_STATES, State
-from leadagent.db.models import Contact, Conversation
+from leadagent.db.models import Contact, Conversation, ManagerNote
 
 HELP = ("Команды:\n"
         "/new — начать новый диалог с чистого листа\n"
@@ -76,6 +76,10 @@ async def handle_customer_command(inbound: InboundMessage, sessionmaker: async_s
             return "Продолжаем. Напишите, какой материал вас интересует."
         if cmd == "/delete":
             if contact is not None:
+                for conv_id in (await s.execute(select(Conversation.id).where(Conversation.contact_id == contact.id))).scalars().all():
+                    await s.execute(delete(ManagerNote).where(ManagerNote.text.contains(f"/r {str(conv_id)[:8]}")))
+                if contact.phone:
+                    await s.execute(delete(ManagerNote).where(ManagerNote.text.contains(contact.phone)))
                 # ON DELETE CASCADE removes conversations, messages, the lead and traces.
                 await s.execute(delete(Contact).where(Contact.id == contact.id))
                 await s.commit()

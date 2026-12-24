@@ -38,8 +38,9 @@ def test_cannot_confirm_while_collecting() -> None:
 
 
 def test_done_is_final() -> None:
-    for event in Event:
-        assert not can(State.DONE, event)
+    for event in Event:  # only a call for a person takes the chat out of Done, and it returns there
+        assert can(State.DONE, event) is (event == Event.CALLED_AFTER_DONE)
+    assert next_state(State.HANDOFF, Event.BACK_TO_DONE) == State.DONE
 
 
 def test_silent_and_release_paths() -> None:

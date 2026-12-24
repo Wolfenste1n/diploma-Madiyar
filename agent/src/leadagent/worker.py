@@ -6,15 +6,25 @@ import asyncio
 import contextlib
 import logging
 import uuid
+from datetime import timedelta
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.orm import aliased
+
 from leadagent.container import Container
+from leadagent.db.models import Contact, Conversation, Message
 from leadagent.jobs.followup import run_followups
 from leadagent.jobs.retention import run_retention
+from leadagent.timeutil import utcnow
 
 log = logging.getLogger(__name__)
 
 MAX_JOB_ATTEMPTS = 3
+QUEUE_RETRY_S = 2.0
+# Stored messages without an answer are looked for this far back; older ones are the manager's business.
+UNANSWERED_MAX_AGE = timedelta(hours=24)
+UNANSWERED_MIN_AGE = timedelta(minutes=5)
 
 
 class Worker:
@@ -24,6 +34,7 @@ class Worker:
         self._stop = asyncio.Event()
         self.processed = 0
         self.failed = 0
+        self._requeued: set[uuid.UUID] = set()
 
     def stop(self) -> None:
         self._stop.set()
@@ -45,19 +56,82 @@ class Worker:
                 await self.c.queue.put({**job, "attempts": attempts})
             else:
                 self.failed += 1
-                await self.c.notifier.notify(
-                    f"Сообщение {job['message_id']} не обработано после {attempts} попыток. Проверьте логи воркера.")
+                if await self.c.notifier.notify(await self._failure_note(uuid.UUID(job["message_id"]))):
+                    await self._give_up(uuid.UUID(job["message_id"]))
+
+    async def _give_up(self, message_id: uuid.UUID) -> None:
+        """The manager has been told: the message is not tried again after every start. While the database is
+        down the mark cannot be written, and then the message is found again later, as it should be."""
+        with contextlib.suppress(Exception):
+            async with self.c.sessionmaker() as s:
+                msg = await s.get(Message, message_id)
+                if msg is not None and msg.processed_at is None:
+                    msg.processed_at = utcnow()
+                    await s.commit()
+
+    async def _failure_note(self, message_id: uuid.UUID) -> str:
+        """What the manager needs to answer the customer himself."""
+        try:
+            async with self.c.sessionmaker() as s:
+                row = (await s.execute(
+                    select(Message.body, Contact.name, Contact.phone, Contact.channel, Contact.external_chat_id)
+                    .join(Conversation, Message.conversation_id == Conversation.id)
+                    .join(Contact, Conversation.contact_id == Contact.id).where(Message.id == message_id))).first()
+        except Exception:
+            row = None
+        if row is None:
+            return f"Бот не смог ответить клиенту (сообщение {message_id}). Проверьте логи воркера."
+        who = ", ".join(str(p) for p in (row.name, row.phone, f"{row.channel} {row.external_chat_id}") if p)
+        return f"Бот не смог ответить клиенту, ответьте сами.\nКлиент: {who}\nСообщение: {(row.body or '')[:300]}"
+
+    async def requeue_unanswered(self, min_age: timedelta = UNANSWERED_MIN_AGE) -> int:
+        """Put stored messages that nobody has processed back on the queue, each once per process.
+
+        A message is stored before its job: if the queue was down at that moment, or all attempts failed
+        during an outage, only the row without processed_at is left."""
+        now = utcnow()
+        later = aliased(Message)
+        async with self.c.sessionmaker() as s:
+            rows = (await s.execute(
+                select(Message.id, Message.conversation_id,
+                       # The customer has written again and got an answer: a late reply would confuse him.
+                       select(later.id).where(later.conversation_id == Message.conversation_id, later.direction == "in",
+                                              later.processed_at.is_not(None),
+                                              later.created_at > Message.created_at).exists().label("outdated"))
+                .where(Message.direction == "in", Message.processed_at.is_(None),
+                       Message.created_at >= now - UNANSWERED_MAX_AGE, Message.created_at <= now - min_age)
+                .order_by(Message.created_at).limit(100))).all()
+        count = 0
+        for message_id, conversation_id, outdated in rows:
+            if message_id in self._requeued:
+                continue
+            if outdated:
+                if await self.c.notifier.notify(await self._failure_note(message_id)):  # the manager answers it
+                    await self._give_up(message_id)
+                self._requeued.add(message_id)
+                continue
+            await self.c.queue.put({"kind": "inbound", "message_id": str(message_id),
+                                    "conversation_id": str(conversation_id)})
+            self._requeued.add(message_id)
+            count += 1
+        if count:
+            log.warning("put %d unanswered messages back on the queue", count)
+        return count
 
     async def _loop(self) -> None:
         while not self._stop.is_set():
-            got = await self.c.queue.get(timeout=2.0)
-            if got is None:
-                continue
-            job, token = got
             try:
+                got = await self.c.queue.get(timeout=2.0)
+                if got is None:
+                    continue
+                job, token = got
+                # Acknowledged only after the work is done. When the worker is stopped in the middle of an
+                # answer, the job stays in the processing list and recover() returns it at the next start.
                 await self.process(job)
-            finally:
                 await self.c.queue.ack(token)
+            except Exception:
+                log.exception("the queue is not available, trying again in %.0f s", QUEUE_RETRY_S)
+                await asyncio.sleep(QUEUE_RETRY_S)
 
     async def _periodic(self) -> None:
         ticks = 0
@@ -68,15 +142,18 @@ class Worker:
                 return
             ticks += 1
             try:
+                await self.requeue_unanswered()
                 await self.c.crm_sync.retry_failed()
-                sent = await self.c.notifier.flush_deferred()
+                await self.c.crm_sync.retry_notes()
+                sent = await self.c.notifier.flush_deferred() + await self.c.notifier.send_waiting()
                 if sent:
                     log.info("sent %d notes that waited for the working hours", sent)
                 if ticks % 10 == 0:
                     stats = await run_followups(self.c)
                     if any(stats.values()):
                         log.info("follow-ups: %s", stats)
-                if ticks % (60 * 24) == 0:
+                # Soon after every start and then daily: this server is often switched off before a day passes.
+                if ticks % (60 * 24) == 5:
                     log.info("retention: %s", await run_retention(self.c))
             except Exception:
                 log.exception("periodic job failed")
@@ -85,6 +162,10 @@ class Worker:
         recovered = await self.c.queue.recover()
         if recovered:
             log.info("put %d unfinished jobs back on the queue", recovered)
+        try:
+            await self.requeue_unanswered(min_age=timedelta(0))
+        except Exception:
+            log.exception("could not look for unanswered messages")
         try:
             pending = await self.c.crm_sync.retry_pending()
             if pending:

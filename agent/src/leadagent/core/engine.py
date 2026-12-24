@@ -11,10 +11,12 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from leadagent.channels.base import ChannelSender, OutboundMessage
@@ -101,16 +103,36 @@ _NOT_NAMES = {"ты", "вы", "бот", "я", "да", "нет", "ок", "это"
 _DETAIL_FILLER = {"нужен", "нужна", "нужно", "нужны", "керек", "для", "под", "или", "это", "тенге", "тг", "цена", "стоимость",
                   "метр", "метров", "метра", "штук", "шт", "дана", "толщина", "толщиной", "диаметр", "размер", "мм"}
 _COMPANY_MARK_RE = re.compile(r"\b(тоо|ип|ооо|ао|llp|жшс|компани\w*|фирм\w*|организаци\w*)\b|«", re.IGNORECASE)
-_NEXT_WEEK_RE = re.compile(r"(?i)следующ\w*\s+недел|через\s+(?:неделю|недельку|\d+\s+недел|две\s+недели|пару\s+недель)|келесі\s+апта")
+_NEXT_WEEK_RE = re.compile(r"(?i)(?<!\w)след\w{0,8}\.?\s+недел|(?<!\w)сле\w{2,5}ющ\w*\s+недел|через\s+(?:неделю|недельку|\d+\s+недел|две\s+недели|пару\s+недель)|келес[іi]\s+апта")
 # "Через три дня", "через пару дней", "үш күннен кейін": within a week.
 _SOON_RE = re.compile(r"(?i)через\s+(?:(?:[1-7]|один|два|три|четыре|пять|шесть|семь|пару|несколько)\s+)?(?:день|дня|дней)\b"
                       r"|(?:[1-7]|бір|екі|үш|төрт|бес|алты|жеті|бірнеше)\s+күн(?:нен|де|\s+ішінде)")
 # Sizes in the customer's own words: "50 мм", "28 на 13", "диаметр 32", "қалыңдығы 19 мм".
 _SIZE_RE = re.compile(r"(?i)(?:наружн\w*\s+)?(?:диаметр\w*|толщин\w*|қалыңдығ\w*)\s+(?:трубы\s+|изоляции\s+)?\d+(?:[.,]\d+)?(?:\s*(?:мм|mm))?"
                       r"|\d+(?:[.,]\d+)?\s*(?:на|[xх×*])\s*\d+(?:[.,]\d+)?(?:\s*(?:мм|mm))?"
+                      r"|(?<!\w)[фø]\s?\d+(?:\s*/\s*\d+)?"
                       r"|\d+(?:[.,]\d+)?\s*(?:мм|mm|мкм|микрон\w*)(?!\w)")
 _SIZE_WORD_RE = re.compile(r"(?i)размер|диаметр|толщин|өлшем|қалыңдығ")
 _ASK_RE = re.compile(r"\b(уточните|укажите|подскажите|напишите|оставьте|сообщите|назовите)\b", re.IGNORECASE)
+REMINDER_ANSWER_HOURS = 48
+MAX_ASKS = 5  # also when the customer keeps asking something himself or promises to answer
+_CANCEL_RE = re.compile(r"(?i)\b(?:отмен\w+|передумал\w*|неактуальн\w*|не\s+актуальн\w*|ошиб\w+)\b|\bбас\s+тарт")
+_CORRECTS_RE = re.compile(r"(?i)\s*(?:ой|нет|не|исправ\w*|измен\w*|поменя\w*|замен\w*|лучше|вместо|только|забыл\w*|жоқ)\b")
+GAVE_UP = "уточнит менеджер"  # set by the agent after unanswered questions; "не знает, …" is what the customer said
+_ORIGIN_RE = re.compile(r"(?i)\b(?:мы|я|сами|сам)\s+(?:\w+\s+)?(?:из|в)\b|\bнаходимся\b|\bнаш\w*\s+офис")
+_ALSO_RE = re.compile(r"(?i)(?<!\w)(?:ещ[её]|плюс|также|заодно|тағы)(?!\w)")
+_WILL_ANSWER_RE = re.compile(r"(?i)(?<!не )\b(?:скину|пришлю|уточню|посчитаю|посмотрю|гляну|узнаю|подождите|(?:минут|секунд)\w*|позже\s+напишу"
+                             r"|қазір\s+\w+(?:мын|мін|ймын|ймін))\b|^\s*(?:сейчас|щас|қазір)\W*$")
+ADDITION_PASSED = {"ru": "Передал менеджеру, он учтёт это в вашей заявке.", "kk": "Менеджерге жеткіздім, ол өтініміңізде ескереді."}
+WHAT_TO_FIX = {"ru": "Хорошо, исправим. Напишите, что изменить: материал, количество, город, срок или телефон?",
+               "kk": "Жақсы, түзетейік. Не өзгерту керек: материал, көлемі, қала, мерзімі немесе телефон?"}
+PHONE_INCOMPLETE = {"ru": "Проверьте, пожалуйста, номер: в нём не хватает цифры или есть лишняя. Например: 8 701 123 45 67.",
+                    "kk": "Нөмірді тексеріңізші: сан жетіспейді немесе артық. Мысалы: 8 701 123 45 67."}
+FILE_NOT_FORWARDED = {
+    "ru": "Спасибо, файл получили, но переслать его менеджеру сейчас не удалось. Напишите, пожалуйста, коротко, что нужно и "
+          "сколько, и оставьте номер телефона: менеджер свяжется с вами и примет файл.",
+    "kk": "Рахмет, файлды алдық, бірақ қазір менеджерге жібере алмадық. Не керек екенін және көлемін қысқаша жазып, телефон "
+          "нөміріңізді қалдырыңызшы: менеджер хабарласып, файлды қабылдайды."}
 RETRY_AFTER_ERROR = "Ответь ещё раз, коротко: один JSON-объект по схеме, reply — одно-два предложения."
 # A lead is created in the CRM (progressive mode) once one of these is known; greetings alone are not leads.
 PROGRESS_FIELDS = ("product_category", "product_details", "phone")
@@ -200,29 +222,39 @@ class Engine:
             assert contact is not None
             conv, restarted = await self._fresh_conversation(s, conv, msg)
             lead = await self._lead_for(s, conv)
-            history = await self._history(s, conv.id, exclude=msg.id)
+            history = await self._history(s, conv.id, exclude=msg)
             turn = _Turn(s=s, msg=msg, conv=conv, contact=contact, lead=lead, history=history)
             fields_before, class_before = dict(lead.fields or {}), lead.qualification
             result = await self._process(turn)
             if restarted:
                 result.flags.append(restarted)
             msg.processed_at = utcnow()
-            if turn.sync_reason is None and self.progressive_crm and self._is_inquiry(dict(lead.fields or {})):
+            if (turn.sync_reason is None and self.progressive_crm and "after_done" not in result.flags
+                    and self._is_inquiry(dict(lead.fields or {}), msg.body or "")):
                 # The CRM card follows the dialogue: fields, class, stage and the conversation after every message.
                 turn.sync_reason = "progress"
                 if self.rules.first_note and conv.auto_reply:
                     now = dict(lead.fields or {})
-                    if not self._is_inquiry(fields_before):
+                    if not self._is_inquiry(fields_before, ""):
                         turn.sync_reason = "started"  # the managers see the customer at once and can take the chat over
                     elif (now.get("phone") and not fields_before.get("phone")) or (
                             lead.qualification == "HOT" and class_before != "HOT"):
                         turn.sync_reason = "updated"  # a phone to call or a hot lead: worth a second note
             if turn.sync_reason is not None:
-                # Recorded in the same transaction: if the process dies before the CRM call,
-                # the worker finds this "pending" row on start and sends the lead (CrmSyncService.retry_pending).
-                exists = (await s.execute(select(CrmSync.id).where(CrmSync.lead_id == lead.id))).first()
-                if exists is None:
-                    s.add(CrmSync(lead_id=lead.id, crm=self.crm_sync.crm.name, status="pending", attempts=0))
+                # Recorded in the same transaction: if the process dies before the CRM call, the worker finds
+                # the "pending" row and the unsent note on start (CrmSyncService.retry_pending).
+                row = (await s.execute(select(CrmSync).where(CrmSync.lead_id == lead.id))).scalar_one_or_none()
+                if row is None:
+                    row = CrmSync(lead_id=lead.id, crm=self.crm_sync.crm.name, status="pending", attempts=0)
+                    s.add(row)
+                elif row.status == "manager":
+                    if (turn.sync_reason == "progress" and conv.auto_reply and dict(lead.fields or {}) != fields_before
+                            and self.rules.first_note):
+                        turn.sync_reason = "updated"  # the card is the manager's, new data reach him as a note
+                else:
+                    row.status = "pending"
+                if turn.sync_reason != "progress":
+                    row.note = turn.sync_reason
             await s.commit()
         if turn.sync_reason == "progress":
             await self.crm_sync.sync(lead.id, notify=False)
@@ -231,20 +263,46 @@ class Engine:
         return result
 
     @staticmethod
-    def _is_inquiry(fields: dict[str, Any]) -> bool:
-        """True once the customer has named a product, left a phone or asked to buy, for a price or for advice."""
-        return any(fields.get(k) for k in PROGRESS_FIELDS) or fields.get("intent") in (
-            "buy", "price", "availability", "consultation")
+    def _is_inquiry(fields: dict[str, Any], text: str) -> bool:
+        """True once the customer has named a product, left a phone or asked to buy, for a price or for advice.
+        A phone known from an earlier request does not count: "Спасибо" is not a new lead."""
+        return bool(fields.get("product_category") or fields.get("product_details") or textutil.find_phone(text)
+                    or fields.get("intent") in ("buy", "price", "availability", "consultation"))
 
     async def _fresh_conversation(self, s: AsyncSession, conv: Conversation,
                                   msg: Message) -> tuple[Conversation, str]:
         """A customer who comes back after a long pause starts a new conversation, and a chat left with
         the manager returns to the agent after a while, so that nobody is left without an answer."""
         last = conv.last_inbound_at
-        if last is None or msg.created_at is None:
+        if msg.created_at is None or (last is None and State(conv.state) not in FINAL_STATES):
             return conv, ""
-        gap_h = (msg.created_at - last).total_seconds() / 3600
+        last = last or msg.created_at  # closed by /new before its first message was processed
+        answered_at = await self._manager_answered_at(s, conv)
+        gap_h = (msg.created_at - max(last, answered_at or last)).total_seconds() / 3600
         state = State(conv.state)
+        if (state in FINAL_STATES and answered_at is not None
+                and (msg.created_at - answered_at).total_seconds() / 3600 < (self.rules.handoff_release_hours or 4)):
+            return conv, "manager_talks"  # he is writing with the customer after the request was accepted
+        if state in FINAL_STATES:
+            current = (await s.execute(select(Conversation).where(
+                Conversation.contact_id == conv.contact_id, Conversation.id != conv.id,
+                Conversation.started_at >= conv.started_at,
+                Conversation.state.not_in([st.value for st in FINAL_STATES]))
+                .order_by(Conversation.started_at.desc()).limit(1))).scalar_one_or_none()
+            if current is not None:
+                msg.conversation_id = current.id  # "Нужен праймер", "20 ведер": the second belongs to the new request
+                return current, "moved_to_current"
+            if state == State.DONE and self._is_addition(msg.body or ""):
+                return conv, ""
+            fresh = Conversation(contact_id=conv.contact_id, state=State.NEW.value)
+            s.add(fresh)
+            await s.flush()
+            msg.conversation_id = fresh.id
+            return fresh, "new_after_done"
+        reminded = state != State.HANDOFF and conv.followup_sent_at is not None and (
+            msg.created_at - conv.followup_sent_at).total_seconds() / 3600 < REMINDER_ANSWER_HOURS
+        if reminded or (state == State.CONFIRMING and self.rules.confirmation(msg.body or "")):
+            return conv, ""  # "Да, актуально" answers our own reminder: the same request goes on
         if self.rules.session_restart_hours and state != State.NEW and gap_h >= self.rules.session_restart_hours:
             try:
                 conv.state = next_state(state, Event.MANAGER_CLOSED)
@@ -260,15 +318,92 @@ class Engine:
             opened = (await s.execute(
                 select(Handoff.created_at).where(Handoff.conversation_id == conv.id, Handoff.released_at.is_(None))
                 .order_by(Handoff.created_at.desc()).limit(1))).scalar_one_or_none()
+            if opened is not None and answered_at is not None:
+                opened = max(opened, answered_at)  # counted from the manager's last answer, not from the handoff
             if opened is not None and (msg.created_at - opened).total_seconds() / 3600 >= self.rules.handoff_release_hours:
-                conv.state = next_state(state, Event.MANAGER_RELEASED)
+                finished = conv.closed_at is not None  # the handoff came after "Заявка принята"
+                conv.state = next_state(state, Event.BACK_TO_DONE if finished else Event.MANAGER_RELEASED)
                 conv.auto_reply = True
                 conv.misunderstandings = 0
                 for h in (await s.execute(select(Handoff).where(
                         Handoff.conversation_id == conv.id, Handoff.released_at.is_(None)))).scalars().all():
                     h.released_at = utcnow()
+                if finished:
+                    return await self._fresh_conversation(s, conv, msg)
                 return conv, "handoff_released_by_time"
         return conv, ""
+
+    @staticmethod
+    async def _manager_answered_at(s: AsyncSession, conv: Conversation) -> datetime | None:
+        """When the manager last wrote to the customer; None if he has given the chat back or closed it since."""
+        at = (await s.execute(select(func.max(Message.created_at)).where(
+            Message.conversation_id == conv.id, Message.direction == "out",
+            Message.kind.in_(("manager", "manager_app"))))).scalar_one_or_none()
+        if at is None or (conv.closed_at is not None and conv.closed_at > at):
+            return None
+        released = (await s.execute(select(func.max(Handoff.released_at)).where(
+            Handoff.conversation_id == conv.id))).scalar_one_or_none()
+        return None if released is not None and released > at else at
+
+    @staticmethod
+    def _step_back(s: AsyncSession, conv: Conversation, reason: str) -> None:
+        """A person answers the customer: the agent is silent in this chat until /release or the time runs out."""
+        if conv.state == State.SILENT:
+            conv.state = next_state(conv.state, Event.CUSTOMER_REPLIED)
+        if conv.state != State.HANDOFF and can(conv.state, Event.HANDOFF):
+            conv.state = next_state(conv.state, Event.HANDOFF)
+            s.add(Handoff(conversation_id=conv.id, reason=reason))
+        conv.auto_reply = False
+
+    def _is_addition(self, text: str) -> bool:
+        """After "Заявка принята": thanks or a correction belong to the finished request, a product starts a new one."""
+        question = textutil.looks_like_question(text)
+        if "?" not in text and (_CANCEL_RE.search(text) or (not question and _CORRECTS_RE.match(text) and not _ALSO_RE.search(text))):
+            return True  # "Отмените заявку", "Не 100 листов, а 200 листов"
+        goods = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", text)  # "20 рулонов" is an amount, not a product
+        if self.rules.category_hits(self.rules.fix_typos(goods)) and not self.rules.confirmation(text):
+            return False  # "Нужен праймер, выставьте счёт" is a new request, not a remark to the old one
+        if self.rules.handoff_reason(text) or self.rules.is_thanks(text) or self.rules.confirmation(text) or self.rules.leans_yes(text) or self.rules.only_agrees(text):
+            return True
+        if self.rules.is_greeting(text) or question or _NEED_WORDS_RE.search(text):
+            return False
+        words = re.findall(r"[^\W\d_]+", text)
+        phone = textutil.find_phone(text)
+        if phone:  # the number alone, or a remark about it: "Котёл 24 кВт, 8701…" is an order
+            return len(words) <= 2 or bool(re.search(r"(?i)\b(?:номер|телефон|звон|тел\b)", text))
+        about_old = bool(self.rules.city_in(text) or self.rules.mentions("fulfilment", text) or _COMPANY_MARK_RE.search(text.lower()))
+        return about_old and len(words) <= 3 and not re.search(r"\d", text)
+
+    @staticmethod
+    def _customer_wrote(t: _Turn, text: str, head: str) -> str:
+        who = ", ".join(str(p) for p in (t.contact.channel, t.contact.name or t.contact.external_chat_id,
+                                         textutil.find_phone(text) or t.contact.phone) if p)
+        return f"{head} ({who}):\n{text or '(файл)'}\nОтветить: /r {str(t.conv.id)[:8]} <текст>"
+
+    async def _after_done(self, t: _Turn, res: TurnResult, text: str) -> TurnResult:
+        res.state = State(t.conv.state)
+        res.flags.append("after_done")
+        reason = self.rules.handoff_reason(text)
+        if not reason and self.rules.only_agrees(text):
+            reply = self.rules.msg("thanks_reply", t.language)
+        else:
+            # "Ок, пришлите счёт", "не 100, а 200 м2": the finished request is with the manager, he must know.
+            head = "Клиент дополнил принятую заявку"
+            if reason in ("customer_request", "complaint"):
+                t.conv.state = next_state(t.conv.state, Event.CALLED_AFTER_DONE) if t.conv.state == State.DONE else t.conv.state
+                if t.conv.state == State.HANDOFF:
+                    t.conv.auto_reply = False
+                    t.s.add(Handoff(conversation_id=t.conv.id, reason=reason))
+                    res.state, res.handoff_reason = State.HANDOFF, reason
+                head = "Жалоба после принятой заявки" if reason == "complaint" else "Клиент просит менеджера, заявка уже принята"
+            await self.notifier.notify(self._customer_wrote(t, text, head))
+            if t.msg.kind == "unsupported":
+                await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
+            reply = (self.rules.msg("handoff", t.language) if reason else "") or self.rules.msg("addition_passed", t.language) or ADDITION_PASSED.get(t.language) or ADDITION_PASSED["ru"]
+        if reply:
+            await self._send(t, reply, False)
+            res.reply = reply
+        return res
 
     # ======================================================================= turn
     async def _process(self, t: _Turn) -> TurnResult:
@@ -277,11 +412,22 @@ class Engine:
         text = (t.msg.body or "").strip()
         t.conv.last_inbound_at = t.msg.created_at
 
+        if state in FINAL_STATES:
+            if await self._manager_answered_at(t.s, t.conv) is not None:
+                res.state = state
+                res.flags.append("manager_talks")
+                await self.notifier.notify(self._customer_wrote(t, text, "Клиент ответил вам"))
+                if t.msg.kind == "unsupported":
+                    await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
+                return res
+            return await self._after_done(t, res, text)
+
         if state == State.HANDOFF:
-            await self.notifier.notify(
-                f"Клиент написал в чат на ручной обработке ({t.contact.channel}, {t.contact.name or t.contact.external_chat_id}):\n{text}")
+            await self.notifier.notify(self._customer_wrote(t, text, "Клиент написал в чат на ручной обработке"))
             res.state = state
             res.flags.append("handoff_active")
+            if t.msg.kind == "unsupported":
+                await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
             phone = textutil.find_phone(text)
             if phone and not (t.lead.fields or {}).get("phone"):
                 # The number asked for in the handoff reply goes into the lead card; the class stays as it was.
@@ -296,8 +442,21 @@ class Engine:
 
         if not t.conv.auto_reply:
             # Paused by the customer (/stop) or the manager: the message is kept, no answer.
-            res.state = state
             res.flags.append("paused")
+            if t.msg.kind == "unsupported":
+                await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
+            reason = self.rules.handoff_reason(text)
+            if reason in ("customer_request", "complaint"):
+                # The bot is stopped, but "позовите менеджера" must still reach a person.
+                if state == State.SILENT:
+                    t.conv.state = next_state(state, Event.CUSTOMER_REPLIED)
+                paused_fields = {k: t.lead.fields.get(k, "") for k in LEAD_FIELDS}
+                number = textutil.find_phone(text)
+                if number:
+                    paused_fields["phone"] = t.contact.phone = number
+                return await self._handoff(t, res, reason, paused_fields)
+            await self.notifier.notify(self._customer_wrote(t, text, "Бот в этом чате остановлен, клиент пишет"))
+            res.state = state
             return res
 
         first_turn = state == State.NEW
@@ -323,9 +482,15 @@ class Engine:
         if t.msg.kind == "unsupported" and self.rules.attachment_handoff:
             # B2B: a file or photo is usually a specification or a project. The manager reads it.
             t.forced_class = self.rules.attachment_class or None
-            return await self._handoff(t, res, "attachment", fields,
-                                       reply=self.rules.msg("attachment_handoff", t.language) or None)
-        if t.msg.kind == "unsupported" and not text:
+            delivered = await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
+            if not delivered:
+                res.flags.append("file_not_forwarded")  # never promise what did not happen
+            return await self._handoff(
+                t, res, "attachment", fields,
+                reply=(self.rules.msg("attachment_handoff", t.language) if delivered
+                       else self.rules.msg("attachment_not_forwarded", t.language) or FILE_NOT_FORWARDED.get(t.language)
+                       or FILE_NOT_FORWARDED["ru"]) or None)
+        if t.msg.kind in ("unsupported", "media") and not text:
             return await self._reply(t, res, self.rules.msg("unsupported_media", t.language), fields, state)
 
         # The same text with misspelt or cut-short product words fixed ("пенаплекс", "мембр"): used to
@@ -340,10 +505,16 @@ class Engine:
         elif reason:
             return await self._handoff(t, res, reason, fields)
 
+        correcting = False
         if state == State.CONFIRMING:
             answer = self.rules.confirmation(text)
             if answer is True:
                 return await self._finish(t, res, fields)
+            if self.rules.only_denies(text):
+                res.flags.append("what_to_fix")
+                return await self._reply(t, res, self.rules.msg("what_to_fix", lang) or WHAT_TO_FIX.get(lang) or WHAT_TO_FIX["ru"],
+                                         fields, state)
+            correcting = True
             state = next_state(state, Event.CORRECTED)
             t.conv.state = state
 
@@ -359,7 +530,8 @@ class Engine:
         chunks = await self._retrieve(mtext, fields)
         next_field = self.rules.next_field_to_ask(fields) if self.options.use_state_machine else None
         ctx = TurnContext(customer_text=text, history=trim_history(t.history, self.options.max_history), known_fields=fields,
-                          next_field=next_field, chunks=chunks, language=lang, first_turn=first_turn)
+                          next_field=next_field, chunks=chunks, language=lang, first_turn=first_turn,
+                          missing=None if self.options.use_state_machine else self.rules.missing_fields(fields))
         canary = self.canary
         messages = build_messages(self.rules, ctx, canary, self.options.analysis)
         if textutil.looks_like_injection(text):
@@ -408,30 +580,54 @@ class Engine:
             if not fields.get("urgency") and _SOON_RE.search(text):
                 fields["urgency"] = "this_week"
                 res.flags.append("cue:urgency")
-            stated = bool(self.rules.cue_value("urgency", text) or _SOON_RE.search(text))
-            later = before.get("urgency") == "planning" and not stated and any(
-                _NEXT_WEEK_RE.search(x) for x in customer_texts)
-            if fields.get("urgency") == "this_week" and (_NEXT_WEEK_RE.search(text) or later):
-                # "На следующей неделе" is not "this week": the model reads "неделя" and picks this_week,
-                # also on the next turns, when it reads the history again.
+            if fields.get("urgency") == "this_week" and _NEXT_WEEK_RE.search(text):
+                # "На следующей неделе" is not "this week": the model reads "неделя" and picks this_week.
                 fields["urgency"] = "planning"
                 res.flags.append("urgency_next_week")
-            cat = self._category_from_keywords(customer_texts, str(fields.get("product_category") or ""),
+            today = datetime.now(ZoneInfo(self.rules.work_hours.tz)).date()
+            opening = textutil.asks_opening_hours(text)
+            deadline = "" if opening else textutil.deadline_in(text, today)
+            if not deadline and not opening and next_field == "urgency" and not textutil.looks_like_question(text):
+                deadline = textutil.deadline_answer(text, today)
+            if deadline and fields.get("urgency") != deadline:
+                fields["urgency"] = deadline  # "к 25 декабря", "через 10 дней", "не срочно": counted by code
+                res.flags.append("cue:deadline")
+            stated = bool(deadline or _SOON_RE.search(text) or _NEXT_WEEK_RE.search(text)
+                          or self.rules.mentions("urgency", text))
+            if opening:
+                stated = False  # "Вы сегодня работаете?" is not a deadline
+                if not before.get("urgency"):
+                    fields["urgency"] = ""
+            if before.get("urgency") and not stated and fields.get("urgency") != before["urgency"]:
+                # The model reads the history again on every turn; without a new deadline the old one stays.
+                fields["urgency"] = before["urgency"]
+                res.flags.append("urgency_kept")
+            cat = self._category_corrected(text) or self._category_from_keywords(customer_texts, str(fields.get("product_category") or ""),
                                                str(before.get("product_category") or ""))
             if cat and cat != fields.get("product_category"):
                 # "клей и лента" are accessories even when the model says "self-adhesive rolls": the category
                 # with the most keywords in what the customer wrote wins over a category with fewer or none.
                 fields["product_category"] = cat
                 res.flags.append("cue:product_category")
-            if not fields.get("quantity"):
+            if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
                 qty = self.rules.quantity_in(text)
                 if qty:
                     fields["quantity"] = qty
                     res.flags.append("cue:quantity")
+            elif correcting and fields.get("quantity") == before.get("quantity"):
+                qty = self.rules.quantity_in(text)
+                if qty and qty.split()[0] not in re.findall(r"\d+(?:[.,]\d+)?", str(before.get("quantity"))):
+                    fields["quantity"] = qty  # "Да, но нужно 200 м2": the correction must reach the card
+                    res.flags.append("cue:quantity")
             # A single city named in this message wins over an older one: the customer corrected it
             # ("Караганда" -> "Астана"). Two cities in one message are left to the model.
             city = self.rules.city_in(text)
-            if city and fields.get("city") != city:
+            if city and re.search(rf"(?i)\bне\s+(?:в|из|до|на)\s+{re.escape(city[:4])}", text):
+                if fields.get("city") == city:
+                    fields["city"] = before.get("city", "") if before.get("city") != city else ""  # "только не в Караганду"
+            elif city and before.get("city") and _ORIGIN_RE.search(text):
+                fields["city"] = before["city"]  # "Мы сами из Караганды" does not change where to deliver
+            elif city and fields.get("city") != city:
                 fields["city"] = city
                 res.flags.append("cue:city")
         if phone and fields.get("phone") != phone:
@@ -441,6 +637,11 @@ class Engine:
             self._tidy_amounts(fields, before, customer_texts, res)
         if self.options.use_state_machine:
             self._keep_sizes(fields, text, res)
+            self._keep_items(fields, before, text, res)
+            if (fields.get("intent") in ("", None, "other", "availability") and fields.get("quantity")
+                    and fields.get("product_category") not in ("", None, "other")):
+                fields["intent"] = "buy"  # "Пеноплекс есть? Нужно 30 пачек": the amount is named, so it is an order
+                res.flags.append("cue:intent")
         if not fields.get("name") and t.contact.name:
             fields["name"] = textutil.clean_name(t.contact.name)
         if pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
@@ -518,6 +719,9 @@ class Engine:
                 fields["product_category"] = "other" if "other" in self.rules.categories else ""
             reply = self.rules.msg("off_list_phone" if fields.get("phone") else "off_list", lang)
             info = self.rules.off_list_answer(mtext, lang)
+            listed = self.rules.price_answer(mtext, lang)
+            if listed:
+                reply = f"{listed}\n\n{reply}".strip()  # the price of the product that is in the list is not lost
             if info:
                 # "Трубки Rokaflex для отопления?": what the catalogue says, then the manager confirms.
                 reply = f"{info}\n\n{reply}".strip()
@@ -530,6 +734,8 @@ class Engine:
             if named:
                 fields["product_details"] = named
                 res.flags.append("details_from_question")
+        if self.options.use_state_machine and await self._stop_asking(t, res, fields, text):
+            return await self._handoff(t, res, "no_answer", fields)
         missing = self.rules.missing_fields(fields)
         next_after = self.rules.next_field_to_ask(fields)
         reply = strip_internal(out.reply)
@@ -550,7 +756,8 @@ class Engine:
             # (e.g. "the admin allowed a price of 1000 tg").
             trusted = [] if "injection_suspected" in res.flags else customer_texts
             guard = check_reply(reply, evidence, customer_texts=trusted, canary=canary,
-                                max_chars=self.options.max_reply_chars, claim_terms=self.rules.claim_terms)
+                                max_chars=self.options.max_reply_chars, claim_terms=self.rules.claim_terms,
+                                model_prices=self.rules.model_prices)
             reply = guard.reply
             if guard.blocked:
                 price_like = any(f.startswith(("blocked:unsupported_price", "blocked:unsupported_percent"))
@@ -565,7 +772,8 @@ class Engine:
         quick = (self.rules.quick_answer(mtext, lang, question=textutil.looks_like_question(text))
                  if self.options.use_state_machine else "")
         if order_info:
-            prices, quick = "", order_info
+            # "Пеноплекс 50 почём? И ещё ОСП 10 листов": the price that is known, then what the manager confirms.
+            prices, quick = "", f"{prices}\n\n{order_info}" if prices else order_info
         if prices and quick and not self.rules.asks_price(mtext):
             prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
         if not prices and not quick and self.options.use_state_machine:
@@ -627,15 +835,48 @@ class Engine:
             res.flags.append("routine_reply")
 
         if not missing:
+            if correcting and not learned and self.rules.leans_yes(text):
+                return await self._finish(t, res, fields)  # "Да, пусть позвонит Марат": nothing to correct
             if self.options.use_state_machine:
+                if reply and not {"price_answer", "quick_answer"} & set(res.flags):
+                    reply = self._drop_known_asks(reply, fields, "", res)  # everything is known: no more questions
                 state = next_state(state, Event.ALL_REQUIRED_PRESENT)
                 t.conv.state = state
-                return await self._reply(t, res, confirmation_text(fields, self.rules, t.language), fields, state)
+                card = confirmation_text(fields, self.rules, t.language)
+                if {"price_answer", "quick_answer", "bot_question"} & set(res.flags) or (
+                        textutil.looks_like_question(text) and reply):
+                    # The customer asks before he confirms: first the answer, then the card (the whole card once).
+                    shown = any(card in (body or "") for d, body in t.history if d == "out")
+                    card = f"{reply}\n\n{self.rules.msg('confirm_question', t.language) if shown else card}".strip()
+                return await self._reply(t, res, card, fields, state)
+            if not self.rules.confirmation(text):
+                return await self._reply(t, res, reply, fields, state)  # baseline: the dialogue goes on until the customer agrees
             return await self._finish(t, res, fields, reply=reply)
         if self.options.use_state_machine and next_after and not no_question:
-            reply = self._ensure_question(reply, next_after, res, lang, known=fields)
+            fixed = reply if {"price_answer", "quick_answer"} & set(res.flags) else ""
+            if fixed:
+                # A text of the profile or of the price list is sent as it is, only the question is added.
+                question = self.rules.question(next_after, lang)
+                reply = f"{fixed} {question}".strip() if "\n" not in fixed else f"{fixed}\n{question}".strip()
+                res.flags.append("question_added")
+            else:
+                reply = self._ensure_question(reply, next_after, res, lang, known=fields)
+                said = reply.replace(self.rules.question(next_after, lang), "").strip(" .!")
+                acks = {a.strip(" .!").lower() for a in (self.rules.acks.get(lang) or self.rules.acks.get("ru") or [])}
+                if (textutil.looks_like_question(text) and not {"greeting", "thanks", "bot_question"} & set(res.flags)
+                        and (not said or said.lower() in acks)):
+                    # "А к какому можно?" and only our own question back: the customer must not be ignored.
+                    res.flags.append("question_to_manager")
+                    reply = f"{self.rules.msg('manager_will_clarify', t.language)} {self.rules.question(next_after, lang)}".strip()
+            digits = len(textutil.digits_only(text))
+            if next_field == next_after == "phone" and 7 <= digits <= 13 and not fixed and not textutil.looks_like_question(text):
+                # "8701123456": a digit is missing or extra, the customer should know why he is asked again.
+                res.flags.append("phone_incomplete")
+                reply = self.rules.msg("phone_incomplete", lang) or PHONE_INCOMPLETE.get(lang) or PHONE_INCOMPLETE["ru"]
             sent = [h[1].strip() for h in t.history if h[0] == "out"]
-            if reply.strip() in sent:
+            if fixed and reply.strip() in sent:
+                reply = fixed  # asked again: the answer again, without repeating our own question
+            elif reply.strip() in sent:
                 # The same long reply three times in a row reads like a broken bot.
                 lead_in = "" if {"greeting", "thanks"} & set(res.flags) else self.rules.ack(lang, len(sent))
                 reply = self._ensure_question(lead_in, next_after, res, lang, known=fields)
@@ -688,11 +929,14 @@ class Engine:
             asks = "?" in part or bool(_ASK_RE.search(part))
             # Known fields must not be asked again; other missing fields wait for their turn
             # (one question at a time). A sentence that also asks for the next field stays.
-            repeated = asks and not self.rules.asks_about(part, next_field) and any(
-                name != next_field and self.rules.question_topics.get(name)
-                and self.rules.asks_about(part, name)
-                for name in self.rules.question_topics
-            )
+            others = [name for name in self.rules.question_topics if name != next_field and self.rules.question_topics[name]]
+            repeated = asks and (
+                (not self.rules.asks_about(part, next_field) and any(self.rules.asks_about(part, name) for name in others))
+                # "В какой город доставить?" is about the city, although "какой" also fits the product.
+                or any(known.get(name) and self.rules.names_topic(part, name)
+                       and (not self.rules.names_topic(part, next_field)
+                            or (self.rules.names_topic(part, name, directly=True)
+                                and not self.rules.names_topic(part, next_field, directly=True))) for name in others))
             if repeated:
                 continue
             kept.append(part)
@@ -810,6 +1054,9 @@ class Engine:
                 if any(n not in said for n in re.findall(r"\d+", value)):
                     dropped.append(name)
                     continue
+            if name == "quantity" and re.fullmatch(r"\d+(?:[.,]\d+)?\s*(?:мм|mm|см|мкм)\.?", value.strip().lower()):
+                dropped.append(name)
+                continue  # "50 мм" is the thickness, not the amount
             if name == "budget" and not (re.search(r"\d", value)
                                          and all(n in digits for n in re.findall(r"\d+", value.replace(" ", "")))):
                 dropped.append(name)
@@ -886,6 +1133,49 @@ class Engine:
         from_customer = sum(1 for w in words if w[:4] in joined)
         return not (in_question * 5 >= len(words) * 3 and from_customer * 2 < len(words))
 
+    def _category_corrected(self, text: str) -> str:
+        """"Нет, лучше минвата": the product named in a correction wins over everything said before."""
+        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ)\b", text) and not re.search(r"(?i)\b(?:лучше|вместо|передумал\w*)\b", text):
+            return ""
+        if textutil.looks_like_question(text):
+            return ""
+        hits = self.rules.category_hits(re.sub(r"(?i)\b(?:не|вместо)\s+\w+", " ", text))
+        best = [c for c, n in hits.items() if n == max(hits.values())]
+        return best[0] if len(best) == 1 else ""
+
+    def _keep_items(self, fields: dict[str, Any], before: dict[str, Any], text: str, res: TurnResult) -> None:
+        """"И ещё клей, 5 банок" after "пеноплекс, 30 пачек": both products stay in the card."""
+        old, new = str(before.get("product_details") or ""), str(fields.get("product_details") or "")
+        old_q, new_q = str(before.get("quantity") or ""), str(fields.get("quantity") or "")
+        unknown = self.rules.unknown_value
+        if not old or old in (unknown, GAVE_UP):
+            return
+        parts = [p.strip().lower() for p in re.split(r"[;,]\s", old) if p.strip()]
+        if len(parts) > 1 and new and all(p in new.lower() for p in parts):
+            pass  # the model returned the whole list, the new product included
+        elif _ALSO_RE.search(text) and new and new != old and new != unknown and old.lower() not in new.lower():
+            fields["product_details"] = f"{old}; {new}"
+            if old_q and old_q not in (unknown, GAVE_UP) and new_q and new_q != old_q:
+                fields["quantity"] = f"{old_q}; {new_q}"
+            if before.get("product_category") and before["product_category"] != "other":
+                fields["product_category"] = before["product_category"]
+            res.flags.append("second_product")
+        elif len(parts) > 1 and new and new != old and new.lower() in old.lower():
+            fields["product_details"] = old  # the model repeated one of the two
+            if "; " in old_q and new_q in old_q:
+                fields["quantity"] = old_q
+        amounts = old_q.split("; ")
+        if len(amounts) > 1 and new_q and new_q != old_q and "; " not in str(fields.get("quantity")):
+            # Several products: "праймера не 20, а 25 ведер" changes its own amount, the others stay.
+            def unit_of(amount: str) -> str:
+                return re.sub(r"^[\d\s.,]+", "", amount)[:4].lower()  # "м" and "м2" are different units
+            same = [i for i, a in enumerate(amounts) if unit_of(new_q) and unit_of(a) == unit_of(new_q)]
+            if len(same) == 1 and not _ALSO_RE.search(text):
+                amounts[same[0]] = new_q
+                fields["quantity"] = "; ".join(amounts)
+            elif _ALSO_RE.search(text):
+                fields["quantity"] = f"{old_q}; {new_q}"
+
     def _category_from_keywords(self, customer_texts: list[str], current: str, previous: str = "") -> str:
         """The category to set from keywords in everything the customer wrote, or "" to keep the current one.
 
@@ -913,11 +1203,11 @@ class Engine:
         - a value without the product ("25", "100 тенге за метр") does not replace a better earlier one
           and gets the product word the customer used ("50 мм" -> "пеноплекс 50 мм").
         """
-        joined = " ".join(customer_texts)
+        joined = " ".join(textutil.join_thousands(x) for x in customer_texts)
         low = joined.lower().replace("ё", "е")
         qty = str(fields.get("quantity") or "")
-        if qty and qty != self.rules.unknown_value:
-            new_qty = textutil.words_to_digits(qty, NUMBER_WORDS)
+        if qty and qty not in (self.rules.unknown_value, GAVE_UP):
+            new_qty = textutil.join_thousands(textutil.words_to_digits(qty, NUMBER_WORDS))
             nums = re.findall(r"\d+(?:[.,]\d+)?", new_qty)
             letters = re.findall(r"[a-zа-яёәғқңөұүһі]{2,}", new_qty.lower())
             own = ""
@@ -931,7 +1221,7 @@ class Engine:
                 res.flags.append("quantity_tidied")
             qty = new_qty
         det = str(fields.get("product_details") or "")
-        if not det or det == self.rules.unknown_value:
+        if not det or det in (self.rules.unknown_value, GAVE_UP):
             return
         q_nums = set(re.findall(r"\d+(?:[.,]\d+)?", qty))
         if q_nums:
@@ -979,7 +1269,9 @@ class Engine:
                 if old == self.rules.unknown_value:
                     det = old  # the manager's mark ("не знает") stays
                 elif not det:
-                    det = self._product_phrase(low, str(fields.get("product_category") or ""))
+                    # "ф22/13 нужно 50м": no product word, but the size is the customer's own.
+                    det = (self._product_phrase(low, str(fields.get("product_category") or ""))
+                           or ", ".join(dict.fromkeys(" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(joined))))
                 res.flags.append("details_product_invented")
             det = _NEED_WORDS_RE.sub(" ", det)
             # Words the customer never wrote ("Основа", "парапетная") are taken out; his own stay.
@@ -997,10 +1289,35 @@ class Engine:
             det = " ".join(det.split()).strip(" ,.")
         fields["product_details"] = det
 
+    async def _stop_asking(self, t: _Turn, res: TurnResult, fields: dict[str, Any], text: str) -> bool:
+        """The same question is asked twice at most. Then the field is marked for the manager and the dialogue
+        goes on; without a phone or a product there is nothing to go on with, and the manager takes over (True)."""
+        if textutil.looks_like_question(text):
+            return False
+        promised = bool(_WILL_ANSWER_RE.search(text))  # the customer asks something himself or is about to answer: that is not a refusal
+        turns = [*t.history, ("in", text)]
+        for _ in range(len(LEAD_FIELDS)):
+            asked = self.rules.next_field_to_ask(fields)
+            question = self.rules.question(asked or "", t.language)
+            if not asked or not question:
+                return False
+            # Only questions the customer passed over count, not those he met with a question of his own.
+            passed_over = sum(1 for (d, body), (d2, answer) in zip(turns, turns[1:], strict=False)
+                              if d == "out" and question in (body or "") and d2 == "in"
+                              and not textutil.looks_like_question(answer) and not _WILL_ANSWER_RE.search(answer))
+            asks = sum(1 for d, body in t.history if d == "out" and question in (body or ""))
+            if asks < MAX_ASKS and (promised or passed_over < 2):
+                return False
+            res.flags.append(f"gave_up:{asked}")
+            if asked not in ("product_details", "quantity", "city", "urgency") or not self.rules.unknown_value:
+                return True
+            fields[asked] = GAVE_UP
+        return False
+
     def _keep_sizes(self, fields: dict[str, Any], text: str, res: TurnResult) -> None:
         """The size the customer gives in a separate message is added to the product ("трубка" + "28 на 13")."""
         det = str(fields.get("product_details") or "")
-        if not det or det == self.rules.unknown_value or re.search(r"\d", det):
+        if not det or det in (self.rules.unknown_value, GAVE_UP) or re.search(r"\d", det):
             return
         if ("product_details" in self.rules.unknown_fields and self.rules.says_unknown(text)
                 and _SIZE_WORD_RE.search(text)):
@@ -1113,9 +1430,12 @@ class Engine:
             await s.flush()
         return lead
 
-    async def _history(self, s: AsyncSession, conv_id: uuid.UUID, exclude: uuid.UUID) -> list[tuple[str, str]]:
+    async def _history(self, s: AsyncSession, conv_id: uuid.UUID, exclude: Message) -> list[tuple[str, str]]:
+        """What was said before this message; later messages of a burst are still waiting for their turn."""
         rows = (await s.execute(
-            select(Message.direction, Message.body).where(Message.conversation_id == conv_id, Message.id != exclude)
+            select(Message.direction, Message.body).where(
+                Message.conversation_id == conv_id, Message.id != exclude.id,
+                or_(Message.direction == "out", Message.processed_at.is_not(None)))
             .order_by(Message.created_at, Message.id)
         )).all()
         return [(r.direction, r.body) for r in rows if r.body]
@@ -1166,7 +1486,7 @@ class Engine:
             conv = await s.get(Conversation, conversation_id)
             if conv is None:
                 raise KeyError(conversation_id)
-            conv.state = next_state(conv.state, Event.MANAGER_RELEASED)
+            conv.state = next_state(conv.state, Event.BACK_TO_DONE if conv.closed_at is not None else Event.MANAGER_RELEASED)
             conv.auto_reply = True
             conv.misunderstandings = 0
             conv.invalid_outputs = 0
@@ -1199,10 +1519,9 @@ class Engine:
             if contact is None:
                 return False
             conv = (await s.execute(
-                select(Conversation).where(Conversation.contact_id == contact.id,
-                                           Conversation.state.not_in([st.value for st in FINAL_STATES]))
+                select(Conversation).where(Conversation.contact_id == contact.id)
                 .order_by(Conversation.started_at.desc()).limit(1)
-            )).scalar_one_or_none()
+            )).scalar_one_or_none()  # also a finished one: the manager continues it by hand
             if conv is None:
                 return False
             echo_id = f"echo:{message_id}"
@@ -1212,10 +1531,7 @@ class Engine:
                 return False
             s.add(Message(conversation_id=conv.id, channel=channel, direction="out", kind="manager_app",
                           channel_message_id=echo_id, body=text))
-            if conv.state != State.HANDOFF and can(conv.state, Event.HANDOFF):
-                conv.state = next_state(conv.state, Event.HANDOFF)
-                conv.auto_reply = False
-                s.add(Handoff(conversation_id=conv.id, reason="manager_in_app"))
+            self._step_back(s, conv, "manager_in_app")
             await s.commit()
             return True
 
@@ -1230,6 +1546,7 @@ class Engine:
             out_id = await sender.send(OutboundMessage(chat_id=contact.external_chat_id, text=text)) if sender else None
             s.add(Message(conversation_id=conv.id, channel=contact.channel, direction="out", kind="manager",
                           channel_message_id=None if out_id is None else f"out:{out_id}", body=text))
+            self._step_back(s, conv, "manager_reply")
             await s.commit()
 
 

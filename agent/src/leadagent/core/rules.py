@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from leadagent.core import textutil
 from leadagent.core.notify import WorkHours
 
 
@@ -36,6 +37,8 @@ class Condition:
 def amount_in(text: str) -> float | None:
     """The amount of money in a value: "150 000 тг" -> 150000, "200 тыс" -> 200000, "1,5 млн" -> 1500000."""
     low = text.lower().replace("\u00a0", " ")
+    # "от 200 до 300 тысяч", "100-150 тыс": the lower bound with the common unit.
+    low = re.sub(r"(\d+)\s*(?:-|–|до)\s*\d+\s*(тыс\w*|млн|миллион\w*|к\b)", r"\1 \2", low)
     m = re.search(r"(\d[\d ]*(?:[.,]\d+)?)\s*(млн|миллион\w*|тыс\w*|к\b|k\b)?", low)
     if not m:
         return None
@@ -177,6 +180,8 @@ class Rules:
     # Products the company may supply (entries of off_list_info with `order: true`): the agent goes on with the
     # questions instead of handing the chat over at once; price, stock and term come from the manager.
     to_order: list[re.Pattern[str]] = field(default_factory=list)
+    # False: only the code names prices (price_list lines), never the model.
+    model_prices: bool = True
     # Tell the managers as soon as the product is known, not only when the lead is complete.
     first_note: bool = False
 
@@ -256,6 +261,7 @@ class Rules:
                            for item in (data.get("price_list") or {}).get("off_list_info") or []],
             to_order=[p for item in (data.get("price_list") or {}).get("off_list_info") or [] if item.get("order")
                       for p in pats(item.get("patterns"))],
+            model_prices=bool((data.get("price_list") or {}).get("model_prices", True)),
             first_note=bool((data.get("notifications") or {}).get("first_note", False)),
         )
 
@@ -294,17 +300,48 @@ class Rules:
         return any(p.search(text) for p in self.unknown_patterns)
 
     def confirmation(self, text: str) -> bool | None:
-        if any(p.search(text) for p in self.no_patterns):
+        """True only for a plain "yes": "Да, но нужно 200 м2" and "Да, а когда привезёте?" are not one."""
+        low = re.sub("[\U0001F3FB-\U0001F3FF\uFE0F]", "", text.lower().replace("ё", "е"))
+        if re.match(r"\s*нет[\s,.!]+(?:спасибо[\s,.!]+)?вс[её]\s+(?:верно|правильно|хорошо|так)\W*$", text.lower()):
+            return True  # "Нет, всё верно" answers "что-то изменить?"
+        if any(p.search(text) for p in self.no_patterns) or re.match(r"\s*да\s+нет\b", low):
             return False
-        if any(p.search(text) for p in self.yes_patterns):
-            return True
-        return None
+        words = re.findall(r"[a-zа-яәғқңөұүһі]+", low)
+        agreed = (any(p.search(text) for p in self.yes_patterns) or bool(re.fullmatch(r"[\s+👍👌✅🤝🙏!.]+", low))
+                  or (bool(words) and all(w in _AGREE_WORDS for w in words)))
+        if not agreed or "?" in low or re.search(r"\d", low):
+            return None
+        rest = re.findall(r"[a-zа-яәғқңөұүһі]+", _NOTHING_ELSE_RE.sub(" ", low))
+        if {"жду", "ждем", "ждать", "до"} & set(rest):
+            rest = [w for w in rest if w not in ("сегодня", "завтра")]  # "жду завтра" is about the call, not the goods
+        return True if all(w in _AGREE_WORDS | _POLITE_WORDS for w in rest) else None
+
+    def leans_yes(self, text: str) -> bool:
+        """"Да, пусть позвонит Марат": begins with yes and names nothing that the rules know as data or as an
+        objection. It confirms the request if the model finds nothing new in it either."""
+        words = re.findall(r"[a-zа-яәғқңөұүһі]+", text.lower().replace("ё", "е"))
+        return (any(p.search(text) for p in self.yes_patterns) and "?" not in text and not re.search(r"\d", text)
+                and not re.search(r"неправильн|неверн|поправ|исправ|помен|измен|друг|пересмотр|уточн|дұрыс\s+емес", " ".join(words))
+                and not self.city_in(text) and not self.category_hits(text)
+                and not any(w in _OBJECTION_WORDS or w in NUMBER_WORDS for w in words)
+                and not self.mentions("fulfilment", text) and not self.mentions("urgency", text))
+
+    def only_agrees(self, text: str) -> bool:
+        """Nothing but agreement or thanks: "Ок, спасибо", not "Ок, жду звонка после обеда"."""
+        words = re.findall(r"[a-zа-яәғқңөұүһі]+", text.lower().replace("ё", "е"))
+        return self.is_thanks(text) or (bool(words) and self.confirmation(text) is not False and "?" not in text
+                                        and not re.search(r"\d", text) and all(w in _AGREE_WORDS | _POLITE_WORDS for w in words))
+
+    def only_denies(self, text: str) -> bool:
+        words = re.findall(r"[a-zа-яәғқңөұүһі]+", text.lower().replace("ё", "е"))
+        return self.confirmation(text) is False and all(w in _DENY_WORDS for w in words) and not re.search(r"\d", text)
 
     def grounded(self, name: str, value: str, customer_text: str) -> bool:
         """True if the customer's own words support this field value (see `grounding` in the YAML)."""
         text = customer_text.lower().replace("ё", "е")
         if name in ("quantity", "budget"):
-            nums = re.findall(r"\d+", value)
+            text = textutil.join_thousands(re.sub(r"\bм[23]\b", "м", text))  # 2 of "м2" is not an amount
+            nums = re.findall(r"\d+", textutil.join_thousands(re.sub(r"\bм[23]\b", "м", value.lower())))
             if nums:
                 said = set(re.findall(r"\d+", text))
                 said |= {d for w, d in NUMBER_WORDS.items() if re.search(rf"(?<!\w){w}(?!\w)", text)}
@@ -326,6 +363,11 @@ class Rules:
         low = text.lower().replace("ё", "е")
         found = [value for value, cues in self.grounding.get(name, {}).items() if any(_has_cue(low, c) for c in cues)]
         return found[0] if len(found) == 1 else ""
+
+    def mentions(self, name: str, text: str) -> bool:
+        """True if any cue of the field is in the text, also when several values match."""
+        low = text.lower().replace("ё", "е")
+        return any(_has_cue(low, c) for cues in self.grounding.get(name, {}).values() for c in cues)
 
     def category_in(self, text: str, only: str | None = None) -> str:
         """The only category whose keywords (category_keywords) are in the text, or "".
@@ -399,7 +441,7 @@ class Rules:
         if not found:
             return ""
         # Sizes: numbers that are not an amount ("30 пачек" is not 30 мм).
-        sizes_text = re.sub(rf"(?<![\d.,])\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", low)
+        sizes_text = re.sub(rf"(?<![\d.,])\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", textutil.without_dates(low))
         numbers = {n.replace(".", ",") for n in re.findall(r"(?<![\d.,])(\d{1,3}(?:[.,]\d)?)(?![\d.,]*\d)", sizes_text)}
         if len(found) > 1:
             # "Воронка кровельная обогреваемая": the lines whose names fit the customer's words best.
@@ -467,7 +509,7 @@ class Rules:
         def repl(m: re.Match[str]) -> str:
             word = m.group(0)
             low = word.lower().replace("ё", "е")
-            if len(low) < 4 or low in known:
+            if len(low) < 4 or low in known or low.startswith(_NOT_TYPOS):
                 return word
             return _nearest_word(low, self.typo_vocab) or word
 
@@ -490,6 +532,7 @@ class Rules:
         "Нужны трубки Rokaflex", "минвата Rockwool": the manager decides, the agent does not answer
         about products it does not sell."""
         pl = self.price_list
+        text = re.sub(r"(?i)[^.,;!?]*\bне\s+(?:нужн|надо)\w*[^.,;!?]*", " ", text)  # "Трубки не нужны"
         return pl.strict and any(p.search(text) for p in pl.off_list)
 
     def product_in_question(self, text: str) -> str:
@@ -524,10 +567,13 @@ class Rules:
 
     def quantity_in(self, text: str) -> str:
         """An amount with a unit written by the customer ("40 мешков", "2 куба", "5 дана"), or ""."""
-        found = QTY_RE.findall(text.lower().replace("ё", "е"))
+        low = textutil.join_thousands(textutil.words_to_digits(text.lower().replace("ё", "е"), NUMBER_WORDS))
+        found = [m.groups() for m in QTY_RE.finditer(low) if not re.search(r"\d\s*на\s*$", low[:m.start()])]
         if len(found) != 1:
             return ""  # none, or several amounts: leave it to the model and the manager
         number, unit = found[0]
+        if number == "1" and any(p.search(text) for p in self.price_list.ask):
+            return ""  # "Бір метрі қанша тұрады?" asks for the price of a metre
         return f"{number.replace(',', '.')} {unit}"
 
     def question(self, name: str, language: str = "ru") -> str:
@@ -543,12 +589,36 @@ class Rules:
         low = text.lower().replace("ё", "е")
         return any(w in low for w in words)
 
+    def names_topic(self, text: str, name: str, directly: bool = False) -> bool:
+        """Like asks_about, but by the field's own words: "какой" alone does not say what is asked.
+        directly: the word stands right after a question word ("в какой город доставить?" asks for the city)."""
+        low = text.lower().replace("ё", "е")
+        before = r"(?:как\w+|қай\w*|қандай)\s+" if directly else ""
+        return any(re.search(before + re.escape(w), low) for w in self.question_topics.get(name) or []
+                   if w.strip() not in _ANY_QUESTION)
+
     def msg(self, key: str, language: str | None = None) -> str:
         """A fixed message; in Kazakh when the profile has "<key>_kk" and the dialogue is in Kazakh."""
         if language and language != "ru" and self.messages.get(f"{key}_{language}"):
             return self.messages[f"{key}_{language}"]
         return self.messages.get(key, "")
 
+
+_NOTHING_ELSE_RE = re.compile(r"\b(?:больше\s+)?ничего\s+(?:больше\s+)?(?:менять\s+)?не\s+(?:нужно|надо|меня\w+)\b|\bпока\s+все\b")
+_ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
+# "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
+_AGREE_WORDS = {"да", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
+                "конечно", "давайте", "отлично", "супер", "спасибо", "благодарю", "жду", "ждем", "пожалуйста", "точно", "именно",
+                "согласен", "согласна", "норм", "нормально", "оформляйте", "отправляйте", "передавайте", "устраивает", "подходит",
+                "заявку", "менеджеру", "иә", "ия", "дұрыс", "бәрі", "болады", "рахмет", "жарайды", "мақұл", "жақсы", "растаймын", "күтемін", "и", "можно", "отправляй", "отправьте", "отправить", "отправлять", "отправляем", "передайте", "передавай",
+                "передать", "оформляй", "оформить", "оформляем", "заказ", "заказа", "пусть", "заявка", "данные", "корректно"}
+_POLITE_WORDS = {"понял", "поняла", "понятно", "ясно", "большое", "огромное", "вам", "буду", "будем", "ждать", "звонка", "хорошего",
+                 "дня", "вечера", "до", "свидания", "связи", "принято", "супер", "класс", "сау", "болыңыз"}
+_OBJECTION_WORDS = {"забудьте", "забудь", "отбой", "уточнить", "уточню", "ошибка", "ошибся", "ошиблась", "подумаю", "подумаем", "подумать", "дорого", "дороговато", "позже", "потом", "пока", "и", "тоже", "нет", "отмените", "отмена", "отменить", "передумал", "передумала", "подождите", "стоп", "но", "только", "лучше", "вместо", "кроме", "исправьте", "измените", "поменяйте", "замените", "не", "еще", "также",
+                    "плюс", "добавьте", "уберите", "другой", "другая", "другое", "бірақ", "тек", "емес", "тағы", "қосыңыз", "өзгертіңіз"}
+
+_DENY_WORDS = {"нет", "не", "так", "да", "верно", "неверно", "неправильно", "правильно", "исправить", "исправьте", "жоқ", "no", "дұрыс",
+               "емес", "все"}
 
 _GREETING_WORDS = ("привет", "приветствую", "здравствуйте", "здравствуй", "здрасте", "добрый", "доброе", "салем",
                    "сәлем", "сәлеметсіз", "салеметсиз", "ассалаумағалейкум", "ассаламуалейкум", "салам", "hello", "hi",
@@ -558,6 +628,10 @@ _GREETING_FILLERS = {"день", "вечер", "утро", "бе", "ба", "вс
 
 _THANKS_WORDS = {"спасибо", "спс", "благодарю", "рахмет", "рақмет", "thanks", "thank", "спасиб", "пасиба", "сұрағаныңызға"}
 _THANKS_FILLERS = {"большое", "огромное", "вам", "you", "көп", "үлкен", "ок", "ok", "хорошо", "понятно", "ясно"}
+
+
+# Ordinary words that are one letter away from a product word: "труба", "крышка", "примерно".
+_NOT_TYPOS = ("труба", "трубы", "трубе", "трубу", "трубой", "крышк", "тепло", "плотно", "примерно", "крыш", "фасовк", "плит", "пленум")
 
 
 def _typo_vocab(data: dict[str, Any]) -> list[str]:
@@ -630,7 +704,7 @@ def _price_list(cfg: dict[str, Any]) -> PriceList:
             items.append(PriceItem(
                 name=str(it["name"]), unit=str(it.get("unit") or group.get("unit") or ""),
                 price=int(price) if isinstance(price, (int, float)) else None,
-                size=str(it.get("size") or ""), pack=str(it.get("pack") or ""),
+                size=str(it.get("size") or "").replace(".", ","), pack=str(it.get("pack") or ""),
                 patterns=[re.compile(p, re.IGNORECASE) for p in group_pats],
                 own=[re.compile(p, re.IGNORECASE) for p in own], category=str(group.get("category") or "")))
     return PriceList(items=items, ask=[re.compile(p, re.IGNORECASE) for p in cfg.get("ask_patterns") or []],

@@ -36,6 +36,7 @@ class TurnContext:
     chunks: list[Chunk]
     language: str = "ru"
     first_turn: bool = False
+    missing: list[str] | None = None  # without the state machine: the fields the model has to ask for itself
 
 
 def new_canary() -> str:
@@ -84,6 +85,9 @@ def turn_block(rules: Rules, ctx: TurnContext) -> str:
     known = {k: v for k, v in ctx.known_fields.items() if v not in (None, "")}
     if ctx.next_field:
         task = f"Следующий шаг: {rules.questions.get(ctx.next_field, 'уточни ' + FIELD_LABELS_RU.get(ctx.next_field, ctx.next_field))}"
+    elif ctx.missing:
+        task = ("Собери недостающие данные, спрашивай по одному за раз: "
+                + ", ".join(FIELD_LABELS_RU.get(name, name) for name in ctx.missing) + ".")
     else:
         task = "Все данные собраны: поблагодари клиента и коротко подтверди заявку."
     greeting = "Это первое сообщение клиента: коротко поздоровайся." if ctx.first_turn else "Не здоровайся повторно."

@@ -145,7 +145,7 @@ async def test_deal_update_reuses_contact_and_respects_manager_stage() -> None:
     respx.post(f"{HOOK}/crm.deal.get").mock(return_value=httpx.Response(
         200, json={"result": {"ID": "12", "CONTACT_ID": "31", "STAGE_ID": "EXECUTING"}}))
     respx.post(f"{HOOK}/crm.contact.get").mock(return_value=httpx.Response(
-        200, json={"result": {"ID": "31", "PHONE": [{"ID": "5", "VALUE": "+77319081918", "VALUE_TYPE": "WORK"}]}}))
+        200, json={"result": {"ID": "31", "ORIGINATOR_ID": "leadagent", "PHONE": [{"ID": "5", "VALUE": "+77319081918", "VALUE_TYPE": "WORK"}]}}))
     cupd = respx.post(f"{HOOK}/crm.contact.update").mock(return_value=httpx.Response(200, json={"result": True}))
     dupd = respx.post(f"{HOOK}/crm.deal.update").mock(return_value=httpx.Response(200, json={"result": True}))
     await deal_crm().upsert_lead(card(stage="Done", name="Ерлан"), crm_lead_id="12")
@@ -203,3 +203,95 @@ async def test_card_changed_by_a_person_is_left_alone() -> None:
     with pytest.raises(CRMTakenByManager):
         await crm.upsert_lead(c, "5")
     assert len(updates) == 1 and deal["COMMENTS"].endswith("Звонил, ждёт КП")
+
+
+class Portal:
+    """A small Bitrix24 in memory: deals and contacts, repeated fields keep their ids."""
+
+    def __init__(self) -> None:
+        self.deals: dict[str, dict] = {}
+        self.contacts: dict[str, dict] = {}
+        self.lose_answer: set[str] = set()
+        self.n = 10
+
+    async def __call__(self, method: str, params: dict) -> object:
+        from leadagent.crm.base import CRMAnswerLost
+        kind, action = method.split(".")[1:3]
+        if method == "crm.duplicate.findbycomm":
+            ids = [i for i, c in self.contacts.items() if any(p["VALUE"] == params["values"][0] for p in c.get("PHONE", []))]
+            return {"CONTACT": ids} if ids else []
+        store = self.deals if kind == "deal" else self.contacts
+        if action == "list":
+            return [{"ID": i} for i, c in store.items() if c.get("ORIGIN_ID") == params["filter"]["ORIGIN_ID"]]
+        if action == "get":
+            if params["id"] not in store:
+                raise CRMError("crm.deal.get: 400 Not found", retryable=False)
+            return dict(store[params["id"]])
+        if action == "add":
+            self.n += 1
+            store[str(self.n)] = {"ID": str(self.n), **params["fields"]}
+            if method in self.lose_answer:
+                self.lose_answer.discard(method)
+                raise CRMAnswerLost(method)
+            return self.n
+        item = store[params["id"]]
+        for name, value in params["fields"].items():
+            if name != "PHONE":
+                item[name] = value
+                continue
+            for new in value:
+                old = next((p for p in item.get("PHONE", []) if new.get("ID") and p.get("ID") == new["ID"]), None)
+                if old:
+                    old.update(new)
+                else:
+                    item.setdefault("PHONE", []).append({"ID": str(len(item.get("PHONE", [])) + 1), **new})
+        return True
+
+
+def portal_crm() -> tuple[Bitrix24CRM, Portal]:
+    crm, portal = Bitrix24CRM(HOOK, entity="deal", backoff_s=0), Portal()
+    crm.call = portal  # type: ignore[method-assign,assignment]
+    return crm, portal
+
+
+async def test_phone_and_name_of_an_existing_customer_are_not_overwritten() -> None:
+    crm, portal = portal_crm()
+    portal.contacts["7"] = {"ID": "7", "NAME": "Асхат Омаров", "PHONE": [{"ID": "1", "VALUE": "+77010000001"}]}
+    deal = await crm.upsert_lead(card(phone="+77010000001", name="askhat_88"))
+    await crm.upsert_lead(card(phone="+77020000002", name="askhat_88"), deal)
+    known = portal.contacts["7"]
+    assert known["NAME"] == "Асхат Омаров"
+    assert [p["VALUE"] for p in known["PHONE"]] == ["+77010000001", "+77020000002"]
+
+
+async def test_corrected_number_replaces_the_one_in_our_own_contact() -> None:
+    crm, portal = portal_crm()
+    deal = await crm.upsert_lead(card(phone="+77010000001", name="Ерлан"))
+    (contact,) = portal.contacts.values()
+    contact["PHONE"][0]["ID"] = "1"
+    await crm.upsert_lead(card(phone="+77020000002", name="Ерлан"), deal)
+    assert [p["VALUE"] for p in contact["PHONE"]] == ["+77020000002"]
+
+
+async def test_late_phone_links_the_deal_to_the_known_customer() -> None:
+    crm, portal = portal_crm()
+    portal.contacts["7"] = {"ID": "7", "NAME": "Асхат", "PHONE": [{"ID": "1", "VALUE": "+77010000001"}]}
+    deal = await crm.upsert_lead(card(phone=None, name="askhat_88"))
+    await crm.upsert_lead(card(phone="+77010000001", name="askhat_88"), deal)
+    assert portal.deals[deal]["CONTACT_ID"] == "7"
+
+
+async def test_lost_answer_does_not_create_a_second_deal() -> None:
+    crm, portal = portal_crm()
+    portal.lose_answer = {"crm.deal.add", "crm.contact.add"}
+    deal = await crm.upsert_lead(card(name="Ерлан"))
+    assert list(portal.deals) == [deal] and len(portal.contacts) == 1
+
+
+async def test_deleted_deal_belongs_to_the_manager() -> None:
+    from leadagent.crm.base import CRMTakenByManager
+    crm, portal = portal_crm()
+    deal = await crm.upsert_lead(card(name="Ерлан"))
+    del portal.deals[deal]
+    with pytest.raises(CRMTakenByManager):
+        await crm.upsert_lead(card(name="Ерлан"), deal)

@@ -19,11 +19,12 @@ import asyncio
 import hashlib
 import html
 import logging
+import re
 from typing import Any
 
 import httpx
 
-from leadagent.crm.base import CRMError, CRMTakenByManager, LeadCard
+from leadagent.crm.base import CRMAnswerLost, CRMError, CRMTakenByManager, LeadCard
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,9 @@ class Bitrix24CRM:
         if not webhook_url:
             raise ValueError("BITRIX24_WEBHOOK_URL is not set")
         self.base = webhook_url.rstrip("/")
+        # Tells one portal from another without keeping the address or the secret of the webhook.
+        host = self.base.split("//")[-1].split("/")[0].lower()
+        self.portal_id = f"{self.name}:{hashlib.sha256(host.encode()).hexdigest()[:8]}"
         self.originator_id = originator_id
         self.manager_user_id = manager_user_id
         self.source_id = source_id
@@ -78,7 +82,7 @@ class Bitrix24CRM:
         self.deal_stage_map = dict(DEFAULT_DEAL_STAGE_MAP if deal_stage_map is None else deal_stage_map)
         self.max_retries = max_retries
         self.backoff_s = backoff_s
-        self._http = http or httpx.AsyncClient(timeout=20)
+        self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0))
 
     # ------------------------------------------------------------------ transport
     async def call(self, method: str, params: dict[str, Any]) -> Any:
@@ -88,6 +92,9 @@ class Bitrix24CRM:
                 resp = await self._http.post(f"{self.base}/{method}", json=params)
             except httpx.HTTPError as exc:
                 last_error = f"{method}: {exc.__class__.__name__}"
+                if method.endswith(".add") and not isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+                    # The card may have been created although the answer was lost: _add looks for it first.
+                    raise CRMAnswerLost(last_error) from exc
             else:
                 try:
                     data = resp.json()
@@ -102,6 +109,29 @@ class Bitrix24CRM:
             if attempt < self.max_retries:
                 await asyncio.sleep(self.backoff_s * (2 ** attempt))
         raise CRMError(last_error, retryable=True)
+
+    async def _add(self, method: str, params: dict[str, Any], key: str) -> str:
+        """Create a card once: after a lost answer it is searched by our key before another attempt."""
+        list_method = method.replace(".add", ".list")
+        for attempt in range(self.max_retries + 1):
+            try:
+                return str(await self.call(method, params))
+            except CRMAnswerLost:
+                await asyncio.sleep(self.backoff_s * (2 ** attempt))
+                found = await self.call(list_method, {
+                    "filter": {"ORIGINATOR_ID": self.originator_id, "ORIGIN_ID": key}, "select": ["ID"]})
+                if found:
+                    return str(found[0]["ID"])
+        raise CRMError(f"{method}: no answer", retryable=True)
+
+    async def _get(self, method: str, crm_id: str) -> dict[str, Any]:
+        """Read a card. One that a person has deleted is the manager's decision, not an error."""
+        try:
+            return await self.call(method, {"id": crm_id}) or {}
+        except CRMError as exc:
+            if not exc.retryable and "not found" in str(exc).lower():
+                raise CRMTakenByManager(crm_id, missing=True) from exc
+            raise
 
     # ------------------------------------------------------------------ mapping
     def _comments(self, card: LeadCard) -> str:
@@ -195,11 +225,11 @@ class Bitrix24CRM:
             fields = self._fields(card, include_phone=True)
             if status:
                 fields["STATUS_ID"] = status
-            result = await self.call("crm.lead.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}})
+            result = await self._add("crm.lead.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}}, card.key)
             log.info("bitrix24 lead %s created for %s", result, card.key)
             await self._remember(card, "crm.lead.get", str(result))
             return str(result)
-        current = await self.call("crm.lead.get", {"id": lead_id}) or {}
+        current = await self._get("crm.lead.get", lead_id)
         self._check_not_taken(card, current, lead_id)
         include_phone = bool(card.phone) and not self._has_phone_in(current, card.phone or "")
         fields = self._fields(card, include_phone=include_phone)
@@ -209,6 +239,8 @@ class Bitrix24CRM:
         # has moved it further in the funnel (e.g. CONVERTED), the agent no longer touches it.
         if status and str(current.get("STATUS_ID") or "NEW") in self.managed_statuses:
             fields["STATUS_ID"] = status
+        if card.track:
+            card.fingerprint = f"?{self._fingerprint(current)[:31]}{self._fingerprint({**current, **fields})[:31]}"
         await self.call("crm.lead.update", {"id": lead_id, "fields": fields})
         log.info("bitrix24 lead %s updated for %s", lead_id, card.key)
         await self._remember(card, "crm.lead.get", lead_id)
@@ -220,14 +252,27 @@ class Bitrix24CRM:
 
     # ------------------------------------------------------------------ who works with the card
     @staticmethod
-    def _fingerprint(current: dict[str, Any]) -> str:
+    def _fingerprint(current: dict[str, Any], exact: bool = False) -> str:
+        """The state of a card. Tags and spaces of the comment do not count: Bitrix24 may store them in another form
+        than they were sent. exact: the way it was counted before 24.12.2026, for cards written earlier."""
         parts = [str(current.get(k) or "") for k in
                  ("TITLE", "STATUS_ID", "STAGE_ID", "ASSIGNED_BY_ID", "OPPORTUNITY", "COMMENTS")]
+        if not exact:
+            parts[-1] = "".join(html.unescape(re.sub(r"<[^>]*>|\[/?\w+\]", " ", parts[-1])).split())
         return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
 
     def _check_not_taken(self, card: LeadCard, current: dict[str, Any], crm_id: str) -> None:
         """The agent fills the card only until a person starts to work with it."""
-        if card.track and card.fingerprint and self._fingerprint(current) != card.fingerprint:
+        if not card.track:
+            return
+        if not card.fingerprint and "ORIGIN_ID" in current and current["ORIGIN_ID"] != card.key:
+            raise CRMTakenByManager(crm_id, missing=True)  # another portal has somebody else's deal under this number
+        seen = self._fingerprint(current)
+        if card.fingerprint and card.fingerprint.startswith("?"):
+            # The last update was not confirmed: the card is either as before it or as it was meant to be.
+            if seen[:31] not in (card.fingerprint[1:32], card.fingerprint[32:]):
+                raise CRMTakenByManager(crm_id)
+        elif card.fingerprint and card.fingerprint not in (seen, self._fingerprint(current, exact=True)):
             raise CRMTakenByManager(crm_id)
 
     async def _remember(self, card: LeadCard, method: str, crm_id: str) -> None:
@@ -236,7 +281,8 @@ class Bitrix24CRM:
             try:
                 card.fingerprint = self._fingerprint(await self.call(method, {"id": crm_id}) or {})
             except CRMError as exc:
-                card.fingerprint = None
+                if not (card.fingerprint or "").startswith("?"):
+                    card.fingerprint = None  # after an update the states before and after it are kept instead
                 log.warning("could not read %s %s back: %s", method, crm_id, exc)
 
     # ------------------------------------------------------------------ deals (Simple CRM mode)
@@ -265,6 +311,10 @@ class Bitrix24CRM:
         fields: dict[str, Any] = {}
         if card.name:
             fields["NAME"] = card.name
+        if contact_id is None and card.retry:
+            made = await self.call("crm.contact.list", {
+                "filter": {"ORIGINATOR_ID": self.originator_id, "ORIGIN_ID": card.key}, "select": ["ID"]})
+            contact_id = str(made[0]["ID"]) if made else None  # the contact was created, only the deal failed
         if contact_id is None:
             fields.setdefault("NAME", f"Клиент из {card.source or 'мессенджера'}")
             if card.phone:
@@ -275,12 +325,22 @@ class Bitrix24CRM:
                 fields["SOURCE_ID"] = self.source_id
             fields["ORIGINATOR_ID"] = self.originator_id
             fields["ORIGIN_ID"] = card.key
-            result = await self.call("crm.contact.add", {"fields": fields})
+            result = await self._add("crm.contact.add", {"fields": fields}, card.key)
             return str(result)
-        if card.phone:
-            current = await self.call("crm.contact.get", {"id": contact_id}) or {}
-            if not self._has_phone_in(current, card.phone):
-                fields["PHONE"] = self._replace_phone(current, card.phone)
+        current = await self.call("crm.contact.get", {"id": contact_id}) or {}
+        ours = str(current.get("ORIGINATOR_ID") or "") == self.originator_id
+        if ours and card.phone and not (current.get("PHONE") or []):
+            # The phone came later: if the company already knows this customer, the deal goes to him.
+            known = await self._find_contact_by_phone(card.phone)
+            if known and known != contact_id:
+                return known
+        known_name = str(current.get("NAME") or "")
+        if not ours or (known_name and not known_name.startswith("Клиент из ")):
+            fields.pop("NAME", None)  # entered or corrected by a person: not ours to change
+        if card.phone and not self._has_phone_in(current, card.phone):
+            # Our own contact: the corrected number replaces the old one. A foreign one: it is added.
+            fields["PHONE"] = (self._replace_phone(current, card.phone) if ours
+                               else [{"VALUE": card.phone, "VALUE_TYPE": "WORK"}])
         if fields:
             await self.call("crm.contact.update", {"id": contact_id, "fields": fields})
         return contact_id
@@ -318,11 +378,11 @@ class Bitrix24CRM:
                 fields["CONTACT_ID"] = contact_id
             if stage:
                 fields["STAGE_ID"] = stage
-            result = await self.call("crm.deal.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}})
+            result = await self._add("crm.deal.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}}, card.key)
             log.info("bitrix24 deal %s created for %s", result, card.key)
             await self._remember(card, "crm.deal.get", str(result))
             return str(result)
-        current = await self.call("crm.deal.get", {"id": deal_id}) or {}
+        current = await self._get("crm.deal.get", deal_id)
         self._check_not_taken(card, current, deal_id)
         contact_id = await self._upsert_contact(card, str(current.get("CONTACT_ID") or "") or None)
         if contact_id and str(current.get("CONTACT_ID") or "") != contact_id:
@@ -330,6 +390,8 @@ class Bitrix24CRM:
         # Same rule as for leads: once the manager has moved the deal on, the agent leaves the stage alone.
         if stage and str(current.get("STAGE_ID") or "NEW") in {"NEW", *self.deal_stage_map.values()}:
             fields["STAGE_ID"] = stage
+        if card.track:
+            card.fingerprint = f"?{self._fingerprint(current)[:31]}{self._fingerprint({**current, **fields})[:31]}"
         await self.call("crm.deal.update", {"id": deal_id, "fields": fields})
         log.info("bitrix24 deal %s updated for %s", deal_id, card.key)
         await self._remember(card, "crm.deal.get", deal_id)

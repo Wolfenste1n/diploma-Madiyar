@@ -213,7 +213,7 @@ async def test_crm_is_not_touched_after_the_manager_answers(shop: tuple[Containe
     assert r.conversation_id is not None
     calls = c.engine.crm_sync.crm.calls  # type: ignore[attr-defined]
     assert calls >= 1
-    await c.engine.manager_reply(r.conversation_id, "Здравствуйте, это Канат. Сколько нужно?")
+    await c.engine.manager_reply(r.conversation_id, "Здравствуйте, это менеджер. Сколько нужно?")
     calls = c.engine.crm_sync.crm.calls  # type: ignore[attr-defined]
     await say(c, "30 пачек, мой номер 87015556677")
     assert c.engine.crm_sync.crm.calls == calls  # type: ignore[attr-defined]
