@@ -1698,7 +1698,7 @@ class Engine:
         det = str(fields.get("product_details") or "")
         if asked and self.rules.size_missing(fields):
             plain = re.fullmatch(r"\D{0,25}?(\d{1,3}(?:[.,]\d)?)\D{0,12}", text.strip())
-            if plain and not re.search(UNIT_RE, text.lower()) and not re.search(r"(?i)\bг\s?\d", text):  # "Г4" is a fire class
+            if plain and not re.search(UNIT_RE, text.lower()) and not re.search(r"(?i)\bг\s?\d|плотн|тығыз", text):  # "Г4" is a fire class
                 fields["product_details"] = f"{det} {plain.group(1).replace('.', ',')} мм"  # "50", "давайте 50"
                 res.flags.append("size_added")
                 return

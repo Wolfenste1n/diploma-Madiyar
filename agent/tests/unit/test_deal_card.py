@@ -93,6 +93,15 @@ async def test_task_is_made_once_when_the_request_is_ready() -> None:
     assert task["ownerId"] == int(deal) and "+77011234567" in task["title"] and task["deadline"] == "2026-12-28T09:15:00+05:00"
 
 
+async def test_handoff_moves_the_deal_and_asks_to_answer_in_the_chat() -> None:
+    portal = SetUpPortal()
+    crm, card = crm_with(portal), request(phone=None)
+    deal = await crm.upsert_lead(card)
+    card.stage = "Handoff"
+    await crm.upsert_lead(card, deal)
+    assert portal.deals[deal]["STAGE_ID"] == "PREPARATION" and [x["title"] for x in portal.tasks] == ["Ответить клиенту в чате"]
+
+
 async def test_field_corrected_by_the_manager_is_not_overwritten() -> None:
     from leadagent.crm.base import CRMTakenByManager
     portal = SetUpPortal()

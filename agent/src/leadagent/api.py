@@ -78,6 +78,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
             raise HTTPException(status_code=401, detail="admin token required")
 
     # ------------------------------------------------------------------ health
+    @app.head("/health", include_in_schema=False)
     @app.get("/health")
     async def health(c: Container = Depends(get_c), deep: bool = Query(default=False)) -> dict[str, Any]:
         parts: dict[str, Any] = {}

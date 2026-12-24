@@ -46,13 +46,13 @@ DEFAULT_STATUS_MAP = {
 
 # Stages of the default deal pipeline. The agent keeps a new deal in NEW while it collects
 # the data and moves it to PREPARATION ("Подготовка документов": the offer can be prepared)
-# when the customer has confirmed the card.
+# when the customer has confirmed the card or a person must answer him.
 DEFAULT_DEAL_STAGE_MAP = {
     "New": "NEW",
     "Collecting": "NEW",
     "Confirming": "NEW",
     "Silent": "NEW",
-    "Handoff": "NEW",
+    "Handoff": "PREPARATION",
     "Done": "PREPARATION",
 }
 
@@ -433,13 +433,14 @@ class Bitrix24CRM:
 
     async def _call_task(self, card: LeadCard, deal_id: str, stage: str | None, before: str) -> None:
         """A task with a deadline when the request becomes ready, once: the deal has just moved to that stage."""
-        if not self.own_fields or card.stage != "Done" or not stage or stage == before or card.due is None:
+        if not self.own_fields or card.stage not in ("Done", "Handoff") or not stage or stage == before or card.due is None:
             return
         phone = f" {card.phone}" if card.phone else ""
         try:
             await self.call("crm.activity.todo.add", {
                 "ownerTypeId": 2, "ownerId": int(deal_id), "deadline": card.due.isoformat(timespec="seconds"),
-                "title": f"Позвонить клиенту{phone}", "description": f"{card.short}\nПодготовить КП.".strip(),
+                "title": f"Позвонить клиенту{phone}" if phone or card.stage == "Done" else "Ответить клиенту в чате",
+                "description": f"{card.short}\n{'Подготовить КП.' if card.stage == 'Done' else 'Клиент ждёт ответа менеджера.'}".strip(),
                 **({"responsibleId": self.manager_user_id} if self.manager_user_id else {})})
         except CRMError as exc:
             log.warning("no task for deal %s: %s", deal_id, exc)  # the deal itself is written, that is what matters
