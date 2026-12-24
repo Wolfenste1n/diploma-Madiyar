@@ -1,4 +1,4 @@
-# Held-out test set for the profile technical_insulation. Synthetic dialogues written by hand from the
+# Held-out test set for the profile technical_insulation. Synthetic dialogues made from the
 # company site, the Rokaflex 2026 catalog and docs/18; no real customer data.
 # Not used for tuning: the agent and the baselines are changed only on insulation_dev*.yaml, and this
 # set is run once per version to report the numbers.
