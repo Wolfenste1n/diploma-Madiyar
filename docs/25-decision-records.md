@@ -1,0 +1,96 @@
+# 25. Architecture decision records
+
+Format: context, decision, alternatives, consequences, evidence. "Date" is the first date that the repository or the tracker shows for the decision. State on 25 December 2026. Reference numbers in square brackets are from docs/references.md.
+
+| ID | Decision | Date | Status |
+|---|---|---|---|
+| ADR-01 | The language model runs on own hardware | 8 Dec 2026 | Accepted |
+| ADR-02 | Own state machine around the model | 24 Oct 2026 | Accepted |
+| ADR-03 | `qwen3.5:4b` replaces `qwen2.5:3b` | 23 Dec 2026 | Accepted, to be confirmed by E1 |
+| ADR-04 | Redis queue, a job is confirmed after the work | 12 Dec 2026 | Accepted |
+| ADR-05 | Retrieval for facts, prices only by code | 16 Dec 2026, sums by the model switched off 24 Dec | Accepted |
+| ADR-06 | Telegram by long polling | 8 Dec 2026 | Accepted for Telegram |
+| ADR-07 | The CRM card belongs to the manager after his first change (fingerprint) | 23 Dec 2026 | Accepted |
+| ADR-08 | Every failure ends with a manager | 24 Oct 2026, extended 24 Dec | Accepted |
+| ADR-09 | No agent framework and no low-code platform | 24 Oct 2026 | Accepted |
+| ADR-10 | Fields are checked by rules against the customer's words | 11 Dec 2026 | Accepted |
+
+## ADR-01. The language model runs on own hardware
+
+- **Context.** Conversations contain names, phones and cities. The guidelines forbid sending personal data to external services that are not approved. A committee must be able to repeat the results.
+- **Decision.** An open-weight model in Ollama on the home server. A hosted model may be used only in the evaluation and only on synthetic data.
+- **Alternatives.** Hosted API: better answers and no GPU, but data leaves the server and the provider may change the model. Rented server with a GPU: monthly cost and data outside own hardware.
+- **Consequences.** (+) Data control, fixed model version, no price per request. (−) Only about 4B parameters fit into 4 GB; one request at a time; the student maintains the server; without power the agent is off.
+- **Evidence.** docs/05 section 5.1; NFR-04, NFR-09; `llm/ollama.py`; `test_reference_refuses_real_data`. The comparison with a hosted model (E2) has not been run, so the loss of quality is not known.
+
+## ADR-02. Own state machine around the model
+
+- **Context.** The conversation has few clear stages. Language models are weak at tracking the state of a dialogue on their own [5].
+- **Decision.** Seven states and a table of allowed transitions in code. The model proposes text and fields; code decides the next state.
+- **Alternatives.** The model decides the next step: flexible, but it can skip the confirmation and cannot be tested fully. Fixed decision tree: testable, but does not understand free text (this is baseline B1).
+- **Consequences.** (+) An illegal transition is an error; every handoff has a reason that can be counted. (−) Each new situation needs code and tests; `engine.py` has grown large.
+- **Evidence.** `core/state_machine.py`; `test_happy_path_transitions`, `test_cannot_confirm_while_collecting`; docs/07 section 7.7.
+
+## ADR-03. `qwen3.5:4b` replaces `qwen2.5:3b`
+
+- **Context.** The prototype used `qwen2.5:3b`. Its Qwen Research License does not allow commercial use, so it fails criterion 1 of docs/05 section 5.3.
+- **Decision.** Use `qwen3.5:4b` (Apache-2.0), 4-bit, 8k context, all layers on the GPU, reasoning mode off, digest fixed.
+- **Alternatives.** Keep `qwen2.5:3b`: faster (p50 8.8 s against 10.3 s) but not allowed for the pilot. `qwen3:4b`: Apache-2.0, but reached confirmation less often (0.538 against 0.769) and was slower. `gemma3:4b`: other licence terms; on 13 December it handed over without a reason more often than `qwen2.5:3b`.
+- **Consequences.** (+) Licence allows a commercial pilot; larger context. (−) Results before 23 December describe another model and cannot be mixed with new ones.
+- **Evidence.** docs/05 section 5.3 (16 development dialogues, equal field F1 of 0.929); `agent/docs/EVALUATION.md`; docs/14 section 14.2. On 16–18 dialogues neither model is proven better; the reason for the choice is the licence.
+
+## ADR-04. Redis queue, a job is confirmed after the work
+
+- **Context.** One answer takes several seconds. Telegram may deliver an update twice, and the process may stop in the middle of an answer.
+- **Decision.** The channel stores the message and puts a job into Redis. The worker removes the job only after the answer is stored and sent. A lock per conversation keeps the order. Unanswered messages are found again at the start and once a minute.
+- **Alternatives.** Answer inside the webhook: simple, but the channel waits and repeats the request. Remove the job when it is taken: a crash loses the message. RabbitMQ or Kafka: more guarantees, too heavy for one worker. A table in PostgreSQL as the queue: one service less, possible later.
+- **Consequences.** (+) A crash does not lose a request. (−) A job may run twice, so every step must be safe to repeat: unique message id, one lead per conversation, saved CRM id.
+- **Evidence.** `queue.py`, `worker.py`; `test_redis_queue_ack_and_recover`, `test_stopped_worker_leaves_the_job_for_the_next_start`, `test_message_stored_while_the_queue_was_down_is_answered_later`, `test_duplicate_delivery_and_reprocessing`.
+
+## ADR-05. Retrieval for facts, prices only by code
+
+- **Context.** An invented price is the most harmful error (docs/23, RK-01). Models use long contexts poorly [16], so the whole catalogue in the prompt is not a solution.
+- **Decision.** Questions are answered with a few retrieved fragments. In the strict mode of the pilot (`model_prices: false`) the model may not name any sum; code writes the price lines from the price list. A reply with an unknown price, percentage, phone or promise is replaced by "the manager will clarify".
+- **Alternatives.** The model names prices from the retrieved text and code checks them: this was the first version and is still available for other clients. Fine-tuning on the price list: must be repeated after every price change.
+- **Consequences.** (+) A price in a reply always comes from the list. (−) The automatic check does not see an invented property without a number (docs/15). More text rules in the client profile.
+- **Evidence.** `core/rules.py` (`price_answer`), `core/guardrails.py`; `test_model_may_not_name_prices_or_promise`, `test_invented_price_is_replaced`, `test_price_question_gets_price_lines_and_next_question`; 0 of 144 replies with unsupported facts found by the automatic check on 24 December.
+
+## ADR-06. Telegram by long polling
+
+- **Context.** The home server has no public address of its own, and open ports on the router are not wanted.
+- **Decision.** The bot asks Telegram for updates (`getUpdates`). The offset is saved. A webhook is used only for WhatsApp, which requires it, through a tunnel.
+- **Alternatives.** Telegram webhook through a tunnel: lower delay, but one more public entry point and dependency. Port forwarding: exposes the home network.
+- **Consequences.** (+) No incoming connection from the internet for Telegram. (−) Only one poller per bot; updates wait at Telegram for up to 24 hours, later ones are lost.
+- **Evidence.** `channels/telegram.py` (`TelegramPoller`); `test_poller_moves_offset_and_persists`, `test_outage_waits_and_a_bad_update_is_skipped_after_a_few_attempts`; docs/05 section 5.2.
+
+## ADR-07. The CRM card belongs to the manager after his first change
+
+- **Context.** The card is updated after every message. If a manager corrects it, the next update could erase his work.
+- **Decision.** After each write the agent stores a fingerprint of the card. Before the next write it reads the card. If the fingerprint is different, or the manager has answered the customer, the agent sets the status `manager` and never writes to this card again.
+- **Alternatives.** Write only once at the end: no conflict, but an abandoned dialogue leaves no card. Write only separate agent fields: needs custom fields in each portal. Last writer wins: loses the manager's work.
+- **Consequences.** (+) A manager can correct anything. (−) One more read before each write; later data from the customer reach the manager as a note, not in the card; a portal that changes values itself must not look like a person.
+- **Evidence.** `core/crm_sync.py`, `crm/bitrix24.py` (`_fingerprint`, `_check_not_taken`), migration `0002_crm_fingerprint`; `test_card_changed_by_a_person_is_left_alone`, `test_portal_that_rewrites_tags_does_not_look_like_a_person`, `test_crm_is_not_touched_after_the_manager_answers`.
+
+## ADR-08. Every failure ends with a manager
+
+- **Context.** For a small company a lost request costs more than a delayed answer. The model, the CRM and the channel can fail.
+- **Decision.** Invalid output twice, an unavailable model, a complaint, a request for a person or a repeated misunderstanding move the chat to `Handoff`. The manager gets a note even when the CRM is down; the note stays in the database until it is delivered.
+- **Alternatives.** Repeat without end: the customer waits. Tell the customer "error" and stop: the request is lost.
+- **Consequences.** (+) A person knows about each problem. (−) More notes for the manager; the quality of handoff must be measured (recall 4 of 5, precision 4 of 5 on 24 December, too few cases for a conclusion).
+- **Evidence.** `core/engine.py` (`_handoff`), `core/notify.py`, table `manager_note`; `test_invalid_output_twice_hands_off`, `test_llm_unavailable_hands_off_politely`, `test_manager_is_told_while_the_crm_is_down`, `test_note_is_kept_until_telegram_answers`.
+
+## ADR-09. No agent framework and no low-code platform
+
+- **Context.** Frameworks such as LangGraph and platforms such as n8n offer ready flows. The guidelines (section 4.1) do not accept projects made mainly with low-code tools.
+- **Decision.** Plain Python with small interfaces: `LLMClient`, `CRMAdapter`, `ChannelSender`, `Embedder`.
+- **Alternatives.** LangGraph: ready graph and storage of state, but one more dependency with its own concepts for seven states. n8n or Make: fast start, weak testing and versioning.
+- **Consequences.** (+) Each part can be tested with fakes; few dependencies. (−) Retries, storage of state and traces are own code that must be maintained.
+- **Evidence.** `container.py`; `agent/requirements.txt`; docs/05 section 5.2; docs/07 section 7.4.
+
+## ADR-10. Fields are checked by rules against the customer's words
+
+- **Context.** Small models fill empty fields by guessing: a deadline, a number, a phone (observed in the first runs, `agent/docs/PROTOTYPE_NOTES.md`).
+- **Decision.** A value is stored only if the customer wrote it: digits of the phone, words for the deadline, numbers and units. Simple fields (phone, city, deadline, amount) are also found by code. The class is computed by rules; the class proposed by the model is kept only for comparison.
+- **Alternatives.** Trust the model: more filled fields, but wrong ones. A second model call as a check: about twice the time on this hardware. Rules only: no description of the product (0 of 16 complete cards without the model).
+- **Consequences.** (+) Fewer false values; the class can be explained. (−) Lists of words must be kept for Russian and Kazakh; an unusual phrase may be missed. A large part of the field F1 comes from the rules: 0.808 without the model against 0.907 with it.
+- **Evidence.** `core/rules.py` (`grounded`, `cue_value`, `classify`); `test_grounding_of_extracted_fields`, `test_engine_drops_guessed_fields`, `test_model_cannot_invent_phone_or_name`; ablation "agent without the model" in EVALUATION.md.
