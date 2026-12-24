@@ -171,6 +171,7 @@ _WHEN_CALL_RE = re.compile(r"(?i)(?:когда|сегодня|во\s+сколь�
 _REFUSES_RE = re.compile(r"(?i)(?<!не )\b(?:отмен(?:ите|а|яй|яю|яйте|яем|ить)|передумал\w*|неактуальн\w*|не\s+актуальн\w*|бас\s+тарт\w*)\b"
                          r"|\b(?:уже|сами)\s+(?:\w+\s+)?(?:купил|взял|нашли|нашёл|нашел)\w*|\b(?:ничего|больше|уже)\s+не\s+(?:надо|нужно|нужен|нужна)\b"
                          r"|\b(?:енді|ештеңе)\s+керек\s+емес")
+_ONLY_ACK_RE = re.compile(r"(?i)(?:(?:принял\w*|записал\w*|понял\w*|понятно|хорошо|отлично|спасибо|здравствуйте|жақсы|жазып\s+алдым|түсіндім|рахмет|сәлем\w*)[\s,.!]*)+")
 MAX_ASKS = 5  # also when the customer keeps asking something himself or promises to answer
 _CANCEL_RE = re.compile(r"(?i)\b(?:отмен\w+|передумал\w*|неактуальн\w*|не\s+актуальн\w*|ошиб\w+)\b|\bбас\s+тарт")
 _CORRECTS_RE = re.compile(r"(?i)\s*(?:ой|нет|не|исправ\w*|измен\w*|поменя\w*|замен\w*|лучше|вместо|только|забыл\w*|жоқ)\b")
@@ -991,7 +992,8 @@ class Engine:
             res.flags.append("routine_reply")
 
         if not missing:
-            if correcting and not learned and self.rules.leans_yes(text):
+            same = set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", " ".join(str(v) for v in before.values())))
+            if correcting and not learned and self.rules.leans_yes(re.sub(r"\d+", " ", text) if same else text):
                 return await self._finish(t, res, fields)  # "Да, пусть позвонит Марат": nothing to correct
             if self.options.use_state_machine:
                 if reply and not {"price_answer", "quick_answer"} & set(res.flags):
@@ -1021,7 +1023,7 @@ class Engine:
                 said = reply.replace(question, "").strip(" .!")
                 acks = {a.strip(" .!").lower() for a in (self.rules.acks.get(lang) or self.rules.acks.get("ru") or [])}
                 if (textutil.looks_like_question(text) and not {"greeting", "thanks", "bot_question"} & set(res.flags)
-                        and (not said or said.lower() in acks)):
+                        and (not said or said.lower() in acks or _ONLY_ACK_RE.fullmatch(said))):
                     # "А к какому можно?" and only our own question back: the customer must not be ignored.
                     res.flags.append("question_to_manager")
                     lead_in = self.rules.msg("question_passed", t.language) if soft else ""
@@ -1188,7 +1190,7 @@ class Engine:
             if name == "product_category" and value == "other" and "other" in self.rules.categories:
                 continue  # "Другое" tells the manager nothing; the agent keeps asking what is needed
             if name == "city":
-                canonical = self.rules.city_in(value)
+                canonical = self.rules.city_in(value) or self.rules.city_in(value.split(",")[0])  # "Караганда, Саранское шоссе"
                 if canonical:
                     value = canonical  # "Саран", "Қарағанды" -> the spelling used in the CRM
                 elif _COMPANY_MARK_RE.search(value.lower()):

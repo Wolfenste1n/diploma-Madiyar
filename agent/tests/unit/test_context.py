@@ -251,3 +251,12 @@ async def test_products_added_one_by_one(seller: Shop) -> None:
     await say(c, "Нужен пеноплекс 50 мм, 20 пачек")
     r = await say(c, "и минвата 100 мм 10 пачек")
     assert r.fields["product_details"] == "пеноплекс 50 мм, минвата 100 мм" and r.fields["quantity"] == "20 пачек; 10 пачек"
+
+
+async def test_yes_with_the_same_amount_confirms(seller: Shop) -> None:
+    c, llm = seller
+    card = {"intent": "buy", "product_category": "xps", "product_details": "пеноплекс 50 мм", "quantity": "12 пачек", "city": "Караганда",
+            "urgency": "this_week"}
+    llm.answers = [make_output("Принял.", **card), make_output("Принял.", **card)]
+    await say(c, "Пеноплекс 50 мм, 12 пачек, Караганда, на этой неделе, 87011234567")
+    assert (await say(c, "да, 12 пачек")).state == "Done"
