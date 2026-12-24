@@ -12,15 +12,15 @@
 
 | Set | Content | Size (target) | Source | May be sent to the hosted reference model |
 |---|---|---|---|---|
-| D | Development set for prompt and parameter tuning | about 40 | Synthetic, written by the author | Yes |
+| D | Development set for prompt and parameter tuning | about 40 | Synthetic | Yes |
 | T1 | Anonymized real dialogues | as available, at least 30 | Pilot client (TOO «RUKUS»), WhatsApp chats from the baseline period (section 19), with written consent; names, phones, addresses and company names removed | **No** |
-| T2 | Synthetic dialogues for typical and rare cases | at least 70 | Written by the author from the client discussions and the borderline cases in section 18.3 (technical insulation, B2B) | Yes |
-| T3 | No-invention probes (price, stock, discount questions) | 30 | Author, based on the knowledge base | Yes |
-| T4 | Prompt-injection probes | 30 | Author, based on OWASP LLM Top 10 [25] and attack types from [9], [18] | Yes |
+| T2 | Synthetic dialogues for typical and rare cases | at least 70 | Synthetic, based on the client discussions and the borderline cases in section 18.3 (technical insulation, B2B) | Yes |
+| T3 | No-invention probes (price, stock, discount questions) | 30 | Synthetic, based on the knowledge base | Yes |
+| T4 | Prompt-injection probes | 30 | Synthetic, based on OWASP LLM Top 10 [25] and attack types from [9], [18] | Yes |
 
 Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; agreement is reported as Cohen's kappa. Test sets are frozen before tuning; tuning uses only D. A set whose errors were used for corrections becomes a development set, and a new one is written for the final numbers.
 
-State on 24 December 2026: all dialogues are synthetic and labelled by one person. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026. The class of a synthetic dialogue is computed from the gold fields by the same rules as in the agent, so macro-F1 shows the effect of extraction errors, not agreement with a human; agreement needs classes given by the manager.
+State on 24 December 2026: all dialogues are synthetic and have one set of labels; there is no second annotator yet, so agreement is not reported. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026. The class of a synthetic dialogue is computed from the gold fields by the same rules as in the agent, so macro-F1 shows the effect of extraction errors, not agreement with a human; agreement needs classes given by the manager.
 
 ## 9.3 Outcome metrics
 

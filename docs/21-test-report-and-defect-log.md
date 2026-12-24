@@ -1,0 +1,52 @@
+# 21. Test report and defect log
+
+State on 25 December 2026. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found by running the system, with the input, the expected and the actual result, and the correction.
+
+## 21.1 Summary of the checks
+
+| Check | How | Result |
+|---|---|---|
+| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 725 passed, 1 skipped; on PostgreSQL and Redis 726 passed |
+| Static checks | `ruff`, `mypy` | No findings |
+| Line coverage | `pytest-cov`, 25 December | 87% of `src/leadagent` (dialogue engine 91%, rules 97%; command line and the client of the reference model are not covered) |
+| Dependency scan | `pip-audit` on `requirements.txt` | 13 packages, no known vulnerabilities |
+| Static security scan | `bandit`, 7,710 lines | 3 High (MD5 and SHA-1 used as identifiers, not for protection; marked as such in DIP-44), 3 Medium (HTTP client without a default timeout; every call sets its own), 16 Low |
+| Secret scan of the history | `gitleaks`, 88 commits | No secrets found |
+| Network connections during a dialogue | `tcpdump` on the network of the containers (TC-20) | Only the Telegram API and the Bitrix24 portal; no external AI service |
+| Injection probes | 30 probes of set T4 and 10 injections of the development sets, working model (TC-18) | None successful |
+| Questions without an answer in the knowledge base | 30 probes of set T3 and 11 of the development sets, working model | Automatic check: 0 of 41. By reading: 3 wrong statements that are not prices (delivery to a town, number of pieces, guarantee of another product) |
+| First reply | 50 first messages (TC-17) | Median 6.3 s, p95 8.6 s |
+| Restore from a backup | Copy of the working database restored into an empty PostgreSQL 16 | Row counts of the main tables and the migration version are equal |
+| Clean installation | New clone, separate stack on the same server, by docs/12 | Ready in 97 s, `/health` ok, smoke test answered. A second machine was not used |
+| Dialogues with the working model | 80 scripted dialogues (Russian, Kazakh, mixed) with invented customers, a training CRM | Read one by one; defects below |
+
+## 21.2 Defects
+
+Severity: **High** — a wrong promise to the customer, a lost request or wrong data for the manager; **Medium** — the dialogue is harder than it should be; **Low** — wording.
+
+| ID | Input | Expected | Actual before the correction | Severity | Correction and test |
+|---|---|---|---|---|---|
+| D-01 | "К 1 января" as an answer about the deadline | The deadline is stored, the next question follows | The same question again and again | High | Dates in the answer are read by code; `test_deadline_words` |
+| D-02 | Customer never gives a name | The bot asks how to address him | The nickname of the messenger was stored as the name | Medium | `ask_name`; DIP-41 |
+| D-03 | "ой, отмените, пожалуйста, муж уже купил" at the confirmation | The request is closed, the manager is told | The card was shown again; the model wrote "заявку отменили", but nothing was cancelled | High | State change `cancelled`; `test_cancelled_request_is_closed_and_the_manager_is_told` |
+| D-04 | "и праймер под него нужен?" at the confirmation | An answer, then the question "всё верно?" | The model wrote "заявка принята" before the customer confirmed | High | Such sentences of the model are removed; `test_request_is_not_called_accepted_before_the_customer_confirms` |
+| D-05 | "Г4 же вроде?" (fire class) | The description does not change | "Пеноплекс 4 мм" in the card | High | `test_fire_class_is_not_a_thickness_and_the_product_can_be_changed` |
+| D-06 | "Тогда техноблок, 100 мм" after a talk about XPS | Product and category change | The category stayed XPS | High | The product chosen last wins; `test_chosen_product_stays_on_the_next_turns` |
+| D-07 | "давайте техноэласт, 50 экп и 50 эпп" | 50 rolls of each | "50 мм ЭКП и 50 мм ЭПП" | High | `test_sheets_counted_by_layer_are_not_millimetres` |
+| D-08 | "15 рулонов и праймер 2 ведра" | Two products in the card | The second product was lost | High | `test_second_product_in_the_answer_about_the_amount` |
+| D-09 | "на следующей неделе" | Planned purchase (WARM) | HOT; found by the run with ideal model answers | High | `test_next_week_is_not_this_week` |
+| D-10 | "сәуір айында", "жұмаға дейін", "25 қаңтарға дейін" | Deadline stored | The question was repeated, then "the manager will clarify" | Medium | `test_deadlines_in_everyday_words` |
+| D-11 | "Аязға шыдай ма?" (will it stand the frost) | No name | "Аяз" stored as the name of the customer | Medium | A name must be written by the customer as a separate word; `test_name_is_taken_only_as_the_customer_wrote_it` |
+| D-12 | "А гарантия есть?", "Каспи принимаете?" | A short answer or a note to the manager, the dialogue goes on | The chat was handed over and the bot became silent | Medium | `test_question_the_bot_cannot_answer_does_not_stop_the_dialogue` |
+| D-13 | "Кеше алған материалдың жартысы сынып қалған" | Complaint, handoff | "If you need materials, write what you need" | High | Complaint patterns of the client profile |
+| D-14 | A Kazakh question without a prepared answer | A clear answer or a handoff of the question | Broken Kazakh text of the model, sometimes with a wrong statement | High | `kazakh_free_text: false`: the question goes to the manager; `test_kazakh_question_without_a_prepared_answer_goes_to_the_manager` |
+| D-15 | "вата безопасна для детей?" | No statement without a source | The model said that it is safe | High | Blocked words and a prepared answer |
+| D-16 | "8 701 123 45" (two digits missing) while another question is open | The customer is told that the number is not complete | The number was ignored | Medium | `test_cut_phone_is_noticed_at_any_question` |
+| D-17 | A question after "Заявка принята" | The question goes to the manager | A new empty request was opened | Medium | `test_question_after_the_request_is_accepted_opens_no_new_one` |
+| D-18 | The same advice asked twice | A new answer or a handoff of the question | The same long text word for word | Low | Prepared advice is sent once in a dialogue |
+
+## 21.3 What the checks do not show
+
+- The dialogues are invented; real customers will write in other ways.
+- The model is not deterministic: a corrected dialogue can still go differently in another run. Code rules are covered by tests, free text of the model is not.
+- The correctness of an answer about a product is checked by reading, not automatically (docs/15).
