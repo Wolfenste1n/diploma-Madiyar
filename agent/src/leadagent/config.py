@@ -31,18 +31,18 @@ class Settings(BaseSettings):
 
     # Language model (local Ollama)
     llm_base_url: str = "http://localhost:11434"
-    model_name: str = "qwen2.5:3b"
+    model_name: str = "qwen3.5:4b"
     model_digest: str | None = None
     llm_timeout_s: float = 30.0
     llm_retries: int = 1
     temperature: float = 0.2
     top_p: float = 0.9
-    num_ctx: int = 4096
+    num_ctx: int = 8192
     num_predict: int = 512
     # Layers of the model on the GPU (Ollama num_gpu); empty = Ollama decides. 99 = all layers.
     llm_num_gpu: int | None = None
     llm_keep_alive: str = "24h"
-    llm_think: bool | None = None
+    llm_think: bool | None = None  # set false for qwen3 and qwen3.5: reasoning before the answer is too slow here
     llm_analysis: bool = False   # a short private analysis before the reply
     max_history: int = 6
     max_reply_chars: int = 700

@@ -84,7 +84,11 @@ def manager_note(card: LeadCard, reason: str | None = None) -> str:
     if reason == "started":
         head = f"Новый клиент пишет, бот собирает заявку ({card.qualification})"
     if reason == "updated":
-        head = f"Заявка обновилась ({card.qualification}): " + ("есть телефон, можно звонить" if card.phone else "клиент готов купить")
+        head = f"Заявка обновилась ({card.qualification}): " + (
+            "есть телефон, можно звонить" if card.phone else
+            "клиент готов купить" if card.qualification == "HOT" else "новые данные от клиента")
+    if reason == "crm_down":
+        head = f"Заявка ({card.qualification}), CRM не отвечает"
     parts = [head, card.title]
     if card.name:
         parts.append(f"Имя: {card.name}")
@@ -96,6 +100,8 @@ def manager_note(card: LeadCard, reason: str | None = None) -> str:
         parts.append(f"Кратко: {card.summary}")
     if card.missing:
         parts.append(f"Не хватает: {', '.join(card.missing)}")
+    if card.key.count(":") >= 2:
+        parts.append(f"Ответить: /r {card.key.rsplit(':', 1)[1]} <текст>")
     return "\n".join(parts)
 
 
@@ -108,9 +114,11 @@ REASON_LABELS = {
     "invalid_output": "ошибка формата ответа модели",
     "llm_unavailable": "модель недоступна",
     "customer_message": "новое сообщение в чате на ручной обработке",
+    "manager_reply": "менеджер ответил клиенту через бота",
     "manager_in_app": "менеджер ответил клиенту из приложения WhatsApp Business",
     "attachment": "клиент прислал файл или фото (спецификация, проект)",
     "urgent_unknown": "срочная заявка, клиент не знает параметры",
+    "no_answer": "клиент не ответил на вопросы, нужен звонок или сообщение",
     "off_list": "товара нет в прайсе, решает менеджер",
 }
 

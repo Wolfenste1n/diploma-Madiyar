@@ -23,6 +23,7 @@ class LeadCard:
     stage: str = ""               # dialogue state (New, Collecting, Handoff, Done, ...) for CRM status mapping
     track: bool = False           # compare the CRM card with `fingerprint` before writing and refresh it after
     fingerprint: str | None = None
+    retry: bool = False           # an earlier attempt failed: look for what it may have created
 
 
 class CRMError(RuntimeError):
@@ -31,12 +32,17 @@ class CRMError(RuntimeError):
         self.retryable = retryable
 
 
+class CRMAnswerLost(CRMError):
+    """The request was sent, but no answer came: it is unknown whether the card was created."""
+
+
 class CRMTakenByManager(CRMError):
     """A person has changed the card in the CRM since the agent's last write: the agent leaves it alone."""
 
-    def __init__(self, crm_id: str) -> None:
-        super().__init__(f"card {crm_id} was changed by a person", retryable=False)
+    def __init__(self, crm_id: str, missing: bool = False) -> None:
+        super().__init__(f"card {crm_id} was {'deleted' if missing else 'changed'} by a person", retryable=False)
         self.crm_id = crm_id
+        self.missing = missing
 
 
 class CRMAdapter(Protocol):

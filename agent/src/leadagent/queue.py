@@ -104,6 +104,9 @@ class RedisQueue:
         await self.redis.lrem(PROCESSING_KEY, 1, token)
 
     async def recover(self) -> int:
+        """Called once when the worker starts: jobs and locks left by a killed worker are released."""
+        async for name in self.redis.scan_iter(match=LOCK_PREFIX + "*"):
+            await self.redis.delete(name)
         moved = 0
         while True:
             raw = await self.redis.lmove(PROCESSING_KEY, QUEUE_KEY, "RIGHT", "RIGHT")

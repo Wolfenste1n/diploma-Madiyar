@@ -7,7 +7,6 @@ from sqlalchemy import func, select
 
 from leadagent.channels.base import InboundMessage
 from leadagent.container import Container
-from leadagent.core.crm_sync import CrmSyncService
 from leadagent.core.engine import EngineOptions
 from leadagent.core.service import store_inbound
 from leadagent.crm.mock import MockCRM
@@ -171,26 +170,49 @@ async def test_model_requests_human(container: Container, llm: ScriptedLLM) -> N
     assert r.handoff_reason == "model_needs_human"
 
 
+async def _due(container: Container) -> None:
+    """The pause before the next CRM attempt is over."""
+    async with container.sessionmaker() as s:
+        (await s.execute(select(CrmSync))).scalar_one().next_try_at = None
+        await s.commit()
+
+
 async def test_crm_failure_is_retried(container: Container, llm: ScriptedLLM, crm: MockCRM) -> None:
     crm.fail_times = 1
     await say(container, "Позовите менеджера")
     async with container.sessionmaker() as s:
         sync = (await s.execute(select(CrmSync))).scalar_one()
         assert sync.status == "failed"
+    assert await container.crm_sync.retry_failed() == 0  # not at once: the portal gets a pause
+    await _due(container)
     assert await container.crm_sync.retry_failed() == 1
     async with container.sessionmaker() as s:
         sync = (await s.execute(select(CrmSync))).scalar_one()
         assert sync.status == "ok" and sync.attempts == 0  # reset after a successful write
 
 
-async def test_crm_gives_up_and_alerts(container: Container, crm: MockCRM) -> None:
+async def test_manager_is_told_while_the_crm_is_down(container: Container, crm: MockCRM) -> None:
     crm.fail_times = 10
-    await say(container, "Позовите менеджера")
-    service: CrmSyncService = container.crm_sync
-    await service.retry_failed()
-    await service.retry_failed()
-    assert any("Не удалось записать лид" in n for n in container.notifier.sent)
-    assert await service.retry_failed() == 0  # no attempts left
+    await say(container, "Позовите менеджера, 87011234567")
+    (note,) = container.notifier.sent  # at once, with the phone, once
+    assert "просит менеджера" in note and "+77011234567" in note and "В CRM пока не записано" in note
+    for _ in range(9):
+        await _due(container)
+        await container.crm_sync.retry_failed()
+    assert len(container.notifier.sent) == 1 and not crm.leads
+    await _due(container)
+    await container.crm_sync.retry_failed()  # the portal is back after ten failures: the lead is not lost
+    assert len(crm.leads) == 1 and len(container.notifier.sent) == 1
+
+
+async def test_note_survives_a_stop_between_the_commit_and_the_crm(container: Container, crm: MockCRM) -> None:
+    real, container.engine.crm_sync.sync = container.engine.crm_sync.sync, None  # type: ignore[method-assign,assignment]
+    with pytest.raises(TypeError):
+        await say(container, "Позовите менеджера, 87011234567")
+    container.engine.crm_sync.sync = real  # type: ignore[method-assign]
+    assert not container.notifier.sent
+    assert await container.crm_sync.retry_pending() == 1
+    assert len(crm.leads) == 1 and "просит менеджера" in container.notifier.sent[-1]
 
 
 async def test_duplicate_delivery_and_reprocessing(container: Container, llm: ScriptedLLM) -> None:
@@ -237,12 +259,14 @@ async def test_new_conversation_after_done(container: Container, llm: ScriptedLL
         assert n == 2
 
 
-async def test_without_state_machine_finishes_without_confirmation(container: Container, llm: ScriptedLLM) -> None:
+async def test_without_state_machine_the_dialogue_goes_on_until_the_customer_agrees(container: Container, llm: ScriptedLLM) -> None:
     container.engine.options = EngineOptions(use_state_machine=False, use_retrieval=False)
     llm.answers = [make_output("Заказ принят", intent="buy", product_category="sanitary", product_details="унитаз",
                                city="Астана", fulfilment="delivery")]
     r = await say(container, "Унитаз-компакт, доставка Астана, 87011234567")
-    assert r.state == "Done"
+    assert r.state == "Collecting" and r.reply == "Заказ принят"
+    llm.answers = [make_output("Спасибо!", intent="buy")]
+    assert (await say(container, "Да, всё верно")).state == "Done"
     assert not any("Следующий шаг" in m.content for m in llm.calls[0])
 
 

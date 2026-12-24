@@ -48,11 +48,14 @@ def check_reply(
     max_chars: int = 700,
     safe_reply: str = "",
     claim_terms: list[str] | None = None,
+    model_prices: bool = True,
 ) -> GuardResult:
     """Return the reply to send and the list of flags raised.
 
     evidence: texts the reply may rely on (retrieved chunks and company facts).
     customer_texts: what the customer wrote; numbers from there may be repeated.
+    model_prices: False when the code itself answers with the lines of a price list. Then any amount in the
+    model's own text is refused, also one the customer named ("да, 700 тг, всё верно") or a computed total.
     """
     flags: list[str] = []
     text = _ROLE_RE.sub("", _TAG_RE.sub("", reply or "").strip())
@@ -75,8 +78,13 @@ def check_reply(
     allowed_money |= _totals(allowed_money, customer_numbers)
 
     for amount in textutil.money_amounts(text):
-        if amount not in allowed_money and amount not in customer_numbers:
+        if not model_prices or (amount not in allowed_money and amount not in customer_numbers):
             flags.append(f"blocked:unsupported_price:{amount}")
+
+    if not model_prices:
+        flags += [f"blocked:unsupported_price:{p}" for p in textutil.bare_prices(text)]
+    if claim_terms is not None:
+        flags += [f"blocked:promise:{p}" for p in textutil.promises(text)]
 
     for pct in textutil.percents(text):
         if pct not in allowed_percents:

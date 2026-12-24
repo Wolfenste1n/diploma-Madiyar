@@ -54,7 +54,15 @@ def test_profile_loads() -> None:
 
 async def test_specification_file_goes_to_manager_as_hot(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
     c, llm, crm = b2b
-    r = await say(c, "", kind="unsupported")
+    copied: list[tuple[str, str, int]] = []
+
+    async def copy_message(chat_id: str, from_chat_id: str, message_id: int) -> None:
+        copied.append((chat_id, from_chat_id, message_id))
+
+    c.notifier.telegram.copy_message = copy_message  # type: ignore[union-attr]
+    c.notifier.manager_chat_id = "500"
+    r = await say(c, "", kind="unsupported", message_id="77:15")
+    assert copied == [("500", "77", 15)]  # the manager gets the file itself
     assert r.handoff_reason == "attachment" and r.qualification == "HOT"
     assert "спецификацию" in (r.reply or "")
     assert not llm.calls  # the model is not asked about a file

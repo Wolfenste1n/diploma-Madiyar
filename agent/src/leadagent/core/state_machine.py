@@ -31,6 +31,8 @@ class Event(StrEnum):
     NO_REPLY = "no_reply"
     CUSTOMER_REPLIED = "customer_replied"
     FOLLOWUP_EXPIRED = "followup_expired"
+    CALLED_AFTER_DONE = "called_after_done"
+    BACK_TO_DONE = "back_to_done"
 
 
 TRANSITIONS: dict[tuple[State, Event], State] = {
@@ -46,6 +48,9 @@ TRANSITIONS: dict[tuple[State, Event], State] = {
     (State.CONFIRMING, Event.NO_REPLY): State.SILENT,
     (State.HANDOFF, Event.MANAGER_RELEASED): State.COLLECTING,
     (State.HANDOFF, Event.MANAGER_CLOSED): State.DONE,
+    # The request is accepted, then the customer asks for a person: silent until the manager gives the chat back.
+    (State.DONE, Event.CALLED_AFTER_DONE): State.HANDOFF,
+    (State.HANDOFF, Event.BACK_TO_DONE): State.DONE,
     # A manager may also close a chat the agent is still handling (spam, duplicate, solved by phone).
     (State.NEW, Event.MANAGER_CLOSED): State.CLOSED,
     (State.COLLECTING, Event.MANAGER_CLOSED): State.CLOSED,

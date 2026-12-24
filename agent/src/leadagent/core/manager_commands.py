@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from leadagent.core.engine import Engine
 from leadagent.core.state_machine import FINAL_STATES, InvalidTransition, State
-from leadagent.db.models import Contact, Conversation, Lead, Message
+from leadagent.db.models import Contact, Conversation, Lead, ManagerNote, Message
 
 HELP = ("Команды менеджера:\n"
         "/chats — последние диалоги\n"
@@ -34,7 +34,8 @@ HELP = ("Команды менеджера:\n"
         "/stop <код> — остановить бота в чате, /continue <код> — включить\n"
         "/close <код> — закрыть заявку\n"
         "/delete <код> — удалить диалог\n"
-        "Код — первые символы номера диалога из уведомления или /chats.")
+        "/managers — кто получает заявки, /kick <цифры> — отключить менеджера\n"
+        "Код — 8 символов номера диалога из уведомления или /chats, целиком.")
 
 MENU = [("chats", "Последние диалоги"), ("list", "Ждут менеджера"), ("chat", "Карточка и переписка: /chat <код>"),
         ("r", "Ответить: /r <код> <текст>"), ("release", "Вернуть чат боту"), ("stop", "Остановить бота в чате"),
@@ -48,8 +49,11 @@ FIELD_RU = {"product_category": "Категория", "product_details": "Что
             "intent": "Намерение", "fulfilment": "Доставка"}
 
 
+CODE_LENGTH = 8
+
+
 def short(conv_id: uuid.UUID) -> str:
-    return str(conv_id)[:8]
+    return str(conv_id)[:CODE_LENGTH]
 
 
 async def _find(s: AsyncSession, code: str, active_only: bool = True) -> Conversation | None:
@@ -57,6 +61,8 @@ async def _find(s: AsyncSession, code: str, active_only: bool = True) -> Convers
     if active_only:
         q = q.where(Conversation.state.not_in([st.value for st in FINAL_STATES]))
     convs = (await s.execute(q)).scalars().all()
+    if len(code) < CODE_LENGTH:
+        return None  # "/r 40 мешков есть" must not reach the customer whose code starts with 40
     matches = [c for c in convs if str(c.id).startswith(code.lower())]
     return matches[0] if len(matches) == 1 else None
 
@@ -127,13 +133,22 @@ async def handle_command(text: str, sessionmaker: async_sessionmaker[AsyncSessio
         async with sessionmaker() as s:
             conv = await _find(s, parts[1], active_only=cmd in {"/stop", "/continue"})
             if conv is None:
-                return f"Диалог с кодом {parts[1]} не найден или код неоднозначен."
+                return f"Диалог с кодом {parts[1]} не найден. Нужны все 8 символов кода из уведомления или /chats."
             if cmd == "/chat":
                 return await _chat(s, conv)
             if cmd == "/delete":
+                code = short(conv.id)
+                contact_id = conv.contact_id
+                await s.execute(delete(ManagerNote).where(ManagerNote.text.contains(f"/r {code}")))
                 await s.execute(delete(Conversation).where(Conversation.id == conv.id))
+                others = (await s.execute(select(Conversation.id).where(Conversation.contact_id == contact_id).limit(1))).first()
+                if others is None:  # nothing else is left of this customer: the name and the phone go too
+                    phone = (await s.execute(select(Contact.phone).where(Contact.id == contact_id))).scalar_one_or_none()
+                    if phone:
+                        await s.execute(delete(ManagerNote).where(ManagerNote.text.contains(phone)))
+                    await s.execute(delete(Contact).where(Contact.id == contact_id))
                 await s.commit()
-                return f"Диалог {short(conv.id)} удалён (в Битрикс24 запись остаётся)."
+                return f"Диалог {code} удалён (в Битрикс24 запись остаётся)."
             if conv.state == State.HANDOFF.value:
                 return "Чат у менеджера: верните его боту командой /release."
             conv.auto_reply = cmd == "/continue"
@@ -143,9 +158,9 @@ async def handle_command(text: str, sessionmaker: async_sessionmaker[AsyncSessio
         if len(parts) < 2:
             return HELP
         async with sessionmaker() as s:
-            conv = await _find(s, parts[1])
+            conv = await _find(s, parts[1], active_only=cmd != "/r")  # an accepted request may be answered too
         if conv is None:
-            return f"Чат с кодом {parts[1]} не найден или код неоднозначен."
+            return f"Чат с кодом {parts[1]} не найден. Нужны все 8 символов кода из уведомления или /chats."
         try:
             if cmd == "/r":
                 if len(parts) < 3:

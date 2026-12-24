@@ -63,10 +63,10 @@ async def _telegram() -> None:
     from leadagent.container import build_container
     from leadagent.core.customer_commands import MENU as CUSTOMER_MENU
     from leadagent.core.customer_commands import handle_customer_command
+    from leadagent.core.manager_access import ManagerAccess
     from leadagent.core.manager_commands import HELP as MANAGER_HELP
     from leadagent.core.manager_commands import MENU as MANAGER_MENU
     from leadagent.core.manager_commands import handle_command
-    from leadagent.core.notify import manager_ids
     from leadagent.core.service import accept_inbound
     from leadagent.db.session import create_all
 
@@ -82,12 +82,9 @@ async def _telegram() -> None:
 
     log = logging.getLogger("leadagent.telegram")
 
-    # Managers: MANAGER_TELEGRAM_CHAT_ID plus accounts that logged in with /login <MANAGER_LOGIN_CODE>.
-    managers_file = Path(os.environ.get("MANAGERS_FILE", "/app/data/telegram_managers.txt"))
-    managers = set(manager_ids(s.manager_telegram_chat_id))
-    if managers_file.is_file():
-        managers |= set(manager_ids(managers_file.read_text()))
-    login_code = os.environ.get("MANAGER_LOGIN_CODE", "").strip()
+    access = ManagerAccess(s.manager_telegram_chat_id, os.environ.get("MANAGER_LOGIN_CODE", "").strip(),
+                           Path(os.environ.get("MANAGERS_FILE", "/app/data/telegram_managers.txt")))
+    company = str(c.rules.company.get("name") or "компании")
 
     async def manager_menu(chat_id: str) -> None:
         try:
@@ -100,38 +97,56 @@ async def _telegram() -> None:
         await client.call("setMyCommands", {"commands": [{"command": k, "description": d} for k, d in CUSTOMER_MENU]})
     except Exception as exc:
         logging.getLogger(__name__).warning("setMyCommands failed: %s", exc)
-    for m in managers:
+    for m in access.ids:
         await manager_menu(m)
+
+    async def tell(msg: OutboundMessage) -> None:
+        """The answer to a command. The command is already done, so a lost answer must not repeat it:
+        "/r" would reach the customer a second time."""
+        try:
+            await c.senders["telegram"].send(msg)
+        except Exception as exc:
+            log.warning("answer to a command was not sent: %s", exc)
 
     async def handle(inbound: InboundMessage) -> None:
         words = (inbound.text or "").strip().split()
-        if words[:1] == ["/login"] and login_code and words[1:2] == [login_code] and inbound.chat_id not in managers:
-            managers.add(inbound.chat_id)
-            with contextlib.suppress(OSError):
-                managers_file.parent.mkdir(parents=True, exist_ok=True)
-                managers_file.write_text(",".join(sorted(managers)))
-            await manager_menu(inbound.chat_id)
-            await c.senders["telegram"].send(OutboundMessage(
-                chat_id=inbound.chat_id, text="Готово, вы менеджер RUKUS: сюда будут приходить заявки.\n" + MANAGER_HELP))
+        chat = inbound.chat_id
+        if words[:1] == ["/login"] and chat not in access.ids:
+            if access.login(chat, words[1] if len(words) > 1 else ""):
+                others = [i for i in access.ids if i != chat]
+                await manager_menu(chat)
+                await tell(OutboundMessage(
+                    chat_id=chat, text=f"Готово, вы менеджер {company}: сюда будут приходить заявки.\n" + MANAGER_HELP))
+                for other in others:  # a stranger with the code must not stay unnoticed
+                    await tell(OutboundMessage(chat_id=other, text=(
+                        f"В бота вошёл новый менеджер: {inbound.name or 'без имени'} (***{chat[-4:]}). "
+                        f"Если это не ваш сотрудник, отключите его: /kick {chat[-4:]}")))
+            else:
+                await tell(OutboundMessage(chat_id=chat, text="Не получилось войти. Проверьте код или спросите администратора."))
             return
-        if words[:1] == ["/logout"] and inbound.chat_id in managers:
-            managers.discard(inbound.chat_id)
-            with contextlib.suppress(OSError):
-                managers_file.write_text(",".join(sorted(managers)))
-            await c.senders["telegram"].send(OutboundMessage(
-                chat_id=inbound.chat_id, text="Вы вышли из режима менеджера. Теперь вы пишете боту как клиент."))
+        if words[:1] == ["/logout"] and chat in access.ids:
+            left = access.logout(chat)
+            await tell(OutboundMessage(chat_id=chat, text=(
+                "Вы вышли из режима менеджера. Теперь вы пишете боту как клиент." if left
+                else "Ваш аккаунт задан в настройках сервера, выйти можно только там.")))
             return
-        if inbound.chat_id in managers:
+        if chat in access.ids:
+            if words[:1] == ["/managers"]:
+                await tell(OutboundMessage(chat_id=chat, text=access.listing()))
+                return
+            if words[:1] == ["/kick"]:
+                await tell(OutboundMessage(chat_id=chat, text=access.kick(words[1] if len(words) > 1 else "")))
+                return
             if inbound.text.strip().split()[:1] == ["/start"]:
-                answer = "Вы вошли как менеджер RUKUS.\n" + MANAGER_HELP
+                answer = f"Вы вошли как менеджер {company}.\n" + MANAGER_HELP
             else:
                 answer = await handle_command(inbound.text, c.sessionmaker, c.engine)
-            await c.senders["telegram"].send(OutboundMessage(chat_id=inbound.chat_id, text=answer))
+            await tell(OutboundMessage(chat_id=inbound.chat_id, text=answer))
             return
         reply = await handle_customer_command(inbound, c.sessionmaker, c.engine)
         if reply is not None:
             if reply:
-                await c.senders["telegram"].send(OutboundMessage(chat_id=inbound.chat_id, text=reply))
+                await tell(OutboundMessage(chat_id=inbound.chat_id, text=reply))
             return
         if await accept_inbound(c.sessionmaker, c.queue, inbound):
             log.info("message from chat_id=%s", inbound.chat_id)  # helps to find MANAGER_TELEGRAM_CHAT_ID

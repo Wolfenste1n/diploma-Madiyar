@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -17,12 +18,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from leadagent.channels.base import InboundMessage
 from leadagent.core import textutil
-from leadagent.core.state_machine import FINAL_STATES
+from leadagent.core.state_machine import FINAL_STATES, State
 from leadagent.db.models import Contact, Conversation, Lead, Message
 from leadagent.queue import JobQueue
 from leadagent.timeutil import utcnow
 
 log = logging.getLogger(__name__)
+
+ADDITION_WINDOW = timedelta(hours=24)
 
 
 async def _contact(s: AsyncSession, inbound: InboundMessage) -> Contact:
@@ -30,7 +33,7 @@ async def _contact(s: AsyncSession, inbound: InboundMessage) -> Contact:
         select(Contact).where(Contact.channel == inbound.channel, Contact.external_chat_id == inbound.chat_id)
     )).scalar_one_or_none()
     if contact is None:
-        contact = Contact(channel=inbound.channel, external_chat_id=inbound.chat_id, name=inbound.name,
+        contact = Contact(channel=inbound.channel, external_chat_id=inbound.chat_id, name=(inbound.name or "")[:120] or None,
                           language="ru")
         s.add(contact)
         try:
@@ -54,6 +57,15 @@ async def _active_conversation(s: AsyncSession, contact: Contact) -> Conversatio
                                    Conversation.state.not_in([st.value for st in FINAL_STATES]))
         .order_by(Conversation.started_at.desc()).limit(1)
     )).scalar_one_or_none()
+    if conv is None:
+        # Shortly after "Заявка принята" the message goes to the finished conversation; the engine decides
+        # whether it is an addition ("Спасибо", "не 100, а 200 м2") or a new request.
+        conv = (await s.execute(
+            select(Conversation).where(Conversation.contact_id == contact.id)
+            .order_by(Conversation.started_at.desc()).limit(1))).scalar_one_or_none()
+        if conv is not None and (conv.state != State.DONE.value or conv.closed_at is None
+                                 or utcnow() - conv.closed_at > ADDITION_WINDOW):
+            conv = None
     if conv is None:
         conv = Conversation(contact_id=contact.id, state="New")
         s.add(conv)

@@ -151,6 +151,8 @@ def field_counts(pred: dict[str, Any], gold: dict[str, Any], fields: Iterable[st
     out = {}
     for name in fields:
         p, g = _clean(pred.get(name)), _clean(gold.get(name))
+        if "уточнит менеджер" in p and "уточнит менеджер" not in g:
+            p = ""  # the agent's mark "not known", not an invented value
         if not p and not g:
             out[name] = (0, 0, 0)
         elif p and g and field_match(name, pred.get(name), gold.get(name)):

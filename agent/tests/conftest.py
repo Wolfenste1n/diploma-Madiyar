@@ -85,8 +85,9 @@ async def container(settings: Settings, llm: ScriptedLLM, crm: MockCRM) -> Conta
 
 
 async def say(c: Container, text: str, chat: str = "u1", channel: str = "telegram",
-              name: str | None = "Ерлан", kind: str = "text", phone: str | None = None) -> TurnResult:
-    inbound = InboundMessage(channel=channel, chat_id=chat, message_id=uuid.uuid4().hex, text=text,
+              name: str | None = "Ерлан", kind: str = "text", phone: str | None = None,
+              message_id: str | None = None) -> TurnResult:
+    inbound = InboundMessage(channel=channel, chat_id=chat, message_id=message_id or uuid.uuid4().hex, text=text,
                              name=name, kind=kind, phone=phone)
     async with c.sessionmaker() as s:
         msg = await store_inbound(s, inbound)

@@ -33,6 +33,7 @@ async def run_followups(c: Container, now: datetime | None = None) -> dict[str, 
         rows = (await s.execute(
             select(Conversation, Contact).join(Contact, Contact.id == Conversation.contact_id)
             .where(Conversation.state.in_([State.COLLECTING.value, State.CONFIRMING.value]),
+                   Conversation.auto_reply.is_(True),  # /stop: no reminders either
                    Conversation.followup_sent_at.is_(None), Conversation.last_inbound_at.is_not(None))
         )).all()
         for conv, contact in rows:
