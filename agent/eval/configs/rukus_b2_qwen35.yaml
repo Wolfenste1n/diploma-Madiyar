@@ -1,0 +1,28 @@
+# Baseline B2 with the same model and settings as rukus_agent_qwen35.
+name: rukus_b2_qwen35
+system: b2
+datasets:
+- eval/datasets/insulation_dev.yaml
+- eval/datasets/insulation_dev2.yaml
+- eval/datasets/insulation_kk_dev.yaml
+repeats: 3
+llm:
+  kind: ollama
+  base_url: http://localhost:11434
+  model: qwen3.5:4b
+  num_ctx: 8192
+  num_predict: 512
+  temperature: 0.2
+  seed: 42
+  think: false
+  timeout_s: 60
+  num_gpu: 99
+embed:
+  kind: ollama
+  base_url: http://localhost:11434
+  model: bge-m3
+  on_cpu: true
+top_k: 3
+min_score: 0.35
+qualification_config: profiles/technical_insulation/qualification.yaml
+kb_dir: profiles/technical_insulation/kb

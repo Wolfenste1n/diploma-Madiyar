@@ -2,6 +2,7 @@
 # typos, everything in one message, vague answers, mixed Russian and Kazakh, changes of mind).
 # Synthetic dialogues written by hand; no real customer data. Used for tuning together with
 # insulation_dev.yaml. The held-out set is insulation_test.yaml and is not used for tuning.
+# 24.12.2026: h02, h05: "next week" is relabelled this_week -> planning, the rule of docs/18 since 23.12.2026.
 synthetic: true
 dialogues:
   - id: h01
@@ -34,7 +35,7 @@ dialogues:
       - "да верно"
     gold:
       fields: {intent: buy, product_category: pipe_insulation, product_details: "диаметр 42 мм, толщина 9 мм",
-               quantity: "100 м", city: "Темиртау", urgency: this_week, name: "Евгений", phone: "+77076667788"}
+               quantity: "100 м", city: "Темиртау", urgency: planning, name: "Евгений", phone: "+77076667788"}
       handoff: null
 
   - id: h03
@@ -79,7 +80,7 @@ dialogues:
       - "иә дұрыс"
     gold:
       fields: {intent: buy, product_category: rolls, product_details: "рулон 25 мм для воздуховода",
-               quantity: "80 м2", city: "Шахтинск", urgency: this_week, name: "Ерболат", phone: "+77055551122"}
+               quantity: "80 м2", city: "Шахтинск", urgency: planning, name: "Ерболат", phone: "+77055551122"}
       handoff: null
 
   - id: h06

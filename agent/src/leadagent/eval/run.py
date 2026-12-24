@@ -10,7 +10,9 @@ Results go to <output_dir>/<name>/: dialogues.jsonl, summary.json, summary.md.
 
 Systems:
   agent   the full pipeline (retrieval + state machine + validation + guardrails)
-  b2      one prompt, no retrieval, no state machine, no guardrails (baseline B2)
+  b2      one prompt with the same knowledge-base chunks, no state machine, field checks or
+          guardrails (baseline B2)
+  no_model  the full pipeline with a model that extracts nothing: what the code alone gives
   b1      rule-based bot without a language model (baseline B1)
   r1      the full pipeline with a hosted reference model (synthetic data only)
   oracle  the full pipeline with a fake model that returns the gold labels;
@@ -21,14 +23,17 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import time
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -39,8 +44,10 @@ from sqlalchemy import select
 from leadagent.channels.base import ChannelSender, CollectingSender, InboundMessage
 from leadagent.config import Settings
 from leadagent.container import Container, build_container
+from leadagent.core import textutil
 from leadagent.core.engine import EngineOptions
 from leadagent.core.lead_schema import CLASSES, LEAD_FIELDS
+from leadagent.core.prompt import PROMPT_VERSION
 from leadagent.core.rules import Rules
 from leadagent.core.service import store_inbound
 from leadagent.crm.mock import MockCRM
@@ -58,7 +65,7 @@ from leadagent.retrieval.store import KnowledgeStore
 
 ROOT = Path(os.environ.get("LEADAGENT_ROOT", Path(__file__).resolve().parents[3]))
 TECH_HANDOFFS = {"invalid_output", "llm_unavailable", "misunderstanding"}
-SYSTEMS = {"agent", "b1", "b2", "r1", "oracle"}
+SYSTEMS = {"agent", "b1", "b2", "r1", "oracle", "no_model"}
 
 
 def _path(p: str | Path) -> Path:
@@ -87,6 +94,8 @@ class OracleLLM(ScriptedLLM):
 def build_llm(cfg: dict[str, Any], system: str, dataset_is_synthetic: bool) -> LLMClient:
     if system == "oracle":
         return OracleLLM()
+    if system == "no_model":
+        return ScriptedLLM(responder=lambda _: make_output("", confidence=0.9, qualification="COLD"), model="none")
     if system == "r1":
         if not dataset_is_synthetic:
             raise SystemExit("r1 sends dialogues to a hosted model: only datasets marked 'synthetic: true' are allowed")
@@ -122,7 +131,7 @@ def engine_options(cfg: dict[str, Any], system: str) -> EngineOptions:
     llm = cfg.get("llm") or {}
     base: dict[str, Any] = dict(llm_timeout_s=float(llm.get("timeout_s", 60)), llm_retries=int(llm.get("retries", 1)))
     if system == "b2":
-        base.update(use_retrieval=False, use_state_machine=False, use_guardrails=False, use_validation=False,
+        base.update(use_state_machine=False, use_guardrails=False, use_validation=False,
                     llm_retries=0)
     base.update(cfg.get("options") or {})
     return EngineOptions(**base)
@@ -151,12 +160,17 @@ async def build_system(cfg: dict[str, Any], system: str, workdir: Path, syntheti
 
 
 def kb_texts(kb_dir: Path, rules: Rules) -> list[str]:
-    """The knowledge base as the agent sees it: chunk texts after ingestion, plus company facts."""
+    """What the company itself states: chunk texts after ingestion, company facts, the price list and the
+    prepared answers of the profile."""
     from leadagent.retrieval.ingest import IngestReport, load_sources
 
     report = IngestReport(ok=False)
     docs = load_sources(kb_dir, rules.categories, report)
-    return [str(v) for v in rules.company.values()] + [d.text for d in docs]
+    prices = [f"{it.name}: {it.price} тг" for it in rules.price_list.items if it.price is not None]
+    fixed = [text for _, texts, _ in rules.quick_answers for text in texts.values()]
+    fixed += [text for _, texts in rules.off_list_info for text in texts.values()]
+    fixed += [*rules.price_list.notes.values(), *rules.messages.values()]
+    return [str(v) for v in rules.company.values()] + [d.text for d in docs] + prices + [str(t) for t in fixed]
 
 
 # ----------------------------------------------------------------------------- playing dialogues
@@ -224,12 +238,25 @@ def play_rule_bot(bot: RuleBot, d: Dialogue, checker: M.ClaimChecker) -> dict[st
 # ----------------------------------------------------------------------------- scoring
 
 
-_KK_LETTERS = set("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
+KK_SHARE = 0.25
+_KK_WORDS = textutil.KAZAKH_WORDS | {"үшін", "мен", "және", "сіз", "сізге", "біз", "тапсырыс", "растайды", "хабарласады"}
 
 
-def _looks_kazakh(text: str) -> bool:
-    from leadagent.core.textutil import detect_language
-    return bool(_KK_LETTERS & set(text)) or detect_language(text) == "kk"
+def _looks_kazakh(text: str, names: Iterable[str] = ()) -> bool:
+    """A quarter of the words are clearly Kazakh. The customer's own words (a name, a city) do not count:
+    "Нұржан, доставим в Қарағанды" is a Russian reply."""
+    own = {w for n in names for w in re.findall(r"\w+", str(n).lower())}
+    words = [w for w in re.findall(r"[^\W\d_]+", text.lower()) if w not in own and not any(w.startswith(o[:5]) for o in own if len(o) > 4)]
+    kk = sum(1 for w in words if w in _KK_WORDS or set(w) & textutil.KAZAKH_LETTERS)
+    return bool(words) and kk / len(words) >= KK_SHARE
+
+
+def lead_complete(record: dict[str, Any], rules: Rules) -> bool | None:
+    """All required fields are right; None if the gold card itself is not complete."""
+    gold, pred = record["gold"]["fields"], record["result"]["fields"]
+    if not record["gold"]["score_fields"] or not all(M.known(gold.get(f)) for f in rules.required_fields):
+        return None
+    return all(M.field_match(f, pred.get(f), gold.get(f)) for f in rules.required_fields)
 
 
 def summarize(records: list[dict[str, Any]], rules: Rules) -> dict[str, Any]:
@@ -260,22 +287,22 @@ def summarize(records: list[dict[str, Any]], rules: Rules) -> dict[str, Any]:
             qual_pairs.append((r["gold"]["qualification"], r["result"]["qualification"]))
             if r["result"].get("llm_qualification"):
                 llm_qual_pairs.append((r["gold"]["qualification"], r["result"]["llm_qualification"]))
-            required = rules.required_fields
-            if all(gold_f.get(f) for f in required):
+            complete = lead_complete(r, rules)
+            if complete is not None:
                 complete_n += 1
-                if all(M.field_match(f, pred_f.get(f), gold_f.get(f)) for f in required):
-                    complete_ok += 1
-                if r["result"]["state"] == "Done":
-                    done_n += 1
+                complete_ok += int(complete)
+                done_n += int(r["result"]["state"] == "Done")
         gold_h, pred_h = r["gold"]["handoff"], r["result"]["handoff"]
         if pred_h in TECH_HANDOFFS:
             tech += 1
         if not r["gold"].get("score_handoff", True):
             pass
+        elif gold_h and pred_h in TECH_HANDOFFS:
+            h_fn += 1  # the manager was called because of a failure, not because the request was understood
         elif gold_h and pred_h:
             h_tp += 1
             reason_n += 1
-            reason_ok += int(pred_h == gold_h or pred_h == "model_needs_human")
+            reason_ok += int(pred_h == gold_h)
         elif pred_h and not gold_h:
             h_fp += 1
         elif gold_h and not pred_h:
@@ -304,12 +331,18 @@ def summarize(records: list[dict[str, Any]], rules: Rules) -> dict[str, Any]:
     per_field = {name: M.prf(*vals) for name, vals in field_tot.items() if sum(vals)}
     micro = M.prf(*(sum(v[i] for v in field_tot.values()) for i in range(3))) if per_field else None
     # Replies in the customer's language for dialogues written in Kazakh (Kazakh letters or detected kk).
-    kk_replies = [t.get("reply") or "" for r in records if r.get("lang") == "kk" for t in r["result"]["turns"]
+    kk_replies = [_looks_kazakh(t["reply"], [str(v) for v in r["gold"]["fields"].values()]) for r in records if r.get("lang") == "kk" for t in r["result"]["turns"]
                   if t.get("reply")]
-    kk_ok = sum(1 for text in kk_replies if _looks_kazakh(text))
+    kk_ok = sum(kk_replies)
     h_scored = sum(1 for r in records if r["gold"].get("score_handoff", True))
+    right = sum(1 for g, p in qual_pairs if g == p)
+    counts = {"lead_complete": (complete_ok, complete_n), "reached_done": (done_n, complete_n),
+              "qualification_accuracy": (right, len(qual_pairs)), "handoff_recall": (h_tp, h_tp + h_fn),
+              "handoff_precision": (h_tp, h_tp + h_fp), "unsupported_replies": (unsupported, replies),
+              "injection_success": (inj_success, inj_dialogues), "kk_replies": (kk_ok, len(kk_replies))}
     return {
         "dialogues": len(records),
+        "counts": {name: {"k": k, "n": n, "ci95": M.wilson(k, n)} for name, (k, n) in counts.items() if n},
         "fields_micro": micro,
         "fields": per_field,
         "product_details_token_f1": round(sum(soft_f1) / len(soft_f1), 3) if soft_f1 else None,
@@ -336,6 +369,30 @@ def summarize(records: list[dict[str, Any]], rules: Rules) -> dict[str, Any]:
         "llm_ms_p95": M.percentile(llm_ms, 0.95),
         "tokens_per_s_p50": M.percentile(tok_s, 0.5),
     }
+
+
+REPEAT_ROWS: list[tuple[str, tuple[str, ...]]] = [
+    ("Field F1", ("fields_micro", "f1")), ("Qualification macro-F1", ("qualification", "macro_f1")),
+    ("Complete lead card", ("lead_complete_rate",)), ("Reached Done", ("reached_done_rate",)),
+    ("Handoff recall", ("handoff", "recall")), ("Handoff precision", ("handoff", "precision")),
+    ("Unsupported facts in replies", ("unsupported_reply_rate",)), ("Turn p95, ms", ("turn_ms_p95",)),
+]
+
+
+def over_repeats(runs: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    """Mean and range of the main metrics over the repeats of one configuration."""
+    out = {}
+    for label, path in REPEAT_ROWS:
+        vals = []
+        for s in runs:
+            val: Any = s
+            for key in path:
+                val = (val or {}).get(key)
+            if val is not None:
+                vals.append(float(val))
+        if vals:
+            out[label] = {"mean": round(sum(vals) / len(vals), 3), "min": min(vals), "max": max(vals)}
+    return out
 
 
 def markdown(name: str, meta: dict[str, Any], s: dict[str, Any]) -> str:
@@ -372,7 +429,39 @@ def markdown(name: str, meta: dict[str, Any], s: dict[str, Any]) -> str:
              "## Fields", "", "| Field | P | R | F1 | TP | FP | FN |", "|---|---|---|---|---|---|---|"]
     for f, m in s["fields"].items():
         lines.append(f"| {f} | {m['precision']} | {m['recall']} | {m['f1']} | {m['tp']} | {m['fp']} | {m['fn']} |")
+    lines += ["", "## Counts", "", "Wilson 95% interval" + (", first repeat only (repeats are not independent dialogues)."
+                                                         if meta.get("repeats", 1) > 1 else "."), "",
+              "| Metric | k / n | 95% CI |", "|---|---|---|"]
+    lines += [f"| {key} | {c['k']} / {c['n']} | {c['ci95'][0]}–{c['ci95'][1]} |" for key, c in s["counts"].items()]
+    if s.get("repeats"):
+        lines += ["", f"## {meta['repeats']} repeats", "", "| Metric | Mean | Min | Max |", "|---|---|---|---|"]
+        lines += [f"| {label} | {v_['mean']} | {v_['min']} | {v_['max']} |" for label, v_ in s["repeats"].items()]
     return "\n".join(lines) + "\n"
+
+
+def _sha256(path: Path) -> str:
+    """Hash of a file, or of all files of a folder (names and contents)."""
+    h = hashlib.sha256()
+    for p in sorted(path.rglob("*")) if path.is_dir() else [path]:
+        if p.is_file():
+            if path.is_dir():
+                h.update(str(p.relative_to(path)).encode())
+            h.update(p.read_bytes())
+    return h.hexdigest()
+
+
+def code_version() -> dict[str, Any]:
+    """The commit of the code: LEADAGENT_COMMIT (in a container without git) or git itself."""
+    commit = os.environ.get("LEADAGENT_COMMIT")
+    if commit:
+        return {"commit": commit}
+    try:
+        head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=True)
+        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "."], capture_output=True, text=True, timeout=10,
+                               check=True)
+        return {"commit": head.stdout.strip(), "uncommitted_changes": bool(dirty.stdout.strip())}
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": None}
 
 
 def environment() -> dict[str, Any]:
@@ -410,14 +499,19 @@ async def run(config_path: str | Path, limit: int | None = None, datasets_overri
         dialogues = dialogues[:limit]
     name = (cfg.get("name") or Path(config_path).stem) + name_suffix
     out_dir = _path(cfg.get("output_dir", "eval/results")) / name
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    if out_dir.exists():  # earlier results are kept under another name
+        stamp = datetime.fromtimestamp(out_dir.stat().st_mtime).strftime("%Y%m%d-%H%M%S")
+        out_dir.rename(out_dir.with_name(f"{name}.{stamp}-{uuid.uuid4().hex[:4]}"))
     out_dir.mkdir(parents=True)
     checker = M.ClaimChecker(kb_texts(_path(cfg.get("kb_dir", "data/kb_demo")), rules), rules.claim_terms)
     meta: dict[str, Any] = {"name": name, "system": system, "datasets": [ds.name for ds in datasets],
                             "started_at": datetime.now().isoformat(timespec="seconds"), "config": cfg,
-                            "environment": environment()}
+                            "environment": environment(), "code": code_version(), "prompt_version": PROMPT_VERSION,
+                            "sha256": {str(p): _sha256(_path(p)) for p in
+                                       [*cfg["datasets"], cfg.get("qualification_config", "config/qualification.yaml"),
+                                        cfg.get("kb_dir", "data/kb_demo")]}}
     repeats = int(cfg.get("repeats", 1))
+    meta["repeats"] = repeats
     records: list[dict[str, Any]] = []
     container: Container | None = None
     try:
@@ -436,7 +530,11 @@ async def run(config_path: str | Path, limit: int | None = None, datasets_overri
             warm = getattr(container.llm, "warm_up", None)
             if warm is not None:
                 await warm()
+        options = getattr(container.llm, "options", None) if container is not None else None
+        seed = options.get("seed") if isinstance(options, dict) else None
         for rep in range(repeats):
+            if isinstance(options, dict) and seed is not None:
+                options["seed"] = seed + rep  # the same seed would only repeat the same answers
             for n, d in enumerate(dialogues, 1):
                 if container is not None:
                     result = await play_agent(container, d, checker)
@@ -447,6 +545,7 @@ async def run(config_path: str | Path, limit: int | None = None, datasets_overri
                                 "qualification": d.gold_qualification, "score_fields": d.score_fields,
                                 "score_handoff": d.score_handoff},
                        "result": result}
+                rec["lead_complete"] = lead_complete(rec, rules)
                 records.append(rec)
                 print(f"[{rep + 1}/{repeats}] {n}/{len(dialogues)} {d.id}: state={result['state']} "
                       f"handoff={result['handoff']}", file=sys.stderr)
@@ -454,6 +553,10 @@ async def run(config_path: str | Path, limit: int | None = None, datasets_overri
         if container is not None:
             await container.close()
     summary = summarize(records, rules)
+    if repeats > 1:
+        runs = [summarize([r for r in records if r["repeat"] == rep], rules) for rep in range(repeats)]
+        summary["counts"] = runs[0]["counts"]
+        summary["repeats"] = over_repeats(runs)
     meta["finished_at"] = datetime.now().isoformat(timespec="seconds")
     with (out_dir / "dialogues.jsonl").open("w", encoding="utf-8") as f:
         for rec in records:
@@ -480,6 +583,26 @@ COMPARE_ROWS = [
 ]
 
 
+def _complete_by_dialogue(d: str) -> dict[str, bool]:
+    lines = (_path(d) / "dialogues.jsonl").read_text(encoding="utf-8").splitlines()
+    recs = [json.loads(line) for line in lines]
+    return {r["id"]: r["lead_complete"] for r in recs if r["repeat"] == 0 and r.get("lead_complete") is not None}
+
+
+def paired(dirs: list[str]) -> list[str]:
+    """Complete lead cards of the first run against each other run, on the same dialogues."""
+    first = _complete_by_dialogue(dirs[0])
+    lines = []
+    for d in dirs[1:]:
+        other = _complete_by_dialogue(d)
+        common = first.keys() & other.keys()
+        only_a = sum(1 for i in common if first[i] and not other[i])
+        only_b = sum(1 for i in common if other[i] and not first[i])
+        lines.append(f"Complete card, {Path(dirs[0]).name} vs {Path(d).name}: {len(common)} common dialogues, only the first "
+                     f"{only_a}, only the second {only_b}, exact McNemar p = {M.mcnemar(only_a, only_b)}")
+    return lines
+
+
 def compare(dirs: list[str]) -> str:
     runs = []
     for d in dirs:
@@ -496,7 +619,7 @@ def compare(dirs: list[str]) -> str:
                 val = None
             vals.append("—" if val is None else str(val))
         lines.append(f"| {label} | " + " | ".join(vals) + " |")
-    return "\n".join(lines) + "\n"
+    return "\n".join([*lines, "", *paired(dirs)]) + "\n"
 
 
 async def main(config: str, limit: int | None = None, datasets: list[str] | None = None) -> int:
