@@ -128,6 +128,7 @@ def money_amounts(text: str) -> list[str]:
 
 
 _SLANG = {"дв": 20, "тро": 30, "пят": 50, "дес": 100}
+_SLANG_KK = {"жиырма": 20, "отыз": 30, "елу": 50, "жүз": 100}
 
 
 def slang_sizes(text: str) -> str:
@@ -138,6 +139,7 @@ def slang_sizes(text: str) -> str:
     out = re.sub(r"(?i)(?<!\w)сотк[аиу](?!\w)", "100 мм", out)
     out = re.sub(r"(?i)(?<![\d.,xх×*])(\d{1,2}(?:[.,]5)?)\s*(?:см|сантиметр\w*)(?!\w)",
                  lambda m: f"{float(m.group(1).replace(',', '.')) * 10:g} мм", out)
+    out = re.sub(r"(?i)(?<!\w)(жиырма|отыз|елу|жүз)(?:лік|лық|дік)(?!\w)", lambda m: f"{_SLANG_KK[m.group(1).lower()]} мм", out)
     return re.sub(r"(?i)(\d+(?:[.,]\d+)?\s*мм)(?:[\s,]+\1)+", r"\1", out)  # "пятёрка, 50 мм"
 
 
@@ -360,6 +362,11 @@ def _dated(low: str, today: date) -> str:
     if m and (m.group(1) or len(low.split()) <= 4) and "адрес" not in low:  # "8 марта" is also a street
         return _until(int(m.group(2)), next(n for stem, n in _MONTHS.items() if re.match(stem, m.group(3))), today)
     if re.search(rf"(?:^|\W)(?:в|к|до|на|конц\w*|начал\w*|середин\w*)\s+(?:{_MONTH})|(?<!\w)(?:{_MONTH})\w*(?:да|де|та|те)\b", low):
+        return "planning"
+    m = re.search(rf"(?<![\d.,])(\d{{1,2}})\s+({_MONTH})\w*\s+(?:дейін|шейін)", low)
+    if m:
+        return _until(int(m.group(1)), next(n for stem, n in _MONTHS.items() if re.match(stem, m.group(2))), today)
+    if re.search(r"(?<!\w)(?:көктем|жазда|жазға|күзде|күзге|қыста)", low):
         return "planning"
     if re.search(rf"(?<!\w)(?:{_MONTH})\s+ай", low):
         return "planning"  # "сәуір айында"

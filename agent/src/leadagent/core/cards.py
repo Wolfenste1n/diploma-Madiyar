@@ -41,11 +41,14 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
     lines = [rules.msg("confirm_intro", language)]
     for f in CONFIRM_FIELDS:
         if fields.get(f):
-            value = describe_value(f, fields[f], rules.categories)
+            value = describe_value(f, fields[f], {**rules.categories, **rules.categories_kk} if language == "kk" else rules.categories)
             if language == "kk" and f in ("urgency", "fulfilment"):
                 value = VALUE_LABELS_KK.get(str(fields[f]), value)
             if f == "urgency":
                 value = deadline_value(fields, value)
+            if language == "kk":
+                value = value.replace("размер уточнит менеджер", "өлшемін менеджер нақтылайды").replace(
+                    "не знает, уточнит менеджер", "менеджер нақтылайды").replace("уточнит менеджер", "менеджер нақтылайды")
             lines.append(f"{labels.get(f, FIELD_LABELS_RU[f])}: {value}")
     lines.append(rules.msg("confirm_question", language))
     return "\n".join(lines)

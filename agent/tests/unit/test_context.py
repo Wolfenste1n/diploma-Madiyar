@@ -30,7 +30,7 @@ def seller(shop: Shop) -> Shop:  # noqa: F811
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("пеноплекс 5ка", "пеноплекс 50 мм"), ("пятёрка нужна", "50 мм нужна"), ("5 см", "50 мм"), ("10см вата", "100 мм вата"), ("2,5 см", "25 мм"),
-    ("30 мм", "30 мм"), ("сотка", "100 мм"), ("полтинник бери", "50 мм бери"), ("Пеноплекс пятёрка, 50 мм", "Пеноплекс 50 мм"), ("50х60 см", "50х60 см"), ("карта 5 кассир", "карта 5 кассир")])
+    ("30 мм", "30 мм"), ("сотка", "100 мм"), ("пеноплекс елулік", "пеноплекс 50 мм"), ("полтинник бери", "50 мм бери"), ("Пеноплекс пятёрка, 50 мм", "Пеноплекс 50 мм"), ("50х60 см", "50х60 см"), ("карта 5 кассир", "карта 5 кассир")])
 def test_slang_sizes(text: str, expected: str) -> None:
     assert slang_sizes(text) == expected
 
@@ -224,7 +224,7 @@ async def test_cancelled_request_is_closed_and_the_manager_is_told(seller: Shop)
 
 
 @pytest.mark.parametrize(("text", "expected"), [
-    ("Сәуір айында", "planning"), ("жұмаға дейін", "this_week"), ("ертен немесе бурсикуни", "this_week"), ("на выходных", "this_week"),
+    ("Сәуір айында", "planning"), ("Техноэласт керек, Қарағандыға, 25 қаңтарға дейін, Дәурен", "planning"), ("Көктемде, қар кеткен соң", "planning"), ("жұмаға дейін", "this_week"), ("ертен немесе бурсикуни", "this_week"), ("на выходных", "this_week"),
     ("к концу недели", "this_week"), ("на понедельник", "this_week"), ("до конца месяца", "this_week"), ("в субботу уже брали", "")])
 def test_deadlines_in_everyday_words(text: str, expected: str) -> None:
     assert deadline_in(text, date(2026, 12, 25)) == expected

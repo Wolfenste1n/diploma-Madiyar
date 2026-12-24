@@ -1505,7 +1505,7 @@ class Engine:
                     det = (self._product_phrase(low, str(fields.get("product_category") or ""))
                            or ", ".join(dict.fromkeys(" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(joined))))
                 res.flags.append("details_product_invented")
-            det = _NEED_WORDS_RE.sub(" ", det)
+            det = re.sub(r"(?i)(?<!\w)(?:барма|бар\s+ма|есть\s*\?|почем|почём|қанша\s+тұрады)(?!\w)", " ", _NEED_WORDS_RE.sub(" ", det))
             # Words the customer never wrote ("Основа", "парапетная") are taken out; his own stay.
             kept_words = [w for w in det.split()
                           if not re.fullmatch(r"[a-zа-яёәғқңөұүһі-]{4,}[,.]?", w.lower())

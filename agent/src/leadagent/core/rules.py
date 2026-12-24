@@ -157,6 +157,7 @@ class Rules:
     unknown_fields: list[str] = field(default_factory=list)  # fields the customer may not know
     unknown_value: str = "не знает, уточнит менеджер"
     urgent_unknown_handoff: bool = False     # HOT lead with an unknown parameter goes to the manager at once
+    categories_kk: dict[str, str] = field(default_factory=dict)  # names for the card shown to a Kazakh customer
     # Replies: when the customer only gives data, the agent answers with a short acknowledgement and the
     # fixed question for the next field (the model's free text is used when the customer asks something).
     routine_replies: bool = False
@@ -271,6 +272,7 @@ class Rules:
             unknown_fields=list(handoff.get("unknown_fields") or []),
             unknown_value=str(handoff.get("unknown_value") or "не знает, уточнит менеджер"),
             urgent_unknown_handoff=bool(handoff.get("urgent_unknown_handoff", False)),
+            categories_kk={str(k): str(v) for k, v in (data.get("categories_kk") or {}).items()},
             routine_replies=bool((data.get("replies") or {}).get("routine", False)),
             kazakh_free_text=bool((data.get("replies") or {}).get("kazakh_free_text", True)),
             acks={str(lang): [str(a) for a in items] for lang, items in ((data.get("replies") or {}).get("ack") or {}).items()},
