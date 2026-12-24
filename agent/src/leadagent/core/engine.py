@@ -714,7 +714,8 @@ class Engine:
                 m = re.search(rf"\d+(?:[.,]\d+)?\s*{UNIT_RE}", textutil.join_thousands(text.lower()))
                 fields["quantity"] = m.group(0) if m else fields.get("quantity")  # "150" and then "500 квадратов"
             elif next_field == "quantity" and not fields.get("quantity") and self.rules.unit_question and re.fullmatch(
-                    r"\D{0,12}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(text)) and not re.search(r"(?i)мм|см|плотн|толщ|размер|қалың|тығыз", text):
+                    r"\D{0,12}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(text)) and not re.search(
+                    r"(?i)мм|см|плотн|толщ|размер|қалың|тығыз", text) and not self.rules.category_hits(mtext):
                 fields["quantity"] = re.findall(r"\d+(?:[.,]\d+)?", textutil.join_thousands(text))[0]
             if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
                 qty = self.rules.quantity_in(text, asked=next_field == "quantity")
