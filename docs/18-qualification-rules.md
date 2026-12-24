@@ -15,7 +15,7 @@ Pilot client: TOO «RUKUS», Karaganda. The company supplies technical thermal i
 | Deadline | today, this week, for a project in spring | Priority and planning |
 | Phone, name, company | +7 7xx …, Ерлан, TOO «…» | Call back, offer for a legal entity with VAT |
 
-Required for a complete card: category, size, volume, city, deadline, phone. Name and company are asked last and are not required.
+Required for a complete card: category, size, volume, city, deadline, phone. Name and company are asked last. With `ask_name: true` (the pilot configuration) the agent does not trust the name of the messenger profile and asks the customer; without an answer to the second question it goes on.
 
 ## 18.2 Classes
 
