@@ -10,6 +10,7 @@ from leadagent.crm.base import LeadCard
 
 CHANNEL_LABELS = {"telegram": "Telegram", "whatsapp": "WhatsApp", "test": "Тест"}
 SUMMARY_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "budget"]
+CLASS_LABELS = {"HOT": "горячая", "WARM": "тёплая", "COLD": "холодная"}
 CONFIRM_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "name", "company",
                   "phone"]
 
@@ -50,6 +51,13 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
     return "\n".join(lines)
 
 
+def short_line(fields: dict[str, Any], rules: Rules) -> str:
+    """What the manager reads first: "Пеноплекс 50 мм, 20 листов, Караганда"."""
+    what = str(fields.get("product_details") or "") or rules.categories.get(fields.get("product_category") or "", "").split(":")[0]
+    parts = [what[:70], str(fields.get("quantity") or "")[:40], str(fields.get("city") or "")]
+    return ", ".join(p for p in parts if p and "уточнит менеджер" not in p)
+
+
 def item_label(fields: dict[str, Any], rules: Rules) -> str:
     if fields.get("product_details"):
         return str(fields["product_details"])
@@ -83,7 +91,8 @@ def lead_card(*, key: str, channel: str, fields: dict[str, Any], qualification: 
         source=channel,
         chat_link=chat_link,
         transcript=transcript(messages),
-        fields={k: fields.get(k) for k in [*LEAD_FIELDS, "deadline_text"] if fields.get(k)},
+        short=short_line(fields, rules),
+        fields={k: fields.get(k) for k in [*LEAD_FIELDS, "deadline_text", "asks_terms"] if fields.get(k)},
         stage=stage,
     )
 
@@ -107,6 +116,8 @@ def manager_note(card: LeadCard, reason: str | None = None) -> str:
         parts.append(f"Телефон: {card.phone}")
     if card.summary:
         parts.append(f"Кратко: {card.summary}")
+    if card.fields.get("asks_terms"):
+        parts.append(f"Условия: {card.fields['asks_terms']}")
     if card.missing:
         parts.append(f"Не хватает: {', '.join(card.missing)}")
     if card.key.count(":") >= 2:

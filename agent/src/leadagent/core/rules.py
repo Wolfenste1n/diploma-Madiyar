@@ -649,6 +649,11 @@ class Rules:
         found = [city for city, aliases in self.cities.items() if any(_has_cue(low, a) for a in aliases)]
         return found[0] if len(found) == 1 else ""
 
+    def city_answer(self, text: str) -> str:
+        """The city in the answer to "В какой город?": there "Абай" is a town, not a name."""
+        words = set(re.findall(r"[^\W\d_]+", text.lower().replace("ё", "е")))
+        return self.city_in(text) or next((c for c in self.cities if c.lower().replace("ё", "е") in words), "")
+
     def quantity_in(self, text: str) -> str:
         """An amount with a unit written by the customer ("40 мешков", "2 куба", "5 дана"), or ""."""
         low = textutil.join_thousands(textutil.words_to_digits(text.lower().replace("ё", "е"), NUMBER_WORDS))
@@ -690,7 +695,8 @@ class Rules:
 
 _NOTHING_ELSE_RE = re.compile(r"\b(?:больше\s+)?ничего\s+(?:больше\s+)?(?:менять\s+)?не\s+(?:нужно|надо|меня\w+)\b|\bпока\s+все\b")
 _NOT_A_PERSON = {"менеджер", "клиент", "бот", "вы", "ты", "важно", "неважно", "имени", "имя", "секрет", "никак", "зачем", "любое", "как", "угодно",
-                 "маңызды", "номер", "телефон", "заказ", "срочно", "без", "разницы", "равно", "аноним", "цена", "прайс", "скажу", "напишу", "звоните", "пишите"}
+                 "маңызды", "номер", "телефон", "заказ", "срочно", "без", "разницы", "равно", "аноним", "цена", "прайс", "скажу", "напишу", "звоните", "пишите", "ой", "вместо", "того", "точнее", "извините", "ошибка", "мой", "моя", "новый", "другой",
+                 "этот", "сюда", "ватсап", "whatsapp", "телеграм"}
 _ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
 # "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
 _AGREE_WORDS = {"да", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",

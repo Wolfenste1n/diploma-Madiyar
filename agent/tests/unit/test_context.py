@@ -22,7 +22,7 @@ def seller(shop: Shop) -> Shop:  # noqa: F811
     r = shop[0].rules
     r.model_handoff, r.fast_answers, r.size_slang = "soft", True, ["xps"]
     r.details_need = {"xps": {"pattern": r"\d", "ru": "Какая толщина нужна?", "kk": "Қандай қалыңдық керек?"}}
-    r.messages["question_passed"] = "Передал вопрос менеджеру."
+    r.messages |= {"question_passed": "Передал вопрос менеджеру.", "terms_passed": "Счёт оформит менеджер.", "off_list_soft": "В прайсе этого нет."}
     r.unit_question = {"ru": "{n} — это листы или м²?"}
     r.questions_again = {"ru": {"quantity": "Сколько нужно?"}, "kk": {}}
     return shop
@@ -30,7 +30,7 @@ def seller(shop: Shop) -> Shop:  # noqa: F811
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("пеноплекс 5ка", "пеноплекс 50 мм"), ("пятёрка нужна", "50 мм нужна"), ("5 см", "50 мм"), ("10см вата", "100 мм вата"), ("2,5 см", "25 мм"),
-    ("30 мм", "30 мм"), ("50х60 см", "50х60 см"), ("карта 5 кассир", "карта 5 кассир")])
+    ("30 мм", "30 мм"), ("сотка", "100 мм"), ("Пеноплекс пятёрка, 50 мм", "Пеноплекс 50 мм"), ("50х60 см", "50х60 см"), ("карта 5 кассир", "карта 5 кассир")])
 def test_slang_sizes(text: str, expected: str) -> None:
     assert slang_sizes(text) == expected
 
@@ -124,3 +124,36 @@ async def test_number_without_a_unit_is_asked_about(seller: Shop) -> None:
     assert "200 — это листы или м²?" in (r.reply or "")
     r = await say(c, "листов")
     assert r.fields["quantity"] == "200 листов" and "это листы" not in (r.reply or "")
+
+
+async def test_invoice_does_not_stop_the_request(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек"),
+                   make_output("Принял.", intent="buy", urgency="today")]
+    await say(c, "Нужен пеноплекс 50 мм, 20 пачек, 87011234567")
+    r = await say(c, "Нужен договор и счёт на оплату, срочно")
+    assert r.state == "Collecting" and (r.reply or "").startswith("Счёт оформит менеджер.") and "договор" in c.notifier.sent[-1]
+    assert r.fields["asks_terms"].startswith("Нужен договор") and r.qualification == "WARM"
+    assert (await say(c, "Караганда")).fields["city"] == "Караганда"
+
+
+async def test_product_outside_the_list_is_collected_too(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.price_list.strict = True
+    c.rules.price_list.off_list = [__import__("re").compile("профнастил|рубероид")]
+    llm.answers = [make_output("Да.", intent="buy", product_details="профнастил", quantity="20 листов")]
+    r = await say(c, "Нужен профнастил, 20 листов")
+    assert r.state == "Collecting" and "В прайсе этого нет." in (r.reply or "")
+    llm.answers = [make_output("Уточните.", intent="consultation", product_category="waterproofing", product_details="гидроизоляция крыши гаража")]
+    r = await say(c, "Старый рубероид потрескался, чем накрыть гараж?", chat="u2")
+    assert "В прайсе этого нет." not in (r.reply or "") and r.state == "Collecting"
+
+
+async def test_name_corrected_at_the_confirmation(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.ask_name = True
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек", city="Караганда",
+                               urgency="this_week", name="Марат"), make_output("Хорошо.", intent="buy")]
+    assert (await say(c, "Марат, пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")).state == "Confirming"
+    r = await say(c, "Виктор")
+    assert r.fields["name"] == "Виктор" and r.state == "Confirming"

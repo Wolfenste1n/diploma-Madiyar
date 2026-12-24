@@ -135,6 +135,9 @@ def _is_money(value: str) -> bool:
     return bool(numbers) and (max(numbers) >= 1000 or bool(re.search(r"(?i)тыс|млн|миллион|мың|тг|тенге|теңге|₸|\dк\b", value)))
 
 
+_OLD_ROOF_RE = re.compile(r"(?i)стар\w*|снять|снима\w*|лежит|лежал|потреск|протек|теч[её]т|поверх|вместо|аналог|взамен|ескі")
+
+
 def _own_gender(text: str) -> str:
     """The assistant writes about itself in one gender: "Приняла" of the model becomes "Принял"."""
     def repl(m: re.Match[str]) -> str:
@@ -523,7 +526,7 @@ class Engine:
             state = next_state(state, Event.CUSTOMER_REPLIED)
         t.conv.state = state
 
-        fields = {k: t.lead.fields.get(k, "") for k in [*LEAD_FIELDS, "deadline_text"]}
+        fields = {k: t.lead.fields.get(k, "") for k in [*LEAD_FIELDS, "deadline_text", "asks_terms"]}
         if not fields["phone"] and t.contact.phone:
             fields["phone"] = t.contact.phone
         if self.rules.ask_name:
@@ -565,6 +568,12 @@ class Engine:
             pending = reason
         elif reason:
             return await self._handoff(t, res, reason, fields)
+        terms = ""
+        if pending == "out_of_scope" and self.rules.model_handoff == "soft":
+            # An invoice, a contract, a tender: the manager is told at once and does it, the agent collects the rest.
+            pending, terms = None, self.rules.msg("terms_passed", lang) or self.rules.msg("question_passed", lang)
+            fields["asks_terms"] = " ".join(text.split())[:120]
+            res.flags.append("question_to_manager")
 
         correcting = False
         if state == State.CONFIRMING:
@@ -703,7 +712,7 @@ class Engine:
                     res.flags.append("cue:quantity")
             # A single city named in this message wins over an older one: the customer corrected it
             # ("Караганда" -> "Астана"). Two cities in one message are left to the model.
-            city = self.rules.city_in(text)
+            city = self.rules.city_answer(text) if next_field == "city" else self.rules.city_in(text)
             if city and re.search(rf"(?i)\bне\s+(?:в|из|до|на)\s+{re.escape(city[:4])}", text):
                 if fields.get("city") == city:
                     fields["city"] = before.get("city", "") if before.get("city") != city else ""  # "только не в Караганду"
@@ -726,14 +735,18 @@ class Engine:
             if "размер уточнит менеджер" in old_details and "уточнит" not in now_details and (
                     not now_details or self.rules.size_missing(fields)):
                 fields["product_details"] = old_details
+            if self._slang_context(str(fields.get("product_details") or ""), fields) and "уточнит" not in str(fields.get("product_details")):
+                fields["product_details"] = textutil.slang_sizes(str(fields.get("product_details") or ""))
             self._keep_items(fields, before, text, res)
             if (fields.get("intent") in ("", None, "other", "availability") and fields.get("quantity")
                     and fields.get("product_category") not in ("", None, "other")):
                 fields["intent"] = "buy"  # "Пеноплекс есть? Нужно 30 пачек": the amount is named, so it is an order
                 res.flags.append("cue:intent")
-        if self.rules.ask_name and next_field == "name":
-            named = self.rules.name_in_answer(text)
-            if named and not fields.get("name"):
+        if self.rules.ask_name and (next_field == "name" or correcting):
+            named = self.rules.name_in_answer(text) if next_field == "name" or len(text.split()) <= 2 else ""
+            if correcting and (not named or not text.strip()[:1].isupper() or self.rules.city_in(text)):
+                named = ""
+            if named and (correcting or not fields.get("name")):
                 fields["name"] = named  # the model may take "Абай" for a city or write nothing
                 res.flags.append("cue:name")
         if not fields.get("name") and t.contact.name and not self.rules.ask_name:
@@ -785,6 +798,13 @@ class Engine:
             off_list = False
             order_info = self.rules.off_list_answer(mtext, lang)
             res.flags.append("to_order")
+        elif off_list and self.rules.model_handoff == "soft":
+            # Not in the price list: the agent says so, the manager decides, the request is still collected.
+            off_list = False
+            if not _OLD_ROOF_RE.search(mtext):  # "старый рубероид потрескался, чем накрыть?" does not ask for it
+                order_info = (self.rules.off_list_answer(mtext, lang) + "\n\n").lstrip() + self.rules.msg("off_list_soft", lang)
+                res.flags.append("off_list_soft")
+        if order_info:
             if not before.get("product_category") and "other" in self.rules.categories:
                 fields["product_category"] = "other"
             if fields.get("intent") in ("", None, "other", "consultation"):
@@ -872,12 +892,15 @@ class Engine:
         prices = (self.rules.price_answer(mtext, lang) or self._price_in_context(t, mtext, before, lang)
                   if self.options.use_state_machine else "")
         advice = not before.get("product_category") or self.rules.says_unknown(text) or bool(_ADVICE_RE.search(text))
-        advice = advice and "size_to_manager" not in res.flags and not _CHOICE_RE.search(text)  # "не знаю, посоветуйте" was about the thickness
+        advice = advice and "size_to_manager" not in res.flags and not _CHOICE_RE.search(text) and not re.search(
+            rf"(?i)\d\s*{UNIT_RE}", text)  # "80 рулонов ЭПП и 80 ЭКП" is an order; "не знаю, посоветуйте" was about the thickness
         quick = (self.rules.quick_answer(mtext, lang, question=asks and "size_to_manager" not in res.flags, advice=advice)
                  if self.options.use_state_machine else "")
         if order_info:
             # "Пеноплекс 50 почём? И ещё ОСП 10 листов": the price that is known, then what the manager confirms.
             prices, quick = "", f"{prices}\n\n{order_info}" if prices else order_info
+        if terms:
+            prices, quick = "", terms
         if prices and quick and not self.rules.asks_price(mtext):
             prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
         if not prices and not quick and self.options.use_state_machine:
@@ -1464,7 +1487,7 @@ class Engine:
         if len(words) > 4 or self.rules.category_hits(self.rules.fix_typos(text)) or self.rules.off_list(text):
             return False
         if asked == "city":
-            return bool(self.rules.city_in(text)) and len(words) <= 2 and not re.search(r"\d", text)
+            return bool(self.rules.city_answer(text)) and len(words) <= 2 and not re.search(r"\d", text)
         if asked == "quantity":
             return re.fullmatch(rf"(?i)\s*(?:нужно|надо|где-то|примерно|около)?\s*\d+(?:[.,]\d+)?\s*{UNIT_RE}\W*", textutil.join_thousands(text)) is not None
         if asked == "urgency":
@@ -1596,13 +1619,16 @@ class Engine:
         if not self.rules.urgent_unknown_handoff or not fields.get("phone"):
             return False
         unknown = any(fields.get(f) == self.rules.unknown_value for f in self.rules.unknown_fields)
-        return unknown and self.rules.classify(fields) == "HOT"
+        # With "soft" questions the agent finishes the card itself: the manager has got a note already.
+        return unknown and self.rules.classify(fields) == "HOT" and self.rules.model_handoff != "soft"
 
     def _save_lead(self, t: _Turn, fields: dict[str, Any]) -> None:
         clean = {k: v for k, v in fields.items() if v not in (None, "")}
         t.lead.fields = clean
         t.lead.missing_fields = self.rules.missing_fields(clean)
         label = t.forced_class or self.rules.classify(clean)
+        if clean.get("asks_terms") and not t.class_cap:
+            t.class_cap = self.rules.handoff_class_cap.get("out_of_scope")  # the manager's rule of 14.12: WARM in any case
         rank = {"COLD": 0, "WARM": 1, "HOT": 2}
         if t.class_cap and rank.get(label, 0) > rank.get(t.class_cap, 2):
             label = t.class_cap  # "договор, счёт" stays WARM even when the lead is urgent
