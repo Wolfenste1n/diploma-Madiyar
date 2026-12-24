@@ -75,8 +75,8 @@ async def test_progressive_sync_keeps_crm_current(container: Container, llm: Scr
     assert card["stage"] == "Collecting" and card["fields"]["product_category"] == "boilers"
     assert crm.notifications == []               # progress updates do not disturb the manager
     calls = crm.calls
-    await say(container, "ну")                   # nothing new learned: no CRM call
-    assert crm.calls == calls
+    await say(container, "ну")                   # nothing new learned, but the conversation in the card is current
+    assert crm.calls == calls + 1 and crm.notifications == []
     await say(container, "позовите менеджера")
     (card,) = crm.leads.values()
     assert card["stage"] == "Handoff" and len(crm.notifications) == 1

@@ -175,3 +175,31 @@ async def test_company_goes_to_lead_company_title() -> None:
     add = respx.post(f"{HOOK}/crm.lead.add").mock(return_value=httpx.Response(200, json={"result": 9}))
     await Bitrix24CRM(HOOK, backoff_s=0).upsert_lead(card(fields={"company": "ТОО Монтаж Строй"}))
     assert body(add.calls[0])["fields"]["COMPANY_TITLE"] == "ТОО Монтаж Строй"
+
+
+async def test_card_changed_by_a_person_is_left_alone() -> None:
+    from leadagent.crm.base import CRMTakenByManager
+    deal = {"ID": "5", "TITLE": "", "STAGE_ID": "NEW", "ASSIGNED_BY_ID": "1", "COMMENTS": ""}
+    updates: list[dict] = []
+    crm = Bitrix24CRM("https://b24.example/rest/1/x", entity="deal")
+
+    async def call(method: str, params: dict) -> object:
+        if method == "crm.deal.add":
+            deal.update({k: str(v) for k, v in params["fields"].items()})
+            return 5
+        if method == "crm.deal.update":
+            updates.append(params["fields"])
+            deal.update({k: str(v) for k, v in params["fields"].items()})
+            return True
+        return dict(deal) if method == "crm.deal.get" else []
+
+    crm.call = call  # type: ignore[method-assign]
+    c = card(phone=None, name=None)
+    c.track = True
+    assert await crm.upsert_lead(c) == "5" and c.fingerprint
+    await crm.upsert_lead(c, "5")            # nobody touched it: the agent goes on
+    assert len(updates) == 1
+    deal["COMMENTS"] += " Звонил, ждёт КП"   # the manager's note, even under the same Bitrix24 user
+    with pytest.raises(CRMTakenByManager):
+        await crm.upsert_lead(c, "5")
+    assert len(updates) == 1 and deal["COMMENTS"].endswith("Звонил, ждёт КП")

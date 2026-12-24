@@ -16,13 +16,14 @@ which mode it uses).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import html
 import logging
 from typing import Any
 
 import httpx
 
-from leadagent.crm.base import CRMError, LeadCard
+from leadagent.crm.base import CRMError, CRMTakenByManager, LeadCard
 
 log = logging.getLogger(__name__)
 
@@ -196,8 +197,10 @@ class Bitrix24CRM:
                 fields["STATUS_ID"] = status
             result = await self.call("crm.lead.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}})
             log.info("bitrix24 lead %s created for %s", result, card.key)
+            await self._remember(card, "crm.lead.get", str(result))
             return str(result)
         current = await self.call("crm.lead.get", {"id": lead_id}) or {}
+        self._check_not_taken(card, current, lead_id)
         include_phone = bool(card.phone) and not self._has_phone_in(current, card.phone or "")
         fields = self._fields(card, include_phone=include_phone)
         if include_phone and fields.get("PHONE"):
@@ -208,11 +211,33 @@ class Bitrix24CRM:
             fields["STATUS_ID"] = status
         await self.call("crm.lead.update", {"id": lead_id, "fields": fields})
         log.info("bitrix24 lead %s updated for %s", lead_id, card.key)
+        await self._remember(card, "crm.lead.get", lead_id)
         return lead_id
 
     @property
     def managed_statuses(self) -> set[str]:
         return {"NEW", *self.status_map.values()}
+
+    # ------------------------------------------------------------------ who works with the card
+    @staticmethod
+    def _fingerprint(current: dict[str, Any]) -> str:
+        parts = [str(current.get(k) or "") for k in
+                 ("TITLE", "STATUS_ID", "STAGE_ID", "ASSIGNED_BY_ID", "OPPORTUNITY", "COMMENTS")]
+        return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
+
+    def _check_not_taken(self, card: LeadCard, current: dict[str, Any], crm_id: str) -> None:
+        """The agent fills the card only until a person starts to work with it."""
+        if card.track and card.fingerprint and self._fingerprint(current) != card.fingerprint:
+            raise CRMTakenByManager(crm_id)
+
+    async def _remember(self, card: LeadCard, method: str, crm_id: str) -> None:
+        """Read the card back: Bitrix24 may store the text in a slightly different form."""
+        if card.track:
+            try:
+                card.fingerprint = self._fingerprint(await self.call(method, {"id": crm_id}) or {})
+            except CRMError as exc:
+                card.fingerprint = None
+                log.warning("could not read %s %s back: %s", method, crm_id, exc)
 
     # ------------------------------------------------------------------ deals (Simple CRM mode)
     async def find_deal(self, key: str) -> str | None:
@@ -295,8 +320,10 @@ class Bitrix24CRM:
                 fields["STAGE_ID"] = stage
             result = await self.call("crm.deal.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}})
             log.info("bitrix24 deal %s created for %s", result, card.key)
+            await self._remember(card, "crm.deal.get", str(result))
             return str(result)
         current = await self.call("crm.deal.get", {"id": deal_id}) or {}
+        self._check_not_taken(card, current, deal_id)
         contact_id = await self._upsert_contact(card, str(current.get("CONTACT_ID") or "") or None)
         if contact_id and str(current.get("CONTACT_ID") or "") != contact_id:
             fields["CONTACT_ID"] = contact_id
@@ -305,6 +332,7 @@ class Bitrix24CRM:
             fields["STAGE_ID"] = stage
         await self.call("crm.deal.update", {"id": deal_id, "fields": fields})
         log.info("bitrix24 deal %s updated for %s", deal_id, card.key)
+        await self._remember(card, "crm.deal.get", deal_id)
         return deal_id
 
     async def notify_manager(self, text: str, crm_lead_id: str | None = None) -> None:

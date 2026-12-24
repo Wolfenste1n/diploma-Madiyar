@@ -112,6 +112,8 @@ class CrmSync(Base):
     attempts: Mapped[int] = mapped_column(sa.Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(sa.Text)
     synced_at: Mapped[datetime | None] = mapped_column(sa.DateTime)
+    # The CRM card after the agent's last write; a difference means that a person has changed it.
+    fingerprint: Mapped[str | None] = mapped_column(sa.String(64))
 
 
 class LlmTrace(Base):

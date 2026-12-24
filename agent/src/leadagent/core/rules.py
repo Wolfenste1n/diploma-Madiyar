@@ -174,6 +174,11 @@ class Rules:
     # Short facts about products that are not in the price list ("трубки Rokaflex"): said before the
     # request goes to the manager. Same shape as quick_answers.
     off_list_info: list[tuple[list[re.Pattern[str]], dict[str, str]]] = field(default_factory=list)
+    # Products the company may supply (entries of off_list_info with `order: true`): the agent goes on with the
+    # questions instead of handing the chat over at once; price, stock and term come from the manager.
+    to_order: list[re.Pattern[str]] = field(default_factory=list)
+    # Tell the managers as soon as the product is known, not only when the lead is complete.
+    first_note: bool = False
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -247,8 +252,11 @@ class Rules:
                            for item in (data.get("replies") or {}).get("quick_answers") or []],
             typo_vocab=_typo_vocab(data),
             off_list_info=[(pats(item.get("patterns")),
-                            {str(k): str(v) for k, v in item.items() if k != "patterns"})
+                            {str(k): str(v) for k, v in item.items() if k not in ("patterns", "order")})
                            for item in (data.get("price_list") or {}).get("off_list_info") or []],
+            to_order=[p for item in (data.get("price_list") or {}).get("off_list_info") or [] if item.get("order")
+                      for p in pats(item.get("patterns"))],
+            first_note=bool((data.get("notifications") or {}).get("first_note", False)),
         )
 
     # ------------------------------------------------------------------ checks
@@ -404,11 +412,14 @@ class Rules:
             best_fit = max(fit(it) for it in found)
             if any(fit(it) < best_fit for it in found) and best_fit > 0:
                 found = [it for it in found if fit(it) == best_fit]
-        sized = [it for it in found if it.size and it.size in numbers]
+        asked_mm = [n.replace(".", ",") for n in re.findall(r"(\d+(?:[.,]\d)?)\s*(?:мм|mm|миллиметр)", low)]
+        # "Минплита 100 мм" is a thickness; the number of a stone wool line ("плотность 100") is its density.
+        by_density = [it for it in found if "плотност" in it.name.lower()]
+        sized = [it for it in found if it.size and it.size in numbers
+                 and not (it in by_density and it.size in asked_mm)]
         kk = language == "kk"
         lines: list[str] = []
         missing_size = ""
-        asked_mm = [n.replace(".", ",") for n in re.findall(r"(\d+(?:[.,]\d)?)\s*(?:мм|mm|миллиметр)", low)]
         if named_only:
             # "Нужен пеноплекс 50 мм": a position named with its size gets its price line, as a
             # salesperson would say it; a bare category ("пеноплекс") does not.
@@ -417,7 +428,7 @@ class Rules:
             asks_price = True
         if sized:
             found = sized
-        elif asked_mm and any(it.size for it in found):
+        elif asked_mm and any(it.size and it not in by_density for it in found):
             # "Пеноплекс 40 мм": not in the price list. The sizes that are there, and the manager for the rest.
             missing_size = asked_mm[0]
         for it in found[:pl.max_lines]:
@@ -435,6 +446,8 @@ class Rules:
         if not asks_price:
             # "Техноэласт есть?": the price list is not the stock, so the manager confirms it.
             note = pl.notes.get(f"avail_{language}") or pl.notes.get("avail_ru") or note
+        if asked_mm and by_density and not sized:
+            note = f"{'Плитаның қалыңдығын менеджер растайды.' if kk else 'Толщину плиты подтвердит менеджер.'} {note}".strip()
         if missing_size:
             head = (f"{missing_size} мм өлшемі прайста жоқ. Прайс бойынша бар (бағалар ҚҚС-пен):" if kk
                     else f"Размера {missing_size} мм в прайсе нет. По прайсу есть (цены с НДС):")
@@ -466,6 +479,10 @@ class Rules:
             if any(p.search(text) for p in patterns):
                 return texts.get(language) or texts.get("ru", "")
         return ""
+
+    def is_to_order(self, text: str) -> bool:
+        """True if the message names a product outside the price list that the company may supply."""
+        return any(p.search(text) for p in self.to_order)
 
     def off_list(self, text: str) -> bool:
         """True if the message names a product that is not in the price list (strict mode only).
