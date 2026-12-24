@@ -166,6 +166,8 @@ class Rules:
     quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str], str]] = field(default_factory=list)
     # Answers after which nothing more is asked ("next: false").
     last_words: set[str] = field(default_factory=set)
+    # Advice about a product ("when: always"): said once per conversation, not again word for word.
+    consultations: set[str] = field(default_factory=set)
     work_hours: WorkHours = field(default_factory=WorkHours)
     # Classes the lead cannot go above for a handoff reason ("договор, счёт — WARM").
     handoff_class_cap: dict[str, str] = field(default_factory=dict)
@@ -273,6 +275,8 @@ class Rules:
             session_restart_hours=float((data.get("session") or {}).get("restart_after_hours", 0)),
             handoff_release_hours=float((data.get("session") or {}).get("release_handoff_after_hours", 0)),
             price_list=_price_list(data.get("price_list") or {}),
+            consultations={str(item[k]) for item in (data.get("replies") or {}).get("quick_answers") or []
+                           if item.get("always") or item.get("when") == "always" for k in ("ru", "kk") if k in item},
             last_words={str(item[k]) for item in (data.get("replies") or {}).get("quick_answers") or []
                         if item.get("next") is False for k in ("ru", "kk") if item.get(k)},
             quick_answers=[(pats(item.get("patterns")),

@@ -148,9 +148,9 @@ def _own_gender(text: str) -> str:
 
 def _deadline_words(text: str, asked: bool) -> str:
     """What the customer said about the deadline: the whole short answer, or the words around the date."""
-    clean = " ".join((text or "").split()).strip(" .!,")
+    clean = " ".join((text or "").split()).strip(" .!,?")
     if asked and len(clean.split()) <= 7 and not textutil.find_phone(clean):
-        clean = re.sub(r"(?i)^(?:(?:ну|да|нам|мне|нужно|надо|желательно|наверное|примерно|где-то)[\s,]+)+", "", clean)
+        clean = re.sub(r"(?i)^(?:(?:а|ну|да|можно|если|нам|мне|нужно|надо|желательно|наверное|примерно|где-то)[\s,]+)+", "", clean)
         return re.sub(r"(?i)(?:[\s,]+(?:надо|нужно|нужен|нужна|наверное|желательно|керек|примерно|где-то))+$", "", clean)
     m = _DEADLINE_WORDS_RE.search(clean)
     return m.group(0).strip(" ,.") if m else ""
@@ -164,6 +164,9 @@ _DEADLINE_WORDS_RE = re.compile(
     r"|(?:на|до\s+конца|в\s+конце|в\s+начале)?\s*(?:этой|следующей|той|след\.?)\s+недел\w*|(?:осы|келесі)\s+(?:апта|ай)\w*"
     r"|(?:в|во|к|до)\s+(?:понедельник\w*|вторник\w*|сред[уеы]|четверг\w*|пятниц\w*|суббот\w*|воскресень\w*)"
     r"|(?:после)?завтра|сегодня|срочно|ертең|бүгін|шұғыл|(?:до|к|после)\s+(?:нового\s+года|нг|праздников)|весной|летом|осенью|зимой|не\s+срочно")
+_BYE_RE = re.compile(r"(?i)\W*(?:(?:ясно|понятно|хорошо|ок|спасибо|всего)[\s,.!]+)*(?:до\s+(?:свидани\w|встречи|связи)|доброго|пока|сау\s+болыңыз)\W*")
+_ACCEPTED_RE = re.compile(r"(?i)(?:заявк\w*|заказ)\s+(?:уже\s+)?(?:принят|оформлен|передан|отправлен)\w*|принял\w*\s+(?:вашу?\s+)?(?:заявку|заказ)|өтінім\w*\s+қабылданды")
+_WHEN_CALL_RE = re.compile(r"(?i)(?:когда|сегодня|во\s+сколько|скоро|қашан|бүгін).{0,30}(?:ответ|позвон|свяж|перезвон|жауап|хабарлас|звон)")
 MAX_ASKS = 5  # also when the customer keeps asking something himself or promises to answer
 _CANCEL_RE = re.compile(r"(?i)\b(?:отмен\w+|передумал\w*|неактуальн\w*|не\s+актуальн\w*|ошиб\w+)\b|\bбас\s+тарт")
 _CORRECTS_RE = re.compile(r"(?i)\s*(?:ой|нет|не|исправ\w*|измен\w*|поменя\w*|замен\w*|лучше|вместо|только|забыл\w*|жоқ)\b")
@@ -498,6 +501,11 @@ class Engine:
                     await self._send(t, reply, False)
                     res.reply = reply
                 res.flags.append("phone_saved")
+            elif _WHEN_CALL_RE.search(text) and self.rules.msg("handoff_wait", t.language):
+                reply = self.rules.msg("handoff_wait", t.language)
+                if not any(d == "out" and reply in (body or "") for d, body in t.history):
+                    await self._send(t, reply, False)  # "Когда мне ответят?": answered once, then only the manager writes
+                    res.reply = reply
             return res
 
         if not t.conv.auto_reply:
@@ -578,7 +586,7 @@ class Engine:
         correcting = False
         if state == State.CONFIRMING:
             answer = self.rules.confirmation(text)
-            if answer is True:
+            if answer is True or (answer is None and (self.rules.is_thanks(text) or _BYE_RE.fullmatch(text))):
                 return await self._finish(t, res, fields)
             if self.rules.only_denies(text):
                 res.flags.append("what_to_fix")
@@ -701,7 +709,8 @@ class Engine:
                 if qty:
                     fields["quantity"] = qty
                     res.flags.append("cue:quantity")
-            elif next_field == "quantity" and self.rules.details_need and not textutil.looks_like_question(text) and len(text) <= 80 and len(
+            elif next_field == "quantity" and self.rules.details_need and not textutil.looks_like_question(text) and not self.rules.category_hits(
+                    text) and len(text) <= 80 and len(
                     re.findall(r"\d+", textutil.without_dates(text))) > len(re.findall(r"\d+", str(fields["quantity"]))) and not re.search(
                     r"\d\s*(?:мм|[xх×*])", text.lower()):
                 fields["quantity"] = _without_lead_in(textutil.join_thousands(text))  # "20 квадратов пол и 45 стены"
@@ -865,6 +874,10 @@ class Engine:
             # short "understood" and the fixed Kazakh question is added below.
             reply = self.rules.msg("ack", "kk") or "Түсіндім."
             res.flags.append("kk_reply_replaced")
+        if self.options.use_state_machine and _ACCEPTED_RE.search(reply):
+            # The request is accepted only after the customer confirms the card, and the code says so.
+            reply = " ".join(p for p in re.split(r"(?<=[.!?])\s+", reply) if not _ACCEPTED_RE.search(p))
+            res.flags.append("accepted_claim_removed")
         if self.options.use_guardrails and "fast_answer" not in res.flags:
             fallback_q = self._ask(t, next_after or "", fields, lang)
             # Earlier replies were checked when they were sent (or written by code), so repeating
@@ -897,6 +910,10 @@ class Engine:
             rf"(?i)\d\s*{UNIT_RE}", text)  # "80 рулонов ЭПП и 80 ЭКП" is an order; "не знаю, посоветуйте" was about the thickness
         quick = (self.rules.quick_answer(mtext, lang, question=asks and "size_to_manager" not in res.flags, advice=advice)
                  if self.options.use_state_machine else "")
+        if quick and quick in self.rules.consultations and any(quick in (body or "") for d, body in t.history if d == "out"):
+            quick = ""  # "А стяжка его не продавит?" after the advice about floors: not the same text again
+            if soft and asks and reply and any(f.startswith("blocked") for f in res.flags):
+                reply = self.rules.msg("question_passed", lang) or reply
         if order_info:
             # "Пеноплекс 50 почём? И ещё ОСП 10 листов": the price that is known, then what the manager confirms.
             prices, quick = "", f"{prices}\n\n{order_info}" if prices else order_info
@@ -1288,7 +1305,10 @@ class Engine:
 
     def _category_corrected(self, text: str) -> str:
         """"Нет, лучше минвата": the product named in a correction wins over everything said before."""
-        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ)\b", text) and not re.search(r"(?i)\b(?:лучше|вместо|передумал\w*)\b", text):
+        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ|тогда|давайте|ладно)\b", text) and not re.search(
+                r"(?i)\b(?:лучше|вместо|передумал\w*)\b", text):
+            return ""
+        if _ALSO_RE.search(text):
             return ""
         if textutil.looks_like_question(text):
             return ""
@@ -1433,7 +1453,7 @@ class Engine:
             # Words the customer never wrote ("Основа", "парапетная") are taken out; his own stay.
             kept_words = [w for w in det.split()
                           if not re.fullmatch(r"[a-zа-яёәғқңөұүһі-]{4,}[,.]?", w.lower())
-                          or w.lower().replace("ё", "е").strip(",.")[:4] in low]
+                          or w.lower().replace("ё", "е").strip(",.")[:4 if len(w.strip(",.")) > 4 else 3] in low]
             if kept_words != det.split() and any(re.search(r"[a-zа-яёәғқңөұүһі]{4,}", w.lower()) for w in kept_words):
                 det = " ".join(kept_words)
                 uniq: list[str] = []
@@ -1533,6 +1553,12 @@ class Engine:
             res.flags.append("details_steady")
             return
         named = self.rules.category_hits(goods)
+        switched = self._category_corrected(text)
+        if switched and list(named) == [switched] and before.get("product_category") not in ("", None, switched) and not any(
+                re.search(p, new.lower()) for p in self.rules.category_keywords[switched]):
+            fields["product_details"] = _without_lead_in(goods)  # "Тогда техноблок 100 мм" after the talk about XPS
+            res.flags.append("details_from_words")
+            return
         if len(named) > 1 and not textutil.looks_like_question(text) and len(text) <= 200 and any(
                 not any(re.search(p, new.lower()) for p in self.rules.category_keywords[c]) for c in named):
             fields["product_details"] = _without_lead_in(goods)  # "пол пеноплекс 50, стены вату": both products
@@ -1541,6 +1567,20 @@ class Engine:
         category = str(fields.get("product_category") or "")
         if category not in self.rules.details_need or not new or "уточнит менеджер" in new:
             return
+        if "?" in new or re.search(r"(?i)(?<!\w)(?:какой|какая|какое|какие)(?!\w)", new):
+            # "Геотекстиль между ними какой нужен, 150 или 300?" is a question, only the product is known from it.
+            fields["product_details"] = new = self._product_phrase(new.lower(), category).capitalize() or old
+            res.flags.append("details_from_question")
+            return
+        amount = self.rules.details_need[category].get("amount", "")
+        counted = [" ".join(m.group(0).split()) for m in re.finditer(amount, text, re.IGNORECASE)] if amount else []
+        if counted and not re.search(r"(?i)\d\s*(?:мм|см)", text):
+            # "50 ЭКП и 50 ЭПП": rolls, not millimetres.
+            new = re.sub(r"(?i)\b\d+\s*(?:мм\s*)?(?=экп|эпп)", "", new)
+            fields["product_details"] = new = " ".join(new.split())
+            if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
+                fields["quantity"] = ", ".join(counted)
+                res.flags.append("cue:quantity")
         if names_product and self.rules.size_missing(fields) and re.search(self.rules.details_need[category]["pattern"], goods, re.IGNORECASE):
             # "Ладно, пол пеноплекс 50, стены вату": the model lost it, the words of the customer are better.
             fields["product_details"] = _without_lead_in(goods)
@@ -1566,7 +1606,7 @@ class Engine:
         det = str(fields.get("product_details") or "")
         if asked and self.rules.size_missing(fields):
             plain = re.fullmatch(r"\D{0,25}?(\d{1,3}(?:[.,]\d)?)\D{0,12}", text.strip())
-            if plain and not re.search(UNIT_RE, text.lower()):
+            if plain and not re.search(UNIT_RE, text.lower()) and not re.search(r"(?i)\bг\s?\d", text):  # "Г4" is a fire class
                 fields["product_details"] = f"{det} {plain.group(1).replace('.', ',')} мм"  # "50", "давайте 50"
                 res.flags.append("size_added")
                 return

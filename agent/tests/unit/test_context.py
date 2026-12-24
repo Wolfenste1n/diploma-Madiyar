@@ -161,3 +161,50 @@ async def test_name_corrected_at_the_confirmation(seller: Shop) -> None:
     assert (await say(c, "Марат, пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")).state == "Confirming"
     r = await say(c, "Виктор")
     assert r.fields["name"] == "Виктор" and r.state == "Confirming"
+
+
+async def test_fire_class_is_not_a_thickness_and_the_product_can_be_changed(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Да.", intent="buy", product_category="xps", product_details="пеноплекс")] * 2 + [
+        make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс")]
+    await say(c, "Пеноплекс на фасад можно?")
+    assert (await say(c, "Г4 же вроде?")).fields["product_details"] == "пеноплекс"
+    r = await say(c, "Тогда минвату под фасад, 100 мм")
+    assert r.fields["product_category"] == "stone_wool" and r.fields["product_details"] == "минвата под фасад, 100 мм"
+
+
+async def test_question_does_not_become_the_description(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Уточнит менеджер.", intent="consultation", product_category="xps",
+                               product_details="пеноплекс между ними какой нужен, 30 или 50?")]
+    r = await say(c, "пеноплекс между ними какой нужен, 30 или 50?")
+    assert r.fields["product_details"] == "Пеноплекс" and "Какая толщина нужна?" in (r.reply or "")
+
+
+async def test_sheets_counted_by_layer_are_not_millimetres(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.details_need["roll_roofing"] = {"pattern": "экп|эпп", "amount": r"\d+\s*(?:экп|эпп)", "ru": "Какой слой?"}
+    c.rules.categories.setdefault("roll_roofing", "Рулонные")
+    c.rules.category_keywords["roll_roofing"] = ["техноэласт"]
+    llm.answers = [make_output("Принял.", intent="buy", product_category="roll_roofing", product_details="Техноэласт 50 мм ЭКП и 50 мм ЭПП")]
+    r = await say(c, "давайте техноэласт, 50 экп и 50 эпп")
+    assert (r.fields["product_details"], r.fields["quantity"]) == ("Техноэласт ЭКП и ЭПП", "50 экп, 50 эпп")
+
+
+async def test_request_is_not_called_accepted_before_the_customer_confirms(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек",
+                               city="Караганда", urgency="this_week"),
+                   make_output("Спасибо, заявка принята и менеджер свяжется с вами. Клей подходит для плит.", intent="buy")]
+    assert (await say(c, "Пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")).state == "Confirming"
+    r = await say(c, "и клей под него нужен?")
+    assert "принята" not in (r.reply or "") and r.state == "Confirming"
+    assert (await say(c, "ясно, спасибо, до свидания")).state == "Done"
+
+
+async def test_when_will_they_call_is_answered_once_after_the_handoff(seller: Shop) -> None:
+    c, _ = seller
+    c.rules.messages["handoff_wait"] = "Менеджер свяжется в рабочее время."
+    await say(c, "Позовите менеджера")
+    assert (await say(c, "когда мне ответят?")).reply == "Менеджер свяжется в рабочее время."
+    assert (await say(c, "ну когда позвоните?")).reply is None
