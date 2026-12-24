@@ -84,6 +84,7 @@ class CrmSyncService:
                 messages=[(r.direction, r.body) for r in rows], stage="Done" if conv.state == "Handoff" and conv.closed_at is not None else conv.state,  # accepted already
             )
             card.track, card.fingerprint = True, sync.fingerprint
+            card.due = self.rules.work_hours.next_call(hot)
             if sync.status == "manager":
                 await s.commit()
                 await self._tell(s, sync, card, hot)

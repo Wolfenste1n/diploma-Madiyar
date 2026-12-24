@@ -277,6 +277,23 @@ async def _redeliver(channel: str, chat_id: str) -> int:
     finally:
         await c.close()
 
+async def _bitrix_setup() -> int:
+    from leadagent.container import build_crm
+    from leadagent.crm.bitrix24 import Bitrix24CRM
+    from leadagent.crm.bitrix24_setup import setup_portal
+
+    crm = build_crm(get_settings())
+    if not isinstance(crm, Bitrix24CRM):
+        print("CRM_ADAPTER is not bitrix24: nothing to set up")
+        return 1
+    try:
+        done = await setup_portal(crm)
+    finally:
+        await crm.close()
+    print("\n".join(done) if done else "уже настроено")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="leadagent")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -291,6 +308,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("followup", help="send reminders and close silent chats once")
     sub.add_parser("retention", help="delete old messages once")
     sub.add_parser("check", help="show configuration and check the model, embeddings and knowledge base")
+    sub.add_parser("bitrix-setup", help="fields, stages and card layout for the deals of the agent in Bitrix24")
     p_red = sub.add_parser("redeliver", help="deliver the last customer message of a chat again (duplicate check)")
     p_red.add_argument("channel", choices=["telegram", "whatsapp", "test"])
     p_red.add_argument("chat_id")
@@ -321,6 +339,8 @@ def main(argv: list[str] | None = None) -> None:
         asyncio.run(_jobs(args.cmd))
     elif args.cmd == "check":
         sys.exit(asyncio.run(_check()))
+    elif args.cmd == "bitrix-setup":
+        sys.exit(asyncio.run(_bitrix_setup()))
     elif args.cmd == "redeliver":
         sys.exit(asyncio.run(_redeliver(args.channel, args.chat_id)))
     elif args.cmd == "eval":
