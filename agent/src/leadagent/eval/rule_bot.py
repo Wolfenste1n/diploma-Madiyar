@@ -43,6 +43,7 @@ URGENCY_WORDS = [(r"сегодня|срочно|бүгін", "today"), (r"зав
 PROJECT_WORDS = [(r"квартир|пәтер", "apartment"), (r"\bдом\w*|коттедж|частн|\bүй\w*", "house"),
                  (r"офис|магазин|объект|компани|тоо\b|стройк", "commercial")]
 QTY_RE = re.compile(r"(\d+)\s*(шт|штук|секц|метр|м2|м²|кв|м\b|дана|комплект|рулон|упаков|пачк|банк)", re.IGNORECASE)
+SIZE_RE = re.compile(r"\d+(?:[.,]\d+)?\s*(?:на|[xх×*/])\s*\d+|\d+(?:[.,]\d+)?\s*мм|(?:диаметр\w*|толщин\w*)\s+\d+", re.IGNORECASE)
 BUDGET_RE = re.compile(r"(?:бюджет|до)\s*(\d[\d\s]*(?:\s*(?:тыс|тысяч|мың))?)", re.IGNORECASE)
 NAME_RE = re.compile(r"(?:меня зовут|я\s+—|атым)\s+([А-ЯЁӘҒҚҢӨҰҮҺІA-Z][\w-]+)", re.IGNORECASE)
 
@@ -60,6 +61,7 @@ class RuleBotState:
     handoff: str | None = None
     done: bool = False
     texts: list[str] = field(default_factory=list)
+    lang: str = "ru"
 
 
 class RuleBot:
@@ -81,21 +83,22 @@ class RuleBot:
         if st.handoff or st.done:
             return ""
         st.texts.append(text)
+        st.lang = textutil.detect_language_in_dialogue(text, st.lang if len(st.texts) > 1 else None)
         reason = self.rules.handoff_reason(text)
         if reason:
             st.handoff = reason
-            return self.rules.msg("handoff")
+            return self.rules.msg("handoff", st.lang)
         f = st.fields
         if self.rules.missing_fields(f) == [] and self.rules.confirmation(text):
             st.done = True
-            return self.rules.msg("done")
+            return self.rules.msg("done", st.lang)
         f["intent"] = _first(INTENT_WORDS, text) or f["intent"]
         # A profile may bring its own keywords (category_keywords); the built-in list is the plumbing one.
         cat = _first(self.category_words, text)
         if cat:
             f["product_category"] = f["product_category"] or cat
             if not f["product_details"]:
-                f["product_details"] = text.strip()[:120]
+                f["product_details"] = textutil._PHONE_RE.sub(" ", text).strip()[:120]
         for key, table in (("city", CITY_WORDS), ("fulfilment", FULFIL_WORDS), ("urgency", URGENCY_WORDS),
                            ("project_type", PROJECT_WORDS)):
             value = _first(table, text)
@@ -107,6 +110,12 @@ class RuleBot:
         m = QTY_RE.search(text)
         if m and not f["quantity"]:
             f["quantity"] = f"{m.group(1)} {m.group(2)}"
+        elif not f["quantity"]:
+            f["quantity"] = self.rules.quantity_in(text)  # the same amounts the agent's code understands
+        if f["product_details"] and not re.search(r"\d", f["product_details"]):
+            size = SIZE_RE.findall(textutil.without_dates(text))
+            if size:  # "изоляция на трубы" and then "22 на 13"
+                f["product_details"] += ", " + ", ".join(size)
         m = BUDGET_RE.search(text)
         if m and "бюджет" in text.lower():
             f["budget"] = m.group(1).strip()
@@ -118,11 +127,11 @@ class RuleBot:
             f["phone"] = phone
         reply = ""
         if re.search(r"сколько стоит|цен|почем|почём|бағасы|скидк|стоимост", text, re.IGNORECASE):
-            reply = self.rules.msg("price_unknown") + " "
+            reply = self.rules.msg("price_unknown", st.lang) + " "
         nxt = self.rules.next_field_to_ask(f)
         if nxt is None:
-            return reply + self.rules.msg("confirm_question")
-        return reply + self.rules.fallback_questions.get(nxt, "")
+            return reply + self.rules.msg("confirm_question", st.lang)
+        return reply + self.rules.question(nxt, st.lang)
 
     def qualification(self, st: RuleBotState) -> str:
         return self.rules.classify(st.fields)

@@ -1,0 +1,16 @@
+# Ablation: the same pipeline, the model extracts nothing. Shows what the code alone gives.
+name: rukus_no_model
+system: no_model
+datasets:
+- eval/datasets/insulation_dev.yaml
+- eval/datasets/insulation_dev2.yaml
+- eval/datasets/insulation_kk_dev.yaml
+embed:
+  kind: ollama
+  base_url: http://localhost:11434
+  model: bge-m3
+  on_cpu: true
+top_k: 3
+min_score: 0.35
+qualification_config: profiles/technical_insulation/qualification.yaml
+kb_dir: profiles/technical_insulation/kb

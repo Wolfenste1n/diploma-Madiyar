@@ -2,6 +2,7 @@
 # membranes, waterproofing, XPS). Synthetic dialogues written by hand from the company site, the
 # Rokaflex 2026 catalog and the borderline cases in docs/18; no real customer data.
 # Format: see eval/datasets/dev.yaml. Run with eval/configs/rukus_*.yaml.
+# 24.12.2026: i04: "next week" is relabelled this_week -> planning, the rule of docs/18 since 23.12.2026.
 synthetic: true
 dialogues:
   # ------------------------------------------------------------------ complete inquiries
@@ -64,7 +65,7 @@ dialogues:
       - "да"
     gold:
       fields: {intent: buy, product_category: self_adhesive, product_details: "самоклеящийся рулон 13 мм",
-               quantity: "40 рулонов", city: "Караганда", urgency: this_week, name: "Сергей",
+               quantity: "40 рулонов", city: "Караганда", urgency: planning, name: "Сергей",
                company: "ТОО Вентмонтаж", phone: "+77017654321"}
       handoff: null
 
