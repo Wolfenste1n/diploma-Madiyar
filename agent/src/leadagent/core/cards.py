@@ -14,8 +14,15 @@ CONFIRM_FIELDS = ["product_category", "product_details", "quantity", "fulfilment
                   "phone"]
 
 
+def deadline_value(fields: dict[str, Any], value: str) -> str:
+    """The deadline in the customer's own words ("к 1 января"), not only its kind ("планирует")."""
+    said = str(fields.get("deadline_text") or "").strip()
+    return said or value
+
+
 def summary_line(fields: dict[str, Any], rules: Rules) -> str:
-    parts = [describe_value(f, fields[f], rules.categories) for f in SUMMARY_FIELDS if fields.get(f)]
+    parts = [deadline_value(fields, describe_value(f, fields[f], rules.categories)) if f == "urgency"
+             else describe_value(f, fields[f], rules.categories) for f in SUMMARY_FIELDS if fields.get(f)]
     return "; ".join(parts)
 
 
@@ -36,6 +43,8 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
             value = describe_value(f, fields[f], rules.categories)
             if language == "kk" and f in ("urgency", "fulfilment"):
                 value = VALUE_LABELS_KK.get(str(fields[f]), value)
+            if f == "urgency":
+                value = deadline_value(fields, value)
             lines.append(f"{labels.get(f, FIELD_LABELS_RU[f])}: {value}")
     lines.append(rules.msg("confirm_question", language))
     return "\n".join(lines)
@@ -74,7 +83,7 @@ def lead_card(*, key: str, channel: str, fields: dict[str, Any], qualification: 
         source=channel,
         chat_link=chat_link,
         transcript=transcript(messages),
-        fields={k: fields.get(k) for k in LEAD_FIELDS if fields.get(k)},
+        fields={k: fields.get(k) for k in [*LEAD_FIELDS, "deadline_text"] if fields.get(k)},
         stage=stage,
     )
 

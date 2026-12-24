@@ -161,7 +161,11 @@ class Rules:
     acks: dict[str, list[str]] = field(default_factory=dict)          # language -> acknowledgements
     bot_question: list[re.Pattern[str]] = field(default_factory=list)  # "ты бот?"
     # Fixed answers to common questions (working hours, address, delivery), by language.
-    quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str], bool]] = field(default_factory=list)
+    # The last item says when it is used: "" for questions, "always" also without a question while no product is
+    # chosen, "any" for any message ("дорого", "я подумаю").
+    quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str], str]] = field(default_factory=list)
+    # Answers after which nothing more is asked ("next: false").
+    last_words: set[str] = field(default_factory=set)
     work_hours: WorkHours = field(default_factory=WorkHours)
     # Classes the lead cannot go above for a handoff reason ("договор, счёт — WARM").
     handoff_class_cap: dict[str, str] = field(default_factory=dict)
@@ -186,6 +190,21 @@ class Rules:
     first_note: bool = False
     # True: the name in the messenger may be anything, so the customer is asked how to address him.
     ask_name: bool = False
+    # category -> {"pattern", "ru", "kk"}: what a description of this product must contain ("Пеноплекс" without
+    # a thickness cannot be priced), and the question that asks for it.
+    details_need: dict[str, dict[str, str]] = field(default_factory=dict)
+    # "200" says nothing without a unit: the question that asks for it, with {n} for the number.
+    unit_question: dict[str, str] = field(default_factory=dict)
+    # Categories where "5ка" and "5 см" mean 50 мм.
+    size_slang: list[str] = field(default_factory=list)
+    # "soft": a question the model cannot answer goes to the manager as a note and the dialogue goes on;
+    # "hard": the whole chat is handed over.
+    model_handoff: str = "hard"
+    # True: an answer that is only a phone, a city, an amount, a date or a name is read by code, without the model
+    # (an instant reply instead of 6-8 seconds).
+    fast_answers: bool = False
+    # The same question asked again is shorter.
+    questions_again: dict[str, dict[str, str]] = field(default_factory=dict)
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -254,9 +273,11 @@ class Rules:
             session_restart_hours=float((data.get("session") or {}).get("restart_after_hours", 0)),
             handoff_release_hours=float((data.get("session") or {}).get("release_handoff_after_hours", 0)),
             price_list=_price_list(data.get("price_list") or {}),
+            last_words={str(item[k]) for item in (data.get("replies") or {}).get("quick_answers") or []
+                        if item.get("next") is False for k in ("ru", "kk") if item.get(k)},
             quick_answers=[(pats(item.get("patterns")),
-                            {str(k): str(v) for k, v in item.items() if k not in ("patterns", "always")},
-                            bool(item.get("always", False)))
+                            {str(k): str(v) for k, v in item.items() if k not in ("patterns", "always", "when", "next")},
+                            str(item.get("when") or ("always" if item.get("always") else "")))
                            for item in (data.get("replies") or {}).get("quick_answers") or []],
             typo_vocab=_typo_vocab(data),
             off_list_info=[(pats(item.get("patterns")),
@@ -266,6 +287,12 @@ class Rules:
                       for p in pats(item.get("patterns"))],
             model_prices=bool((data.get("price_list") or {}).get("model_prices", True)),
             ask_name=bool(data.get("ask_name", False)),
+            details_need={str(k): {str(a): str(b) for a, b in v.items()} for k, v in (data.get("details_need") or {}).items()},
+            unit_question={str(k): str(v) for k, v in (data.get("unit_question") or {}).items()},
+            size_slang=[str(c) for c in data.get("size_slang") or []],
+            fast_answers=bool(data.get("fast_answers", False)),
+            model_handoff=str((data.get("handoff") or {}).get("model_needs_human", "hard")),
+            questions_again={"ru": data.get("fallback_questions_again") or {}, "kk": data.get("fallback_questions_again_kk") or {}},
             first_note=bool((data.get("notifications") or {}).get("first_note", False)),
         )
 
@@ -277,7 +304,44 @@ class Rules:
         return "COLD"
 
     def missing_fields(self, fields: dict[str, Any]) -> list[str]:
-        return [f for f in self.required_fields if fields.get(f) in (None, "") and not self._not_needed(f, fields)]
+        return [f for f in self.required_fields if (fields.get(f) in (None, "") and not self._not_needed(f, fields))
+                or (f == "product_details" and self.size_missing(fields)) or (f == "quantity" and self.unit_missing(fields))]
+
+    def size_missing(self, fields: dict[str, Any]) -> bool:
+        """True for "Пеноплекс" without a thickness: the product is known, its size is not."""
+        need = self.details_need.get(str(fields.get("product_category") or ""))
+        details = str(fields.get("product_details") or "")
+        goods = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", details)  # "на склад 1200 м2" has no thickness
+        return bool(need and details and "уточнит менеджер" not in details and not re.search(need["pattern"], goods, re.IGNORECASE))
+
+    def unit_missing(self, fields: dict[str, Any]) -> bool:
+        return bool(self.unit_question and re.fullmatch(r"\s*\d+(?:[.,]\d+)?\s*", str(fields.get("quantity") or "")))
+
+    def _special_question(self, name: str, lang: str, fields: dict[str, Any]) -> str:
+        if name == "product_details" and self.size_missing(fields):
+            need = self.details_need[str(fields["product_category"])]
+            return need.get(lang) or need["ru"]
+        if name == "quantity" and self.unit_missing(fields):
+            return (self.unit_question.get(lang) or self.unit_question["ru"]).replace("{n}", str(fields["quantity"]).strip())
+        return ""
+
+    def ask_text(self, name: str, language: str, fields: dict[str, Any], sent: list[str]) -> str:
+        """The question for the field: about the size when only the size is missing, shorter when asked before."""
+        lang = "kk" if language == "kk" else "ru"
+        special = self._special_question(name, lang, fields)
+        if special:
+            return special
+        question = self.question(name, language)
+        again = self.questions_again.get(lang, {}).get(name)
+        return again if again and any(question in body for body in sent) else question
+
+    def was_asked(self, name: str, language: str, fields: dict[str, Any], body: str) -> bool:
+        """True if the message asked for this field, in any wording."""
+        lang = "kk" if language == "kk" else "ru"
+        special = self._special_question(name, lang, fields)
+        if special:
+            return special in body
+        return any(q and q in body for q in (self.question(name, language), self.questions_again.get(lang, {}).get(name)))
 
     def _not_needed(self, name: str, fields: dict[str, Any]) -> bool:
         cond = self.not_required_when.get(name) or {}
@@ -409,19 +473,20 @@ class Rules:
         items = self.acks.get(language) or self.acks.get("ru") or []
         return items[turn % len(items)] if items else ""
 
-    def quick_answer(self, text: str, language: str, question: bool = True) -> str:
+    def quick_answer(self, text: str, language: str, question: bool = True, advice: bool = True) -> str:
         """The fixed answer to a common question in the text, or "" (one answer per message).
 
         With question=False only the answers marked `always` are used ("не знаю, что у вас есть" is a
-        request for the range even without a question mark)."""
-        for patterns, texts, always in self.quick_answers:
-            if (question or always) and any(p.search(text) for p in patterns):
+        request for the range even without a question mark). advice=False: the product is chosen already and the
+        customer only gives data, so nothing is explained ("40 рулонов ЭКП и 40 ЭПП" asks for no comparison)."""
+        for patterns, texts, when in self.quick_answers:
+            if (question or when == "any" or (when == "always" and advice)) and any(p.search(text) for p in patterns):
                 return texts.get(language) or texts.get("ru", "")
         return ""
 
     def always_answer(self, text: str) -> bool:
         """True if one of the answers marked `always` fits the text."""
-        return any(always and any(p.search(text) for p in patterns) for patterns, _, always in self.quick_answers)
+        return any(when == "always" and any(p.search(text) for p in patterns) for patterns, _, when in self.quick_answers)
 
     def is_thanks(self, text: str) -> bool:
         """True if the message only thanks ("Спасибо!", "Рахмет", "спс")."""
@@ -643,8 +708,9 @@ _DENY_WORDS = {"нет", "не", "так", "да", "верно", "неверно
 
 _GREETING_WORDS = ("привет", "приветствую", "здравствуйте", "здравствуй", "здрасте", "добрый", "доброе", "салем",
                    "сәлем", "сәлеметсіз", "салеметсиз", "ассалаумағалейкум", "ассаламуалейкум", "салам", "hello", "hi",
-                   "хай", "қайырлы", "алло", "ау")
-_GREETING_FILLERS = {"день", "вечер", "утро", "бе", "ба", "всем", "таң", "кеш", "күн", "күніңіз", "кешіңіз", "ребята", "и", "вам"}
+                   "хай", "қайырлы", "алло", "ау", "алейкум", "уалейкум", "валейкум", "ассалам", "ассаламу", "ассалом", "уағалейкум", "ағалейкум", "здарова",
+                   "здорово", "доброго")
+_GREETING_FILLERS = {"день", "вечер", "утро", "бе", "ба", "всем", "таң", "кеш", "күн", "күніңіз", "кешіңіз", "ребята", "и", "вам", "времени", "суток", "уа", "дня", "утра", "вечера", "уважаемые", "друзья"}
 
 
 _THANKS_WORDS = {"спасибо", "спс", "благодарю", "рахмет", "рақмет", "thanks", "thank", "спасиб", "пасиба", "сұрағаныңызға"}

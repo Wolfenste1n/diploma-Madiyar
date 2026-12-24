@@ -67,7 +67,9 @@ def detect_language_in_dialogue(text: str, previous: str | None) -> str:
 _ENGLISH_WORDS = {"the", "need", "want", "price", "how", "much", "do", "does", "you", "have", "is", "are", "hello", "hi", "please",
                   "delivery", "deliver", "we", "for", "and", "what", "can", "yes", "no", "thanks", "thank", "insulation", "cost"}
 _KAZAKH_STRONG = {"багасы", "канша", "кажет", "жеткизу", "жеткизесиз", "калай", "кайда", "салеметсиз", "салеметсизбе", "барма",
-                  "керек", "керекпін", "керегі", "бересіздер", "жіберіңіз"}
+                  "керек", "керекпін", "керегі", "бересіздер", "жіберіңіз", "алайын", "аламын", "аламыз", "маган", "менде", "бизге", "рахмет", "рахмет!", "жаксы",
+                  "дурыс", "болады", "болама", "уйге", "шатырга", "ертен", "бугин", "кашан", "кандай", "калага", "жок", "саламатсыз", "ассалаумагалейкум",
+                  "берессиздер", "алуга", "керекпа", "келеси", "аптада", "кынша", "куб керек", "каптама"}
 
 
 def detect_language(text: str) -> str:
@@ -122,6 +124,17 @@ def money_amounts(text: str) -> list[str]:
             number = str(int(value)) if value.is_integer() else str(value)
         out.append(number)
     return out
+
+
+_SLANG = {"дв": 20, "тро": 30, "пят": 50, "дес": 100}
+
+
+def slang_sizes(text: str) -> str:
+    """"Пеноплекс 5ка", "пятёрка", "5 см" -> "50 мм": how buyers of insulation boards name the thickness."""
+    out = re.sub(r"(?i)(?<![\d.,])(2|3|4|5|6|8|10|12|15)\s*-?\s*(?:ка|ку|ки|очка|очку)(?!\w)", lambda m: f"{int(m.group(1)) * 10} мм", text)
+    out = re.sub(r"(?i)(?<!\w)(дв|тро|пят|дес)(?:ойк|[её]рк|ерочк|[её]рочк|ятк)\w*", lambda m: f"{_SLANG[m.group(1).lower()]} мм", out)
+    return re.sub(r"(?i)(?<![\d.,xх×*])(\d{1,2}(?:[.,]5)?)\s*(?:см|сантиметр\w*)(?!\w)",
+                  lambda m: f"{float(m.group(1).replace(',', '.')) * 10:g} мм", out)
 
 
 def bare_prices(text: str) -> list[str]:

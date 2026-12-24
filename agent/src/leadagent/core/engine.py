@@ -27,6 +27,7 @@ from leadagent.core.guardrails import check_reply, strip_internal
 from leadagent.core.lead_schema import (
     LEAD_FIELDS,
     SCHEMA_VERSION,
+    LeadFields,
     ModelOutput,
     OutputError,
     output_schema,
@@ -115,6 +116,51 @@ _SIZE_RE = re.compile(r"(?i)(?:наружн\w*\s+)?(?:диаметр\w*|толщ
 _SIZE_WORD_RE = re.compile(r"(?i)размер|диаметр|толщин|өлшем|қалыңдығ")
 _ASK_RE = re.compile(r"\b(уточните|укажите|подскажите|напишите|оставьте|сообщите|назовите)\b", re.IGNORECASE)
 REMINDER_ANSWER_HOURS = 48
+_ADVICE_RE = re.compile(r"(?i)посовет|подскаж|подбер|подобрать|что\s+лучше|как(?:ой|ую|ая)\s+(?:лучше|взять|выбрать)|не\s+разбира|на\s+ваше\s+усмотр"
+                        r"|вс[её]\s+равно|кеңес|таңда")
+_CHOICE_RE = re.compile(r"(?i)\b(?:давайте|беру|бер[её]м|возьм[уе]\w*|оформ\w+|заказыва\w+|алайын|аламын|аламыз)\b")
+_FEMININE = {"приняла": "принял", "записала": "записал", "поняла": "понял", "рада": "рад", "уточнила": "уточнил", "передала": "передал",
+             "готова": "готов", "проверила": "проверил", "посчитала": "посчитал", "добавила": "добавил", "увидела": "увидел"}
+
+
+def _without_lead_in(text: str) -> str:
+    said = re.sub(r"(?i)^(?:(?:ну|ладно|тогда|ок|хорошо|давайте|да|нужен|нужна|нужно|нужны|надо|мне|нам|беру|возьм\w+|запиши\w*|здравствуйте|добрый\s+день)"
+                  r"[\s,!.]+)+", "", " ".join(text.split()))
+    return re.sub(r"\s+([,.;])", r"\1", said).strip(" ,.")[:140]
+
+
+def _is_money(value: str) -> bool:
+    """"15 января" and "30 штук" are not a budget; "до 200 тысяч", "150 000" are."""
+    numbers = [float(n) for n in re.findall(r"\d+", textutil.join_thousands(value))]
+    return bool(numbers) and (max(numbers) >= 1000 or bool(re.search(r"(?i)тыс|млн|миллион|мың|тг|тенге|теңге|₸|\dк\b", value)))
+
+
+def _own_gender(text: str) -> str:
+    """The assistant writes about itself in one gender: "Приняла" of the model becomes "Принял"."""
+    def repl(m: re.Match[str]) -> str:
+        word = _FEMININE[m.group(1).lower()]
+        return word[:1].upper() + word[1:] if m.group(1)[0].isupper() else word
+    return re.sub(r"(?i)(?:(?<=^)|(?<=[.!?]\s))(" + "|".join(_FEMININE) + r")(?=[\s,.!])", repl, text or "")
+
+
+def _deadline_words(text: str, asked: bool) -> str:
+    """What the customer said about the deadline: the whole short answer, or the words around the date."""
+    clean = " ".join((text or "").split()).strip(" .!,")
+    if asked and len(clean.split()) <= 7 and not textutil.find_phone(clean):
+        clean = re.sub(r"(?i)^(?:(?:ну|да|нам|мне|нужно|надо|желательно|наверное|примерно|где-то)[\s,]+)+", "", clean)
+        return re.sub(r"(?i)(?:[\s,]+(?:надо|нужно|нужен|нужна|наверное|желательно|керек|примерно|где-то))+$", "", clean)
+    m = _DEADLINE_WORDS_RE.search(clean)
+    return m.group(0).strip(" ,.") if m else ""
+
+
+_DEADLINE_WORDS_RE = re.compile(
+    r"(?i)(?:(?:не\s+позднее|до|к|ко|после|на|в|с)\s+)?(?:(?:начал\w*|середин\w*|конц\w*)\s+)?(?:\d{1,2}(?:-?(?:го|му|е))?\s+)?"
+    r"(?:январ|феврал|март|апрел|ма[йяе](?!\w)|июн|июл|август|сентябр|октябр|ноябр|декабр|қаңтар|ақпан|наурыз|сәуір|мамыр|маусым|шілде|тамыз|қыркүйек|қазан(?!д)|қараша|желтоқсан)\w*"
+    r"|(?:до|к|на)\s+\d{1,2}(?:[./]\d{1,2}(?:[./]\d{2,4})?|-?го|\s+числ\w*)"
+    r"|(?:через|в\s+течение|за)\s+(?:\w+\s+)?(?:дн\w*|день|недел\w*|месяц\w*)|\d+\s+(?:күн|апта)\w*"
+    r"|(?:на|до\s+конца|в\s+конце|в\s+начале)?\s*(?:этой|следующей|той|след\.?)\s+недел\w*|(?:осы|келесі)\s+(?:апта|ай)\w*"
+    r"|(?:в|во|к|до)\s+(?:понедельник\w*|вторник\w*|сред[уеы]|четверг\w*|пятниц\w*|суббот\w*|воскресень\w*)"
+    r"|(?:после)?завтра|сегодня|срочно|ертең|бүгін|шұғыл|(?:до|к|после)\s+(?:нового\s+года|нг|праздников)|весной|летом|осенью|зимой|не\s+срочно")
 MAX_ASKS = 5  # also when the customer keeps asking something himself or promises to answer
 _CANCEL_RE = re.compile(r"(?i)\b(?:отмен\w+|передумал\w*|неактуальн\w*|не\s+актуальн\w*|ошиб\w+)\b|\bбас\s+тарт")
 _CORRECTS_RE = re.compile(r"(?i)\s*(?:ой|нет|не|исправ\w*|измен\w*|поменя\w*|замен\w*|лучше|вместо|только|забыл\w*|жоқ)\b")
@@ -292,7 +338,7 @@ class Engine:
             if current is not None:
                 msg.conversation_id = current.id  # "Нужен праймер", "20 ведер": the second belongs to the new request
                 return current, "moved_to_current"
-            if state == State.DONE and self._is_addition(msg.body or ""):
+            if state == State.DONE and (self._is_addition(msg.body or "") or self._about_done(msg.body or "")):
                 return conv, ""
             fresh = Conversation(contact_id=conv.contact_id, state=State.NEW.value)
             s.add(fresh)
@@ -374,6 +420,12 @@ class Engine:
         about_old = bool(self.rules.city_in(text) or self.rules.mentions("fulfilment", text) or _COMPANY_MARK_RE.search(text.lower()))
         return about_old and len(words) <= 3 and not re.search(r"\d", text)
 
+    def _about_done(self, text: str) -> bool:
+        """"А когда ждать КП?" after "Заявка принята": a question without a product is about the finished request."""
+        return bool(self.rules.model_handoff == "soft" and textutil.looks_like_question(text)
+                    and not self.rules.category_hits(self.rules.fix_typos(text)) and not self.rules.asks_price(text)
+                    and not _NEED_WORDS_RE.search(text) and not self.rules.off_list(text))
+
     @staticmethod
     def _customer_wrote(t: _Turn, text: str, head: str) -> str:
         who = ", ".join(str(p) for p in (t.contact.channel, t.contact.name or t.contact.external_chat_id,
@@ -384,8 +436,12 @@ class Engine:
         res.state = State(t.conv.state)
         res.flags.append("after_done")
         reason = self.rules.handoff_reason(text)
+        known = self.rules.quick_answer(text, t.language) if self._about_done(text) else ""
         if not reason and self.rules.only_agrees(text):
             reply = self.rules.msg("thanks_reply", t.language)
+        elif not reason and known:
+            reply = known  # delivery, address, terms: the prepared answer, the manager is not disturbed
+            res.flags.append("quick_answer")
         else:
             # "Ок, пришлите счёт", "не 100, а 200 м2": the finished request is with the manager, he must know.
             head = "Клиент дополнил принятую заявку"
@@ -399,7 +455,8 @@ class Engine:
             await self.notifier.notify(self._customer_wrote(t, text, head))
             if t.msg.kind == "unsupported":
                 await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
-            reply = (self.rules.msg("handoff", t.language) if reason else "") or self.rules.msg("addition_passed", t.language) or ADDITION_PASSED.get(t.language) or ADDITION_PASSED["ru"]
+            reply = (self.rules.msg("handoff", t.language) if reason else "") or (
+                self.rules.msg("question_passed", t.language) if self._about_done(text) else "") or self.rules.msg("addition_passed", t.language) or ADDITION_PASSED.get(t.language) or ADDITION_PASSED["ru"]
         if reply:
             await self._send(t, reply, False)
             res.reply = reply
@@ -466,7 +523,7 @@ class Engine:
             state = next_state(state, Event.CUSTOMER_REPLIED)
         t.conv.state = state
 
-        fields = {k: t.lead.fields.get(k, "") for k in LEAD_FIELDS}
+        fields = {k: t.lead.fields.get(k, "") for k in [*LEAD_FIELDS, "deadline_text"]}
         if not fields["phone"] and t.contact.phone:
             fields["phone"] = t.contact.phone
         if self.rules.ask_name:
@@ -498,6 +555,8 @@ class Engine:
         # The same text with misspelt or cut-short product words fixed ("пенаплекс", "мембр"): used to
         # match the profile's rules and to search the knowledge base; the card keeps the customer's words.
         mtext = self.rules.fix_typos(text) if self.options.use_state_machine else text
+        if self._slang_context(mtext, fields):
+            mtext = textutil.slang_sizes(mtext)  # "пеноплекс 5ка" -> "50 мм"
         reason = self.rules.handoff_reason(text)
         pending: str | None = None
         if reason in ("out_of_scope", "customer_request") and self.options.use_state_machine:
@@ -524,7 +583,7 @@ class Engine:
                 and not self.rules.always_answer(mtext)):
             # ("Не знаю, подскажите, что у вас есть" asks for the range: nothing is marked unknown.)
             asked = self.rules.next_field_to_ask(fields)
-            if asked in self.rules.unknown_fields:
+            if asked in self.rules.unknown_fields and not self.rules.size_missing(fields) and not self.rules.unit_missing(fields):
                 # "Не знаю диаметр": the field is marked for the manager and the agent moves on.
                 fields[asked] = self.rules.unknown_value
                 res.flags.append(f"unknown:{asked}")
@@ -535,16 +594,21 @@ class Engine:
                           next_field=next_field, chunks=chunks, language=lang, first_turn=first_turn,
                           missing=None if self.options.use_state_machine else self.rules.missing_fields(fields))
         canary = self.canary
-        messages = build_messages(self.rules, ctx, canary, self.options.analysis)
         if textutil.looks_like_injection(text):
             res.flags.append("injection_suspected")
-
-        outcome = await self._call_llm(messages)
-        res.schema_valid_first_try = outcome.valid_first_try
-        res.latency_ms = outcome.result.latency_ms
+        if not pending and not correcting and self._plain_answer(text, next_field):
+            # "87011234567", "Астана", "к 15 января", "30 штук": the code reads it below, the model is not needed.
+            res.flags.append("fast_answer")
+            outcome = _LLMOutcome(ModelOutput(lead=LeadFields(), confidence=1.0), LLMResult(), 0, None, True)
+        else:
+            messages = build_messages(self.rules, ctx, canary, self.options.analysis)
+            outcome = await self._call_llm(messages)
+            res.schema_valid_first_try = outcome.valid_first_try
+            res.latency_ms = outcome.result.latency_ms
         trace = self._trace(t, outcome, chunks, res.flags)
-        t.s.add(trace)
-        res.trace_id = trace.id
+        if outcome.attempts:
+            t.s.add(trace)
+            res.trace_id = trace.id
 
         if pending and (outcome.error == "unavailable" or outcome.output is None):
             return await self._handoff(t, res, pending, fields)
@@ -566,6 +630,8 @@ class Engine:
         if self.options.use_state_machine:
             # "пенаплекс 50": the corrected word counts as the customer's own ("Пеноплекс 50 мм" in the card).
             customer_texts += [f for f in (self.rules.fix_typos(x) for x in customer_texts) if f not in customer_texts]
+            if self._slang_context(" ".join(customer_texts), fields):
+                customer_texts += [f for f in (textutil.slang_sizes(x) for x in customer_texts) if f not in customer_texts]
         before = dict(fields)
         fields, dropped = self._merge(fields, out, customer_texts)
         if self.options.use_state_machine and (self.rules.is_greeting(text) or self.rules.is_thanks(text)):
@@ -594,6 +660,8 @@ class Engine:
             if deadline and fields.get("urgency") != deadline:
                 fields["urgency"] = deadline  # "к 25 декабря", "через 10 дней", "не срочно": counted by code
                 res.flags.append("cue:deadline")
+            if not opening and (deadline or (fields.get("urgency") and fields.get("urgency") != before.get("urgency"))):
+                fields["deadline_text"] = _deadline_words(text, asked=next_field == "urgency")
             stated = bool(deadline or _SOON_RE.search(text) or _NEXT_WEEK_RE.search(text)
                           or self.rules.mentions("urgency", text))
             if opening:
@@ -611,11 +679,23 @@ class Engine:
                 # with the most keywords in what the customer wrote wins over a category with fewer or none.
                 fields["product_category"] = cat
                 res.flags.append("cue:product_category")
+            unit = re.search(UNIT_RE, text.lower())
+            if next_field == "quantity" and self.rules.unit_missing(before) and unit and not re.search(r"\d", text):
+                fields["quantity"] = f"{str(before['quantity']).strip()} {unit.group(0)}"  # "200" and then "листов"
+                res.flags.append("unit_added")
+            elif next_field == "quantity" and not fields.get("quantity") and self.rules.unit_question and re.fullmatch(
+                    r"\D{0,12}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(text)) and not re.search(r"(?i)мм|см", text):
+                fields["quantity"] = re.findall(r"\d+(?:[.,]\d+)?", textutil.join_thousands(text))[0]
             if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
                 qty = self.rules.quantity_in(text)
                 if qty:
                     fields["quantity"] = qty
                     res.flags.append("cue:quantity")
+            elif next_field == "quantity" and self.rules.details_need and not textutil.looks_like_question(text) and len(text) <= 80 and len(
+                    re.findall(r"\d+", textutil.without_dates(text))) > len(re.findall(r"\d+", str(fields["quantity"]))) and not re.search(
+                    r"\d\s*(?:мм|[xх×*])", text.lower()):
+                fields["quantity"] = _without_lead_in(textutil.join_thousands(text))  # "20 квадратов пол и 45 стены"
+                res.flags.append("quantity_from_words")
             elif correcting and fields.get("quantity") == before.get("quantity"):
                 qty = self.rules.quantity_in(text)
                 if qty and qty.split()[0] not in re.findall(r"\d+(?:[.,]\d+)?", str(before.get("quantity"))):
@@ -638,7 +718,14 @@ class Engine:
         if self.options.use_validation:
             self._tidy_amounts(fields, before, customer_texts, res)
         if self.options.use_state_machine:
-            self._keep_sizes(fields, text, res)
+            self._keep_sizes(fields, mtext if self._slang_context(mtext, fields) else text, res, asked=next_field == "product_details"
+                             and self.rules.size_missing(before))
+            self._steady_details(fields, before, mtext, customer_texts, res)
+            old_details = str(before.get("product_details") or "")
+            now_details = str(fields.get("product_details") or "")
+            if "размер уточнит менеджер" in old_details and "уточнит" not in now_details and (
+                    not now_details or self.rules.size_missing(fields)):
+                fields["product_details"] = old_details
             self._keep_items(fields, before, text, res)
             if (fields.get("intent") in ("", None, "other", "availability") and fields.get("quantity")
                     and fields.get("product_category") not in ("", None, "other")):
@@ -708,7 +795,9 @@ class Engine:
                         and len(text.split()) <= 8 and not textutil.looks_like_question(text))
         if out.needs_human and plain_answer:
             res.flags.append("needs_human_ignored")
-        if out.needs_human and not off_topic and not off_list and not plain_answer and not order_info:
+        asks = textutil.looks_like_question(text)
+        soft = self.options.use_state_machine and self.rules.model_handoff == "soft"
+        if out.needs_human and not off_topic and not off_list and not plain_answer and not order_info and not soft:
             return await self._handoff(t, res, "model_needs_human", fields)
         if t.conv.misunderstandings >= self.rules.max_misunderstandings:
             return await self._handoff(t, res, "misunderstanding", fields)
@@ -741,6 +830,8 @@ class Engine:
             if named:
                 fields["product_details"] = named
                 res.flags.append("details_from_question")
+        if self.options.use_state_machine:
+            self._item_of_price(fields, mtext, lang, res)
         if self.options.use_state_machine and await self._stop_asking(t, res, fields, text):
             return await self._handoff(t, res, "no_answer", fields)
         missing = self.rules.missing_fields(fields)
@@ -753,8 +844,8 @@ class Engine:
             # short "understood" and the fixed Kazakh question is added below.
             reply = self.rules.msg("ack", "kk") or "Түсіндім."
             res.flags.append("kk_reply_replaced")
-        if self.options.use_guardrails:
-            fallback_q = self.rules.question(next_after or "", lang)
+        if self.options.use_guardrails and "fast_answer" not in res.flags:
+            fallback_q = self._ask(t, next_after or "", fields, lang)
             # Earlier replies were checked when they were sent (or written by code), so repeating
             # a price the customer has already been told is allowed.
             said_before = [h[1] for h in t.history if h[0] == "out"]
@@ -770,13 +861,19 @@ class Engine:
                 price_like = any(f.startswith(("blocked:unsupported_price", "blocked:unsupported_percent"))
                                  for f in guard.flags)
                 lead_in = self.rules.msg("price_unknown" if price_like else "manager_will_clarify", t.language)
+                if soft and asks and not price_like:
+                    res.flags.append("question_to_manager")
+                    lead_in = self.rules.msg("question_passed", t.language) or lead_in
                 reply = f"{lead_in} {fallback_q}".strip()
             res.flags.extend(guard.flags)
             trace.flags = list(res.flags)
 
         no_question = False
-        prices = self.rules.price_answer(mtext, lang) if self.options.use_state_machine else ""
-        quick = (self.rules.quick_answer(mtext, lang, question=textutil.looks_like_question(text))
+        prices = (self.rules.price_answer(mtext, lang) or self._price_in_context(t, mtext, before, lang)
+                  if self.options.use_state_machine else "")
+        advice = not before.get("product_category") or self.rules.says_unknown(text) or bool(_ADVICE_RE.search(text))
+        advice = advice and "size_to_manager" not in res.flags and not _CHOICE_RE.search(text)  # "не знаю, посоветуйте" was about the thickness
+        quick = (self.rules.quick_answer(mtext, lang, question=asks and "size_to_manager" not in res.flags, advice=advice)
                  if self.options.use_state_machine else "")
         if order_info:
             # "Пеноплекс 50 почём? И ещё ОСП 10 листов": the price that is known, then what the manager confirms.
@@ -811,7 +908,7 @@ class Engine:
             # Working hours, address, delivery: the profile's own answer, the same in both languages.
             reply = quick
             res.flags.append("quick_answer")
-            if "?" in quick:
+            if quick in self.rules.last_words or "?" in quick:
                 # A consultant's answer that ends with its own question ("Что утепляем?") is sent as it is.
                 no_question = True
         elif (self.options.use_state_machine and out.lead.intent == "other"
@@ -823,6 +920,10 @@ class Engine:
             reply = self.rules.msg("not_a_lead", lang)
             no_question = True
             res.flags.append("not_a_lead")
+        elif soft and asks and out.needs_human and not off_topic:
+            # "Можно оплатить Каспи?": the manager gets the question, the request goes on.
+            reply = self.rules.msg("question_passed", lang) or self.rules.msg("manager_will_clarify", lang)
+            res.flags.append("question_to_manager")
         elif off_topic and (out.needs_human or not textutil.looks_like_question(text)):
             # "Мяу", "Напиши эссе": not about materials. The agent says what it helps with and goes on.
             reply = self.rules.msg("off_topic", lang)
@@ -863,18 +964,20 @@ class Engine:
             fixed = reply if {"price_answer", "quick_answer"} & set(res.flags) else ""
             if fixed:
                 # A text of the profile or of the price list is sent as it is, only the question is added.
-                question = self.rules.question(next_after, lang)
+                question = self._ask(t, next_after, fields, lang)
                 reply = f"{fixed} {question}".strip() if "\n" not in fixed else f"{fixed}\n{question}".strip()
                 res.flags.append("question_added")
             else:
-                reply = self._ensure_question(reply, next_after, res, lang, known=fields)
-                said = reply.replace(self.rules.question(next_after, lang), "").strip(" .!")
+                question = self._ask(t, next_after, fields, lang)
+                reply = self._ensure_question(reply, next_after, res, lang, known=fields, question=question)
+                said = reply.replace(question, "").strip(" .!")
                 acks = {a.strip(" .!").lower() for a in (self.rules.acks.get(lang) or self.rules.acks.get("ru") or [])}
                 if (textutil.looks_like_question(text) and not {"greeting", "thanks", "bot_question"} & set(res.flags)
                         and (not said or said.lower() in acks)):
                     # "А к какому можно?" and only our own question back: the customer must not be ignored.
                     res.flags.append("question_to_manager")
-                    reply = f"{self.rules.msg('manager_will_clarify', t.language)} {self.rules.question(next_after, lang)}".strip()
+                    lead_in = self.rules.msg("question_passed", t.language) if soft else ""
+                    reply = f"{lead_in or self.rules.msg('manager_will_clarify', t.language)} {question}".strip()
             digits = len(textutil.digits_only(text))
             if next_field == next_after == "phone" and 7 <= digits <= 13 and not fixed and not textutil.looks_like_question(text):
                 # "8701123456": a digit is missing or extra, the customer should know why he is asked again.
@@ -886,20 +989,20 @@ class Engine:
             elif reply.strip() in sent:
                 # The same long reply three times in a row reads like a broken bot.
                 lead_in = "" if {"greeting", "thanks"} & set(res.flags) else self.rules.ack(lang, len(sent))
-                reply = self._ensure_question(lead_in, next_after, res, lang, known=fields)
+                reply = self._ensure_question(lead_in, next_after, res, lang, known=fields, question=self._ask(t, next_after, fields, lang))
                 res.flags.append("repeat_replaced")
         state = next_state(state, Event.FIELD_EXTRACTED)
         return await self._reply(t, res, reply, fields, state, ask_phone=next_after == "phone")
 
     def _ensure_question(self, reply: str, next_field: str, res: TurnResult, lang: str = "ru",
-                         known: dict[str, Any] | None = None) -> str:
+                         known: dict[str, Any] | None = None, question: str = "") -> str:
         """Make sure the reply moves the dialogue on: it must ask for the next missing field.
 
         Small models sometimes answer with a bare signature ("Консультант ..."), a statement
         without a question, or repeat an old question. Then the fixed question for the next
         field is used, appended or put in place of the model's question.
         """
-        question = self.rules.question(next_field, lang)
+        question = question or self.rules.question(next_field, lang)
         if not question:
             return reply
         text = self._drop_known_asks((reply or "").strip(), known or {}, next_field, res)
@@ -1064,6 +1167,9 @@ class Engine:
             if name == "quantity" and re.fullmatch(r"\d+(?:[.,]\d+)?\s*(?:мм|mm|см|мкм)\.?", value.strip().lower()):
                 dropped.append(name)
                 continue  # "50 мм" is the thickness, not the amount
+            if name == "budget" and (textutil.find_phone(value) or not _is_money(value)):
+                dropped.append(name)
+                continue
             if name == "budget" and not (re.search(r"\d", value)
                                          and all(n in digits for n in re.findall(r"\d+", value.replace(" ", "")))):
                 dropped.append(name)
@@ -1090,7 +1196,9 @@ class Engine:
                      ask_phone: bool = False) -> TurnResult:
         self._save_lead(t, fields)
         t.conv.state = state
-        await self._send(t, text, ask_phone)
+        await self._send(t, _own_gender(text), ask_phone)
+        if "question_to_manager" in res.flags and self.rules.model_handoff == "soft":
+            await self.notifier.notify(self._customer_wrote(t, t.msg.body or "", "Вопрос клиента, на который бот не ответил"))
         res.state, res.reply, res.ask_phone = state, text, ask_phone
         res.fields, res.qualification, res.missing = dict(t.lead.fields), t.lead.qualification, list(t.lead.missing_fields)
         return res
@@ -1237,6 +1345,9 @@ class Engine:
                 own = f"{nums[0]} {m.group(1)}" if m else ""
             if own and (not letters or any(w[:4] not in low for w in letters)):
                 new_qty = own  # "60" -> "60 метров", "20 купатмас" -> "20 қаптама"
+            had = re.search(UNIT_RE, str(before.get("quantity") or "").lower())
+            if had and not letters and len(nums) == 1 and not re.search(UNIT_RE, new_qty.lower()) and nums[0] in " ".join(customer_texts[-2:]):
+                new_qty = re.sub(re.escape(nums[0]), f"{nums[0]} {had.group(0)}", new_qty, count=1)  # "1300 с нахлёстом" after "1200 м2"
             if new_qty != qty:
                 fields["quantity"] = new_qty
                 res.flags.append("quantity_tidied")
@@ -1319,25 +1430,126 @@ class Engine:
         turns = [*t.history, ("in", text)]
         for _ in range(len(LEAD_FIELDS)):
             asked = self.rules.next_field_to_ask(fields)
-            question = self.rules.question(asked or "", t.language)
-            if not asked or not question:
+            if not asked or not self.rules.question(asked, t.language):
                 return False
+            known = dict(fields)
+
+            def was_asked(body: str | None, name: str = asked, card: dict[str, Any] = known) -> bool:
+                return self.rules.was_asked(name, t.language, card, body or "")
+
             # Only questions the customer passed over count, not those he met with a question of his own.
             passed_over = sum(1 for (d, body), (d2, answer) in zip(turns, turns[1:], strict=False)
-                              if d == "out" and question in (body or "") and d2 == "in"
+                              if d == "out" and was_asked(body) and d2 == "in"
                               and not textutil.looks_like_question(answer) and not _WILL_ANSWER_RE.search(answer))
-            asks = sum(1 for d, body in t.history if d == "out" and question in (body or ""))
+            asks = sum(1 for d, body in t.history if d == "out" and was_asked(body))
             if asks < MAX_ASKS and (promised or passed_over < 2):
                 return False
             res.flags.append(f"gave_up:{asked}")
             if asked not in ("product_details", "quantity", "city", "urgency", "name") or not self.rules.unknown_value:
                 return True
-            fields[asked] = GAVE_UP
+            fields[asked] = (f"{fields[asked]}, размер уточнит менеджер" if asked == "product_details" and self.rules.size_missing(fields)
+                             else f"{fields[asked]}, единицу уточнит менеджер" if asked == "quantity" and self.rules.unit_missing(fields)
+                             else GAVE_UP)
         return False
 
-    def _keep_sizes(self, fields: dict[str, Any], text: str, res: TurnResult) -> None:
+    def _plain_answer(self, text: str, asked: str | None) -> bool:
+        """True if the whole message is one plain value the code can read by itself."""
+        if not (self.rules.fast_answers and self.options.use_state_machine) or textutil.looks_like_question(text):
+            return False
+        words = re.findall(r"[^\W\d_]+", text)
+        if self.rules.is_greeting(text) or self.rules.is_thanks(text):
+            return True
+        if textutil.find_phone(text):
+            return len(words) <= 1 and not re.search(r"\d", textutil.without_dates(text))
+        if len(words) > 4 or self.rules.category_hits(self.rules.fix_typos(text)) or self.rules.off_list(text):
+            return False
+        if asked == "city":
+            return bool(self.rules.city_in(text)) and len(words) <= 2 and not re.search(r"\d", text)
+        if asked == "quantity":
+            return re.fullmatch(rf"(?i)\s*(?:нужно|надо|где-то|примерно|около)?\s*\d+(?:[.,]\d+)?\s*{UNIT_RE}\W*", textutil.join_thousands(text)) is not None
+        if asked == "urgency":
+            today = datetime.now(ZoneInfo(self.rules.work_hours.tz)).date()
+            return bool(textutil.deadline_answer(text, today)) and not re.search(rf"(?i)\d\s*{UNIT_RE}", text)
+        if asked == "name":
+            return bool(self.rules.name_in_answer(text)) and len(words) <= 3 and not _COMPANY_MARK_RE.search(text.lower())
+        return False
+
+    def _ask(self, t: _Turn, name: str, fields: dict[str, Any], lang: str) -> str:
+        return self.rules.ask_text(name, lang, fields, [body or "" for d, body in t.history if d == "out"])
+
+    def _slang_context(self, text: str, fields: dict[str, Any]) -> bool:
+        return bool(self.rules.size_slang and (fields.get("product_category") in self.rules.size_slang
+                                               or set(self.rules.category_hits(text)) & set(self.rules.size_slang)))
+
+    def _price_in_context(self, t: _Turn, text: str, fields: dict[str, Any], lang: str) -> str:
+        """"А 100 мм?", "а ЭПП?", "қанша тұрады 50 мм": the price of the product the dialogue is about."""
+        last = next((body or "" for d, body in reversed(t.history) if d == "out"), "")
+        follows = bool(re.match(r"(?i)\s*(?:а|ал|и)\s", text) and len(text.split()) <= 6 and textutil.looks_like_question(text)
+                       and last.startswith(("По прайсу", "Прайс бойынша", "Размера")))
+        if not follows and not self.rules.asks_price(text):
+            return ""
+        if self.rules.category_hits(text) or (not re.search(r"\d", text) and self.rules.quick_answer(text, lang)):
+            return ""  # "А доставка сколько стоит?" has its own answer; or another product is named, its price is not in the list
+        details = str(fields.get("product_details") or "").lower()
+        product = self._product_word(details, str(fields.get("product_category") or "")) or self._product_word(
+            " ".join(b or "" for d, b in t.history if d == "in").lower(), str(fields.get("product_category") or ""))
+        if not product:
+            return ""
+        size = "" if re.search(r"\d", text) else " ".join(re.findall(r"\d+(?:[.,]\d+)?\s*мм", details)[:1])
+        return self.rules.price_answer(f"сколько стоит {product} {size} {text}", lang)
+
+    def _steady_details(self, fields: dict[str, Any], before: dict[str, Any], text: str, customer_texts: list[str],
+                        res: TurnResult) -> None:
+        """What is needed stays as the customer said it, whatever the model writes on a later turn."""
+        old, new = str(before.get("product_details") or ""), str(fields.get("product_details") or "")
+        goods = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", textutil.without_dates(text))
+        names_product = bool(self.rules.category_hits(goods)) or not self.rules.details_need
+        if old and new and new != old and not names_product and not re.search(r"\d", goods) and "уточнит менеджер" not in new:
+            fields["product_details"] = old  # "30 қаптама" must not turn "50 мм" into "30 мм"
+            res.flags.append("details_steady")
+            return
+        named = self.rules.category_hits(goods)
+        if len(named) > 1 and not textutil.looks_like_question(text) and len(text) <= 200 and any(
+                not any(re.search(p, new.lower()) for p in self.rules.category_keywords[c]) for c in named):
+            fields["product_details"] = _without_lead_in(goods)  # "пол пеноплекс 50, стены вату": both products
+            res.flags.append("details_from_words")
+            return
+        category = str(fields.get("product_category") or "")
+        if category not in self.rules.details_need or not new or "уточнит менеджер" in new:
+            return
+        if names_product and self.rules.size_missing(fields) and re.search(self.rules.details_need[category]["pattern"], goods, re.IGNORECASE):
+            # "Ладно, пол пеноплекс 50, стены вату": the model lost it, the words of the customer are better.
+            fields["product_details"] = _without_lead_in(goods)
+            res.flags.append("details_from_words")
+        elif not any(re.search(p, new.lower()) for pats in self.rules.category_keywords.values() for p in pats):
+            product = self._product_word(" ".join(customer_texts).lower(), category)
+            if product:
+                fields["product_details"] = f"{product[:1].upper()}{product[1:]}, {new}"
+                res.flags.append("details_product_added")
+
+    def _item_of_price(self, fields: dict[str, Any], text: str, lang: str, res: TurnResult) -> None:
+        """"Логикруф 1.5 сколько будет?": exactly one line of the price list fits, so this is the product."""
+        if not self.rules.asks_price(text) or (fields.get("product_details") and not self.rules.size_missing(fields)
+                                                  and re.search(r"\d", str(fields["product_details"]))):
+            return
+        lines = [ln for ln in self.rules.price_answer(text, lang).splitlines() if ln.startswith("— ")]
+        if len(lines) == 1:
+            fields["product_details"] = lines[0][2:].split(" (")[0].split(":")[0]
+            res.flags.append("details_from_price")
+
+    def _keep_sizes(self, fields: dict[str, Any], text: str, res: TurnResult, asked: bool = False) -> None:
         """The size the customer gives in a separate message is added to the product ("трубка" + "28 на 13")."""
         det = str(fields.get("product_details") or "")
+        if asked and self.rules.size_missing(fields):
+            plain = re.fullmatch(r"\D{0,25}?(\d{1,3}(?:[.,]\d)?)\D{0,12}", text.strip())
+            if plain and not re.search(UNIT_RE, text.lower()):
+                fields["product_details"] = f"{det} {plain.group(1).replace('.', ',')} мм"  # "50", "давайте 50"
+                res.flags.append("size_added")
+                return
+            if self.rules.says_unknown(text) or _ADVICE_RE.search(text):
+                fields["product_details"] = f"{det}, размер уточнит менеджер"
+                res.flags.append("size_to_manager")
+                return
         if not det or det in (self.rules.unknown_value, GAVE_UP) or re.search(r"\d", det):
             return
         if ("product_details" in self.rules.unknown_fields and self.rules.says_unknown(text)
