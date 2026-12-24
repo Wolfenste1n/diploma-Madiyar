@@ -219,6 +219,7 @@ async def test_cancelled_request_is_closed_and_the_manager_is_told(seller: Shop)
     r = await say(c, "ой, отмените, пожалуйста, муж уже купил")
     assert r.state == "Closed" and r.reply == "Хорошо, заявку оформлять не буду." and r.qualification == "COLD"
     assert "отказался" in c.notifier.sent[-1] and "отказался" in r.fields["asks_terms"]
+    assert (await say(c, "точно отменили? мне не будут звонить?")).reply == "Хорошо, заявку оформлять не буду."
     for text in ("передумал, давайте 100 мм", "не отменяйте заявку", "ничего не нужно менять", "а отменить можно?"):
         assert not c.engine._cancels(text, r.fields), text
 

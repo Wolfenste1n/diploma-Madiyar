@@ -63,7 +63,9 @@ async def _active_conversation(s: AsyncSession, contact: Contact) -> Conversatio
         conv = (await s.execute(
             select(Conversation).where(Conversation.contact_id == contact.id)
             .order_by(Conversation.started_at.desc()).limit(1))).scalar_one_or_none()
-        if conv is not None and (conv.state != State.DONE.value or conv.closed_at is None
+        # A request the customer cancelled himself is Closed with auto_reply on (/new and /close switch it off).
+        ended = conv is not None and (conv.state == State.DONE.value or (conv.state == State.CLOSED.value and conv.auto_reply))
+        if conv is not None and (not ended or conv.closed_at is None
                                  or utcnow() - conv.closed_at > ADDITION_WINDOW):
             conv = None
     if conv is None:

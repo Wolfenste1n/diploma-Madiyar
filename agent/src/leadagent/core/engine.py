@@ -351,6 +351,10 @@ class Engine:
                 return current, "moved_to_current"
             if state == State.DONE and (self._is_addition(msg.body or "") or self._about_done(msg.body or "")):
                 return conv, ""
+            body = msg.body or ""
+            if state == State.CLOSED and self.rules.msg("cancelled") and (
+                    self.rules.is_thanks(body) or (re.search(r"(?i)отмен\w*", body) and not self.rules.category_hits(body))):
+                return conv, ""  # "Точно отменили?", "Спасибо" after a cancelled request
             fresh = Conversation(contact_id=conv.contact_id, state=State.NEW.value)
             s.add(fresh)
             await s.flush()
@@ -448,7 +452,9 @@ class Engine:
         res.flags.append("after_done")
         reason = self.rules.handoff_reason(text)
         known = self.rules.quick_answer(text, t.language) if self._about_done(text) else ""
-        if not reason and self.rules.only_agrees(text):
+        if reason != "complaint" and t.conv.state == State.CLOSED and self.rules.msg("cancelled") and re.search(r"(?i)отмен\w*", text):
+            reply = self.rules.msg("cancelled", t.language)
+        elif not reason and self.rules.only_agrees(text):
             reply = self.rules.msg("thanks_reply", t.language)
         elif not reason and known:
             reply = known  # delivery, address, terms: the prepared answer, the manager is not disturbed
@@ -1309,7 +1315,7 @@ class Engine:
         cap = self.rules.handoff_class_cap.get(reason)
         if cap and not t.forced_class:
             t.class_cap = cap
-        return await self._reply(t, res, reply or self.rules.msg("handoff", t.language), fields, state)
+        return await self._reply(t, res, reply or (self.rules.msg(f"handoff_{reason}", t.language) or self.rules.msg("handoff", t.language)), fields, state)
 
     def _details_grounded(self, value: str, joined: str) -> bool:
         """False for a "what is needed" value that only repeats our own question ("диаметр трубы и
