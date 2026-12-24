@@ -973,7 +973,7 @@ class Engine:
               and self.rules.msg("not_a_lead", lang)):
             # A supplier, a job seeker: thanked, without sales questions. A category set only from a
             # keyword ("мы производитель минваты") does not make it a lead.
-            reply = self.rules.msg("not_a_lead", lang)
+            reply = self._not_about_goods(t, text, lang)
             no_question = True
             res.flags.append("not_a_lead")
         elif soft and asks and out.needs_human and not off_topic:
@@ -1551,6 +1551,15 @@ class Engine:
                              else f"{fields[asked]}, единицу уточнит менеджер" if asked == "quantity" and self.rules.unit_missing(fields)
                              else GAVE_UP)
         return False
+
+    def _not_about_goods(self, t: _Turn, text: str, lang: str) -> str:
+        """Small talk, a joke, an offer of services: not the same sentence every time."""
+        chatter = textutil.looks_like_question(text) or len(text.split()) <= 7
+        keys = ("off_topic", "small_talk", "not_a_lead") if chatter and self.rules.msg("small_talk") else ("not_a_lead", "off_topic", "small_talk")
+        texts = [m for m in (self.rules.msg(k, lang) for k in keys) if m]
+        sent = [body or "" for d, body in t.history if d == "out"]
+        fresh = [m for m in texts if not any(m in b for b in sent)]
+        return fresh[0] if fresh else min(texts, key=lambda m: max(i for i, b in enumerate(sent) if m in b))
 
     def _plain_answer(self, text: str, asked: str | None) -> bool:
         """True if the whole message is one plain value the code can read by itself."""

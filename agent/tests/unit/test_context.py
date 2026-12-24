@@ -330,3 +330,11 @@ async def test_density_is_not_the_amount(seller: Shop) -> None:
     assert not (await say(c, "плотность 150")).fields.get("quantity")
     await say(c, "150")
     assert (await say(c, "500 квадратов")).fields["quantity"] == "500 квадратов"
+
+
+async def test_small_talk_is_not_answered_with_one_sentence(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.messages |= {"not_a_lead": "Спасибо, получили.", "off_topic": "Помогаю с заявками.", "small_talk": "Что нужно по материалам?"}
+    llm.answers = [make_output("Ха-ха.", intent="other")] * 4
+    said = [(await say(c, text)).reply for text in ("анекдот расскажи", "а погода как?", "скучно", "ну и ладно")]
+    assert said == ["Помогаю с заявками.", "Что нужно по материалам?", "Спасибо, получили.", "Помогаю с заявками."]
