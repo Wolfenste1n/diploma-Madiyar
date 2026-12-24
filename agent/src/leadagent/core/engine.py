@@ -169,7 +169,7 @@ _BYE_RE = re.compile(r"(?i)\W*(?:(?:ясно|понятно|хорошо|ок|с
 _ACCEPTED_RE = re.compile(r"(?i)(?:заявк\w*|заказ)\s+(?:уже\s+)?(?:принят|оформлен|передан|отправлен)\w*|принял\w*\s+(?:вашу?\s+)?(?:заявку|заказ)|өтінім\w*\s+қабылданды")
 _WHEN_CALL_RE = re.compile(r"(?i)(?:когда|сегодня|во\s+сколько|скоро|қашан|бүгін).{0,30}(?:ответ|позвон|свяж|перезвон|жауап|хабарлас|звон)")
 _REFUSES_RE = re.compile(r"(?i)(?<!не )\b(?:отмен(?:ите|а|яй|яю|яйте|яем|ить)|передумал\w*|неактуальн\w*|не\s+актуальн\w*|бас\s+тарт\w*)\b"
-                         r"|\b(?:уже|сами)\s+(?:\w+\s+)?(?:купил|взял|нашли|нашёл|нашел)\w*|\b(?:ничего|больше|уже)\s+не\s+(?:надо|нужно|нужен|нужна)\b"
+                         r"|\b(?:уже|сами)\s+(?:\w+\s+)?(?:купил|взял)\w*|\b(?:уже|больше)\s+не\s+(?:надо|нужно|нужен|нужна|актуально)\b|\bуже\s+ничего\s+не\s+(?:надо|нужно)\b"
                          r"|\b(?:енді|ештеңе)\s+керек\s+емес")
 _ONLY_ACK_RE = re.compile(r"(?i)(?:(?:принял\w*|записал\w*|понял\w*|понятно|хорошо|отлично|спасибо|здравствуйте|жақсы|жазып\s+алдым|түсіндім|рахмет|сәлем\w*)[\s,.!]*)+")
 _NO_NAME_RE = re.compile(r"(?i)не\s+(?:скажу|хочу|буду|важно|обязательно)|\bзачем\b|без\s+имени|аноним|айтпаймын|керегі\s+не|қажеті\s+не")
@@ -1288,6 +1288,8 @@ class Engine:
 
     def _cancels(self, text: str, fields: dict[str, Any]) -> bool:
         """"Отмените, муж уже купил": the customer needs nothing any more; "передумал, давайте 100 мм" is a correction."""
+        if self.rules.confirmation(text) or self.rules.leans_yes(text):
+            return False  # "Да, больше ничего не нужно" confirms the request
         return bool(self.rules.msg("cancelled") and _REFUSES_RE.search(text) and "?" not in text and not re.search(r"\d", text)
                     and (fields.get("product_category") or fields.get("product_details"))
                     and not self.rules.category_hits(self.rules.fix_typos(text)) and not self.rules.city_in(text)
