@@ -172,6 +172,7 @@ _REFUSES_RE = re.compile(r"(?i)(?<!не )\b(?:отмен(?:ите|а|яй|яю|�
                          r"|\b(?:уже|сами)\s+(?:\w+\s+)?(?:купил|взял|нашли|нашёл|нашел)\w*|\b(?:ничего|больше|уже)\s+не\s+(?:надо|нужно|нужен|нужна)\b"
                          r"|\b(?:енді|ештеңе)\s+керек\s+емес")
 _ONLY_ACK_RE = re.compile(r"(?i)(?:(?:принял\w*|записал\w*|понял\w*|понятно|хорошо|отлично|спасибо|здравствуйте|жақсы|жазып\s+алдым|түсіндім|рахмет|сәлем\w*)[\s,.!]*)+")
+_NO_NAME_RE = re.compile(r"(?i)не\s+(?:скажу|хочу|буду|важно|обязательно)|\bзачем\b|без\s+имени|аноним|айтпаймын|керегі\s+не|қажеті\s+не")
 MAX_ASKS = 5  # also when the customer keeps asking something himself or promises to answer
 _CANCEL_RE = re.compile(r"(?i)\b(?:отмен\w+|передумал\w*|неактуальн\w*|не\s+актуальн\w*|ошиб\w+)\b|\bбас\s+тарт")
 _CORRECTS_RE = re.compile(r"(?i)\s*(?:ой|нет|не|исправ\w*|измен\w*|поменя\w*|замен\w*|лучше|вместо|только|забыл\w*|жоқ)\b")
@@ -780,6 +781,9 @@ class Engine:
             if named and (correcting or not fields.get("name")):
                 fields["name"] = named  # the model may take "Абай" for a city or write nothing
                 res.flags.append("cue:name")
+        if next_field == "name" and not before.get("name") and _NO_NAME_RE.search(text) and not self.rules.name_in_answer(text):
+            fields["name"] = GAVE_UP  # "А имя зачем? Не скажу": the request does not depend on it
+            res.flags.append("no_name")
         if not fields.get("name") and t.contact.name and not self.rules.ask_name:
             fields["name"] = textutil.clean_name(t.contact.name)
         if pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
@@ -968,6 +972,8 @@ class Engine:
               and self.rules.msg("thanks_reply", lang)):
             reply = self.rules.msg("thanks_reply", lang)  # "Спасибо", "Рахмет": not "Жақсы, жазып алдым"
             res.flags.append("thanks")
+        elif "no_name" in res.flags:
+            reply = "Жарайды, атсыз да болады." if lang == "kk" else "Хорошо, можно и без имени."
         elif prices:
             # "Сколько стоит пеноплекс 50?": the lines of the client's price list, as a manager would answer.
             reply = prices
@@ -1517,7 +1523,7 @@ class Engine:
                     det = (self._product_phrase(low, str(fields.get("product_category") or ""))
                            or ", ".join(dict.fromkeys(" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(joined))))
                 res.flags.append("details_product_invented")
-            det = re.sub(r"(?i)(?<!\w)(?:барма|бар\s+ма|есть\s*\?|почем|почём|қанша\s+тұрады)(?!\w)", " ", _NEED_WORDS_RE.sub(" ", det))
+            det = re.sub(r"(?i)(?<!\w)(?:барма|бар\s+ма|есть\s*\?|почем|почём|қанша\s+тұрады|алайын|аламын|аламыз)(?!\w)", " ", _NEED_WORDS_RE.sub(" ", det))
             # Words the customer never wrote ("Основа", "парапетная") are taken out; his own stay.
             kept_words = [w for w in det.split()
                           if not re.fullmatch(r"[a-zа-яёәғқңөұүһі-]{4,}[,.]?", w.lower())

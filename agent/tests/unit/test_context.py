@@ -346,3 +346,13 @@ def test_number_to_call_is_taken_from_two() -> None:
     assert find_phone("мой номер 87011112233, но звоните брату: 87012223344") == "+77012223344"
     assert find_phone("87011112233 или 87012223344") == "+77011112233"
     assert find_phone("звоните 87011112233") == "+77011112233"
+
+
+async def test_customer_may_keep_his_name(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.ask_name, c.rules.required_fields = True, [*c.rules.required_fields, "name"]
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек",
+                               city="Караганда", urgency="this_week"), make_output("Понял, тогда просто Иван Иванович.", intent="buy", name="Иван")]
+    await say(c, "Пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")
+    r = await say(c, "а имя зачем? не скажу")
+    assert r.state == "Confirming" and (r.reply or "").startswith("Хорошо, можно и без имени.") and "Иван" not in (r.reply or "")
