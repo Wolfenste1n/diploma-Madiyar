@@ -922,6 +922,9 @@ class Engine:
             quick = ""  # "А стяжка его не продавит?" after the advice about floors: not the same text again
             if soft and asks and reply and any(f.startswith("blocked") for f in res.flags):
                 reply = self.rules.msg("question_passed", lang) or reply
+        packs = self.rules.packs_answer(mtext, str(fields.get("product_details") or ""), lang) if self.options.use_state_machine else ""
+        if packs:
+            prices, quick = "", packs
         if order_info:
             # "Пеноплекс 50 почём? И ещё ОСП 10 листов": the price that is known, then what the manager confirms.
             prices, quick = "", f"{prices}\n\n{order_info}" if prices else order_info

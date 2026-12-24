@@ -260,3 +260,20 @@ async def test_yes_with_the_same_amount_confirms(seller: Shop) -> None:
     llm.answers = [make_output("Принял.", **card), make_output("Принял.", **card)]
     await say(c, "Пеноплекс 50 мм, 12 пачек, Караганда, на этой неделе, 87011234567")
     assert (await say(c, "да, 12 пачек")).state == "Done"
+
+
+def test_price_of_a_sheet_is_counted_from_the_price_list() -> None:
+    from leadagent.core.rules import PriceItem, per_unit_prices
+    item = PriceItem(name="Пеноплекс 50 мм", unit="м³", price=40000, pack="10 плит, 0,3 м³, 6 м²")
+    assert per_unit_prices(item) == ["По этой цене: плита ≈ 1 200 ₸, упаковка ≈ 12 000 ₸, 1 м² ≈ 2 000 ₸."]
+    assert per_unit_prices(PriceItem(name="Мастика", unit="шт", price=9000, pack="20 кг")) == []
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("сколько упаковок надо на 75 квадратов?", "выходит упаковок: 13 (130 плит)"), ("сколько листов на 6 м2", "упаковок: 1 (10 плит)"),
+    ("маған 100 шаршы метрге қанша қаптама керек?", "17 қаптама"), ("75 квадратов", ""), ("сколько стоит лист?", "")])
+def test_packs_for_an_area(text: str, expected: str) -> None:
+    from leadagent.core.rules import PriceItem, packs_for_area
+    item = PriceItem(name="Пеноплекс 50 мм", unit="м³", price=40000, pack="10 плит, 0,3 м³, 6 м²")
+    said = packs_for_area(item, text, kk="қанша" in text)
+    assert (expected in said) if expected else said == ""

@@ -113,6 +113,8 @@ class PriceList:
     # Strict mode: the agent sells only what is in the price list; these words name products that are not.
     strict: bool = False
     off_list: list[re.Pattern[str]] = field(default_factory=list)
+    # "Почём лист?" when the price is per m³: the price of a sheet and a pack is counted from the same line.
+    per_unit: bool = False
 
 
 @dataclass
@@ -583,7 +585,17 @@ class Rules:
                     else f"Размера {missing_size} мм в прайсе нет. По прайсу есть (цены с НДС):")
             note = ("Басқа өлшем керек болса, менеджер жеткізу мүмкіндігін нақтылайды." if kk
                     else "Если нужен именно такой размер, менеджер уточнит возможность поставки.")
+        if pl.per_unit and asks_price and len(found) == 1 and _PER_UNIT_RE.search(low):
+            lines += per_unit_prices(found[0], kk)
         return "\n".join([head, *lines] + ([note] if note else []))
+
+    def packs_answer(self, text: str, product: str, language: str) -> str:
+        """The number of packs for the area in the question; product: what the dialogue is about ("Пеноплекс 50 мм")."""
+        if not self.price_list.per_unit or not _HOW_MANY_RE.search(text) or not _AREA_RE.search(text):
+            return ""
+        lines = [ln for ln in self.price_answer(f"{product} {_AREA_RE.sub(' ', text)}", language, named_only=True).splitlines() if ln.startswith("— ")]
+        items = [it for it in self.price_list.items if len(lines) == 1 and lines[0].startswith((f"— {it.name} (", f"— {it.name}:"))]
+        return packs_for_area(items[0], text, language == "kk") if len(items) == 1 else ""
 
     def fix_typos(self, text: str) -> str:
         """The text with misspelt or cut-short product words replaced by the known words.
@@ -790,6 +802,49 @@ def _close(word: str, target: str) -> bool:
     return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
 
 
+_PER_UNIT_RE = re.compile(r"(?i)лист|плит|штук|\bшт\b|пач|упаков|рулон|квадрат|кв\.?\s?м|м2|м²|пара[қғ]|дана|қапта|орам|шаршы")
+
+
+def per_unit_prices(item: PriceItem, kk: bool = False) -> list[str]:
+    """"10 плит, 0,3 м³, 6 м²" at 40 000 ₸/м³ -> the price of a sheet, a pack and a square metre. Nothing is
+    assumed: without the numbers in the price list there is no line."""
+    def number(pattern: str) -> float:
+        m = re.search(pattern, item.pack)
+        return float(m.group(1).replace(",", ".")) if m else 0.0
+
+    sheets, volume, area = number(r"(\d+)\s*плит"), number(r"(\d+(?:[.,]\d+)?)\s*м³"), number(r"(\d+(?:[.,]\d+)?)\s*м²")
+    if item.price is None or item.unit not in ("м³", "м²") or not (volume if item.unit == "м³" else area):
+        return []
+    pack = item.price * (volume if item.unit == "м³" else area)
+    pack_name = ("орам" if kk else "рулон") if "рулон" in item.pack else ("қаптама" if kk else "упаковка")
+    parts = [("бір тақта" if kk else "плита", pack / sheets if sheets else 0), (pack_name, pack),
+             ("1 м²", pack / area if area and item.unit == "м³" else 0)]
+    said = ", ".join(f"{name} ≈ {round(cost):,} ₸".replace(",", " ") for name, cost in parts if cost)
+    return [f"Осы баға бойынша: {said}." if kk else f"По этой цене: {said}."]
+
+
+_HOW_MANY_RE = re.compile(r"(?i)(?:сколько|скока|қанша|неше)\s+(?:\w+\s+){0,2}?(?:пач|упаков|лист|плит|рулон|қапта|пара[қғ]|орам|тақта)")
+_AREA_RE = re.compile(r"(?i)(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:м2|м²|кв\.?\s?м|квадрат|шаршы)")
+
+
+def packs_for_area(item: PriceItem, text: str, kk: bool = False) -> str:
+    """"Сколько упаковок на 75 квадратов?": counted from the area of a pack in the price list, rounded up."""
+    asked, per_pack = _AREA_RE.search(text), re.search(r"(\d+(?:[.,]\d+)?)\s*м²", item.pack)
+    if not (_HOW_MANY_RE.search(text) and asked and per_pack):
+        return ""
+    area, one = float(asked.group(1).replace(",", ".")), float(per_pack.group(1).replace(",", "."))
+    packs = -int(-area // one)
+    sheets = re.search(r"(\d+)\s*плит", item.pack)
+    roll = "рулон" in item.pack
+    if kk:
+        tail = f" ({packs * int(sheets.group(1))} тақта)" if sheets else ""
+        return (f"{item.name}: бір {'орамда' if roll else 'қаптамада'} {per_pack.group(1)} м², сондықтан {asked.group(1)} м² үшін {packs} "
+                f"{'орам' if roll else 'қаптама'} шығады{tail}, кесуге арналған қорсыз. Нақты санын менеджер есептейді.")
+    tail = f" ({packs * int(sheets.group(1))} плит)" if sheets else ""
+    return (f"{item.name}: в {'рулоне' if roll else 'упаковке'} {per_pack.group(1)} м², на {asked.group(1)} м² выходит {'рулонов' if roll else 'упаковок'}: "
+            f"{packs}{tail}, без запаса на подрезку. Точное количество посчитает менеджер.")
+
+
 def _price_list(cfg: dict[str, Any]) -> PriceList:
     """The price_list block: groups of items sharing patterns and a unit."""
     items = []
@@ -808,7 +863,8 @@ def _price_list(cfg: dict[str, Any]) -> PriceList:
                      avail=[re.compile(p, re.IGNORECASE) for p in cfg.get("availability_patterns") or []],
                      notes={str(k): str(v) for k, v in (cfg.get("note") or {}).items()},
                      max_lines=int(cfg.get("max_lines", 5)), strict=bool(cfg.get("strict", False)),
-                     off_list=[re.compile(p, re.IGNORECASE) for p in cfg.get("off_list_patterns") or []])
+                     off_list=[re.compile(p, re.IGNORECASE) for p in cfg.get("off_list_patterns") or []],
+                     per_unit=bool(cfg.get("per_unit", False)))
 
 
 def _work_hours(cfg: dict[str, Any]) -> WorkHours:
