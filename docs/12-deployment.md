@@ -70,3 +70,16 @@ The evaluation writes results to `eval/results/<run-id>/` with the full configur
 | Replies are slow | `ollama ps` on the GPU node shows 100% GPU; if not, the model does not fit in VRAM |
 | Bot does not answer | `docker compose logs worker`; token in `.env`; only one polling process per bot |
 | Lead not in Bitrix24 | table `crm_sync` (`status`, `last_error`); webhook URL and scope |
+
+## 12.9 Maintenance
+
+The server is updated in a quiet hour, always after a backup. The step-by-step procedure is in `agent/RUNBOOK.md`, section 11.
+
+| Date | What was done | Result |
+|---|---|---|
+| 21.12.2026 | System packages, NVIDIA driver 595 → 620.73.04, Ollama 0.40.14 → 0.40.25, monitoring images. Images of PostgreSQL, Redis and Qdrant unchanged | After the reboot all containers run, no failed services, `/health` is ok; qwen2.5:3b is 100% on the GPU, about 74 tokens/s in a single short request |
+
+Lessons:
+
+- The Ollama installer overwrites `ollama.service`; own settings are kept only in the drop-in directory `ollama.service.d/`.
+- After a reboot Ollama could start before the NVIDIA driver and run on the CPU (replies took 11–24 s instead of about 8 s). The drop-in now waits for the driver (`agent/deploy/ollama-override.conf`).
