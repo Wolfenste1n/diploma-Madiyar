@@ -99,11 +99,14 @@ def normalize_phone(raw: str) -> str | None:
 
 
 def find_phone(text: str) -> str | None:
-    for match in _PHONE_RE.finditer(unicodedata.normalize("NFKC", text or "")):
-        phone = normalize_phone(match.group(0))
-        if phone:
-            return phone
-    return None
+    """The first phone number; "мой 8701…, но звоните брату: 8702…" gives the number to call."""
+    clean = unicodedata.normalize("NFKC", text or "")
+    found = [(m.start(), p) for m in _PHONE_RE.finditer(clean) if (p := normalize_phone(m.group(0)))]
+    if not found:
+        return None
+    call = re.search(r"(?i)звони|наберите|қоңырау|хабарлас", clean)
+    after = [p for start, p in found if call and start > call.start()]
+    return after[0] if after else found[0][1]
 
 
 def _norm_number(s: str) -> str:

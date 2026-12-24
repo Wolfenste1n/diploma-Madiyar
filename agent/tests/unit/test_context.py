@@ -338,3 +338,10 @@ async def test_small_talk_is_not_answered_with_one_sentence(seller: Shop) -> Non
     llm.answers = [make_output("Ха-ха.", intent="other")] * 4
     said = [(await say(c, text)).reply for text in ("анекдот расскажи", "а погода как?", "скучно", "ну и ладно")]
     assert said == ["Помогаю с заявками.", "Что нужно по материалам?", "Спасибо, получили.", "Помогаю с заявками."]
+
+
+def test_number_to_call_is_taken_from_two() -> None:
+    from leadagent.core.textutil import find_phone
+    assert find_phone("мой номер 87011112233, но звоните брату: 87012223344") == "+77012223344"
+    assert find_phone("87011112233 или 87012223344") == "+77011112233"
+    assert find_phone("звоните 87011112233") == "+77011112233"

@@ -744,6 +744,8 @@ class Engine:
             elif city and fields.get("city") != city:
                 fields["city"] = city
                 res.flags.append("cue:city")
+        if fields.get("city") and fields.get("city") == fields.get("name") and not self.rules.city_in(str(fields["city"])):
+            fields["city"] = before.get("city", "") if before.get("city") != fields["name"] else ""  # "Жұмабек" is a man
         if phone and fields.get("phone") != phone:
             fields["phone"] = phone  # the model may copy an older number from the history
             res.flags.append("phone_from_text")
@@ -919,6 +921,9 @@ class Engine:
         prices = (self.rules.price_answer(mtext, lang) or self._price_in_context(t, mtext, before, lang)
                   if self.options.use_state_machine else "")
         advice = not before.get("product_category") or self.rules.says_unknown(text) or bool(_ADVICE_RE.search(text))
+        amount = self.rules.details_need.get(str(fields.get("product_category") or ""), {}).get("amount", "")
+        if amount and not asks and re.search(amount, text, re.IGNORECASE):
+            advice = False  # "унифлекс эпп 10, экп 10" is an order, the layers need no explanation
         advice = advice and "size_to_manager" not in res.flags and not _CHOICE_RE.search(text) and not re.search(
             rf"(?i)\d\s*{UNIT_RE}", text)  # "80 рулонов ЭПП и 80 ЭКП" is an order; "не знаю, посоветуйте" was about the thickness
         quick = (self.rules.quick_answer(mtext, lang, question=asks and "size_to_manager" not in res.flags, advice=advice)
@@ -1651,7 +1656,7 @@ class Engine:
         counted = [" ".join(m.group(0).split()) for m in re.finditer(amount, text, re.IGNORECASE)] if amount else []
         if counted and not re.search(r"(?i)\d\s*(?:мм|см)", text):
             # "50 ЭКП и 50 ЭПП": rolls, not millimetres.
-            new = re.sub(r"(?i)\b\d+\s*(?:мм\s*)?(?=экп|эпп)", "", new)
+            new = re.sub(r"(?i)\b\d+\s*(?:мм\s*)?(?=экп|эпп)|(?<=экп|эпп)\s*-?\s*\d+(?!\s*мм)\b", "", new)
             fields["product_details"] = new = " ".join(new.split())
             if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
                 fields["quantity"] = ", ".join(counted)
