@@ -700,7 +700,7 @@ class Engine:
                 fields["urgency"] = before["urgency"]
                 res.flags.append("urgency_kept")
             cat = self._category_corrected(text) or self._category_from_keywords(customer_texts, str(fields.get("product_category") or ""),
-                                               str(before.get("product_category") or ""))
+                                               str(before.get("product_category") or ""), mtext)
             if cat and cat != fields.get("product_category"):
                 # "клей и лента" are accessories even when the model says "self-adhesive rolls": the category
                 # with the most keywords in what the customer wrote wins over a category with fewer or none.
@@ -714,7 +714,7 @@ class Engine:
                     r"\D{0,12}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(text)) and not re.search(r"(?i)мм|см", text):
                 fields["quantity"] = re.findall(r"\d+(?:[.,]\d+)?", textutil.join_thousands(text))[0]
             if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
-                qty = self.rules.quantity_in(text)
+                qty = self.rules.quantity_in(text, asked=next_field == "quantity")
                 if qty:
                     fields["quantity"] = qty
                     res.flags.append("cue:quantity")
@@ -1223,6 +1223,9 @@ class Engine:
                 if any(n not in said for n in re.findall(r"\d+", value)):
                     dropped.append(name)
                     continue
+            if name == "quantity" and re.fullmatch(r"(?i)\W*(?:\d+|в\s+\w+)\s*сло\w*\W*", value):
+                dropped.append(name)
+                continue  # "два слоя" is how it is laid, not how much
             if name == "quantity" and re.fullmatch(r"\d+(?:[.,]\d+)?\s*(?:мм|mm|см|мкм)\.?", value.strip().lower()):
                 dropped.append(name)
                 continue  # "50 мм" is the thickness, not the amount
@@ -1397,7 +1400,7 @@ class Engine:
         words = [w[:5] for w in re.findall(r"[^\W\d_]{5,}", old.lower()) if self.rules.category_hits(w)]
         return bool(words) and all(w in new.lower() for w in words)
 
-    def _category_from_keywords(self, customer_texts: list[str], current: str, previous: str = "") -> str:
+    def _category_from_keywords(self, customer_texts: list[str], current: str, previous: str = "", text: str = "") -> str:
         """The category to set from keywords in everything the customer wrote, or "" to keep the current one.
 
         The model's category stays when it has as many keyword hits as the best one. Otherwise the
@@ -1406,6 +1409,8 @@ class Engine:
         hits = self.rules.category_hits(" ".join(customer_texts))
         if not hits:
             return ""
+        if previous and previous != "other" and hits.get(previous) and not self.rules.category_hits(text):
+            return previous  # "Темиртау" after "Тогда техноблок": the product chosen last stays, however often another one was named
         top = max(hits.values())
         best = [c for c, n in hits.items() if n == top]
         if hits.get(current, 0) == top:
@@ -1613,6 +1618,15 @@ class Engine:
             res.flags.append("details_from_words")
             return
         category = str(fields.get("product_category") or "")
+        if self.rules.details_need and old and named and not textutil.looks_like_question(text) and not switched:
+            # "15 рулонов и праймер 2 ведра" after "Техноэласт": the second product must reach the card too.
+            for extra in named:
+                pats = self.rules.category_keywords[extra]
+                if extra != before.get("product_category") and not any(re.search(p, f"{old} {new}".lower()) for p in pats):
+                    fields["product_details"] = new = f"{new or old}; {self._product_phrase(goods.lower(), extra)}"
+                    res.flags.append("second_product")
+                    if before.get("product_category") not in ("", None, "other"):
+                        fields["product_category"] = category = str(before["product_category"])
         if category not in self.rules.details_need or not new or "уточнит менеджер" in new:
             return
         if "?" in new or re.search(r"(?i)(?<!\w)(?:какой|какая|какое|какие)(?!\w)", new):

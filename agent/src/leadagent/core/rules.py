@@ -670,9 +670,13 @@ class Rules:
         words = set(re.findall(r"[^\W\d_]+", text.lower().replace("ё", "е")))
         return self.city_in(text) or next((c for c in self.cities if c.lower().replace("ё", "е") in words), "")
 
-    def quantity_in(self, text: str) -> str:
-        """An amount with a unit written by the customer ("40 мешков", "2 куба", "5 дана"), or ""."""
+    def quantity_in(self, text: str, asked: bool = False) -> str:
+        """An amount with a unit written by the customer ("40 мешков", "2 куба", "5 дана"), or "".
+
+        asked=True: it answers our question, so squares count too ("дом 60 квадратов" alone is not an order)."""
         low = textutil.join_thousands(textutil.words_to_digits(text.lower().replace("ё", "е"), NUMBER_WORDS))
+        if asked:
+            low = re.sub(r"(?<=\d)\s*квадрат\w*", " м2", low)
         found = [m.groups() for m in QTY_RE.finditer(low) if not re.search(r"\d\s*на\s*$", low[:m.start()])]
         if len(found) != 1:
             return ""  # none, or several amounts: leave it to the model and the manager

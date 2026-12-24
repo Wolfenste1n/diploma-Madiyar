@@ -285,3 +285,30 @@ async def test_next_week_is_not_this_week(seller: Shop, text: str) -> None:
     llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек", city="Караганда")] * 2
     await say(c, "Пеноплекс 50 мм, 20 пачек, Караганда")
     assert (await say(c, text)).fields["urgency"] == "planning"
+
+
+async def test_second_product_in_the_answer_about_the_amount(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм")] * 2
+    await say(c, "Нужен пеноплекс 50 мм")
+    r = await say(c, "15 пачек и минвата 2 пачки")
+    assert r.fields["product_details"] == "пеноплекс 50 мм; минвата" and r.fields["product_category"] == "xps"
+
+
+async def test_chosen_product_stays_on_the_next_turns(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Да.", intent="buy", product_category="xps", product_details="пеноплекс")] * 2 + [
+        make_output("Принял.", intent="buy", product_category="stone_wool", product_details="минвата 100 мм"),
+        make_output("Принял.", intent="buy", product_category="xps", product_details="минвата 100 мм", city="Темиртау")]
+    await say(c, "Нужен пеноплекс, экструдированный XPS")
+    await say(c, "пеноплекс, он не горит?")
+    await say(c, "Тогда минвата 100 мм")
+    assert (await say(c, "Темиртау, для гаража")).fields["product_category"] == "stone_wool"
+
+
+async def test_two_layers_are_not_an_amount(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="2 слоя"),
+                   make_output("Принял.", intent="buy")]
+    assert not (await say(c, "Пеноплекс 50 мм в 2 слоя")).fields.get("quantity")
+    assert (await say(c, "комната двадцать кухня и зал ещё короче шестьдесят квадратов")).fields["quantity"] == "60 м2"
