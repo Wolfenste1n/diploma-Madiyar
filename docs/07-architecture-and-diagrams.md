@@ -29,7 +29,16 @@ Source: `diagrams/system-context.mmd`
 
 ## 7.3 Use case diagram
 
-Source: `diagrams/use-case.mmd` (unchanged since pre-defense 1).
+Source: `diagrams/use-case.mmd`
+
+- **Purpose:** shows who uses the system and for what; the border of the system follows from it.
+- **Actors:** *Lead* (a customer in the messenger), *Manager* (sales manager of the client), *Operator* (keeps the rules and the knowledge base).
+- **Use cases:** the lead sends messages, answers the questions, asks about products and terms, asks for a person. The manager takes over a chat, reads and corrects the card. The operator changes fields, rules and the knowledge base and reads metrics and traces.
+- **Relations:** every message includes the extraction of the lead data, and this includes the write to the CRM: the card exists before the dialogue ends. A request for a person triggers the handoff.
+- **Why:** the lead has no menu and no commands to learn; everything is said in plain words. The manager works in Bitrix24 and in the same messenger, no new program is added.
+- **Alternatives:** a web form (rejected: customers of the pilot client already write to a messenger); a separate cabinet for the manager (rejected: a second place to look at besides the CRM).
+- **Limitations:** the diagram does not show the order of steps (see 7.6) and the technical administrator, whose tasks are in docs/12.
+- **Link to the code:** message handling in `core/engine.py`; commands of the manager in `core/manager_commands.py`; operator commands in `cli.py`.
 
 ## 7.4 Component diagram
 
@@ -118,8 +127,8 @@ Source: `diagrams/data-flow.mmd`
 
 - **Purpose:** shows where personal data goes, branching and quality control.
 - **Production flow:** message → normalization → retrieval → local LLM → validation → PostgreSQL → Bitrix24. Invalid output after retry goes to a manager.
-- **Evaluation flow:** real dialogues are exported only with the client's consent, anonymized and checked by hand (set T1). Synthetic sets (D, T2–T4) are written by the author. Only synthetic sets may go to the hosted reference model.
-- **Retention:** a scheduled job deletes old messages after a configured number of days (NFR-04).
+- **Evaluation flow:** real dialogues are exported only with the client's consent, anonymized and checked by hand (set T1). Only the synthetic sets (D, T2–T4) may go to the hosted reference model.
+- **Retention:** a scheduled job deletes old messages after `RETENTION_DAYS` and erases the name, the phone and the lead fields of customers without activity for `PERSONAL_DATA_DAYS` (NFR-04).
 - **Limitations:** anonymization is rule-based plus a manual check; a missed name in T1 is possible, so T1 never leaves own servers.
 - **Implementation:** `eval/datasets/`, retention job in `jobs/retention.py`. The export and anonymization of T1 is not written yet: there is no consent for real dialogues.
 
@@ -161,3 +170,21 @@ Source: `diagrams/kb-ingestion.mmd`
 | FR-10 | Configuration loader, ingestion pipeline | KB_DOCUMENT | Configure rules and knowledge base |
 | FR-11 | Trace store, evaluation harness | LLM_TRACE | View metrics and traces |
 | NFR-04, NFR-09 | Local inference, retention job, anonymizer | All customer data | All |
+
+## 7.13 Domain and class diagram
+
+![Figure 10. Domain and class diagram](../diagrams/png/domain.png)
+
+Source: `diagrams/domain.mmd`
+
+- **Purpose:** shows the entities of a lead conversation, the services that change them, and the interfaces that make the channel, the language model and the CRM replaceable.
+- **Elements:**
+  - *Domain:* `Contact`, `Conversation` with its `State`, `Message`, `Lead`, `Handoff`, `CrmSync`, `LlmTrace`, `ManagerNote`.
+  - *Services:* `Engine` handles one message from start to end; `Rules` holds the business rules of the client profile; `CrmSyncService` writes the card and repeats failed writes; `ManagerNotifier` tells the manager and keeps unsent notes; `Retriever` searches the knowledge base.
+  - *Interfaces:* `LLMClient`, `CRMAdapter`, `ChannelSender`, `Embedder` (Python `Protocol` classes).
+  - *Adapters:* one class per external system, plus test versions (`ScriptedLLM`, `MockCRM`, `CollectingSender`).
+- **Why this design:** the model has no reference to the domain objects. It returns text and fields to `Engine`; only code changes the state, computes the class (`Rules.classify`) and writes to the CRM. This makes the decisions testable without a model.
+- **Constraints kept by the model:** one contact per channel and chat; one message per channel message id; at most one lead per conversation; at most one CRM record state per lead; `state_version` prevents two workers from changing one conversation; allowed state changes are listed in `core/state_machine.py`.
+- **Alternatives:** (1) an agent framework where the model calls tools itself, rejected because the order of steps would not be fixed (ADR-02, ADR-09); (2) entities with their own methods instead of services, rejected because one message changes several entities in one transaction.
+- **Limitations:** `Engine` is large (about 1900 lines) and holds most of the dialogue logic; splitting it is technical debt. `Lead.fields` is a JSON dictionary, so its structure is checked by the lead schema in code, not by the database. The diagram leaves out helper classes, the queue and the worker (see the component diagram). `KbDocument` has no relation to other entities and is shown only in the ER diagram.
+- **Link to the code:** entities in `db/models.py`; services in `core/engine.py`, `core/rules.py`, `core/crm_sync.py`, `core/notify.py`, `retrieval/retriever.py`; interfaces in `llm/base.py`, `crm/base.py`, `channels/base.py`, `retrieval/embed.py`; objects are connected in `container.py`.

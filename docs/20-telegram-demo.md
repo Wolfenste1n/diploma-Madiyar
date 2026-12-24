@@ -8,8 +8,8 @@ Goal: show on one inquiry with missing parameters that the agent asks for them, 
 |---|---|
 | Server | Home server, GTX 1650 Super 4 GB, Ubuntu; stack started with `bash deploy/client.sh <client> up -d` |
 | Model | `qwen3.5:4b` (since 23 December 2026; the rehearsal in 20.3 used `qwen2.5:3b`), digest shown by `leadagent check` |
-| Client configuration | TOO «RUKUS», made from the profile `technical_insulation`; knowledge base from the company site and the Rokaflex 2026 catalog (no prices yet) |
-| Bitrix24 | Test portal in Classic CRM mode (with leads), inbound webhook with CRM and notification rights. In Simple mode Bitrix24 turns every lead into a deal at once (found on 12.12, DIP-25) |
+| Client configuration | TOO «RUKUS», made from the profile `technical_insulation`, with the price list of March 2026 (strict mode) |
+| Bitrix24 | Test portal in Simple CRM mode (deals), prepared with `leadagent bitrix-setup`; inbound webhook with the rights `crm` and `im` |
 | Telegram | Pilot bot; the customer writes from a second Telegram account; the manager's chat id is set in `MANAGER_TELEGRAM_CHAT_ID` |
 | Screen | Telegram (customer), Telegram (manager), Bitrix24 lead list, terminal |
 
@@ -19,20 +19,24 @@ Before the demonstration: `leadagent check` shows `llm`, `knowledge_base`, `embe
 
 | Step | Customer writes | Expected result | Evidence |
 |---|---|---|---|
-| 1 | "Здравствуйте, нужна изоляция на трубы" | First reply says that a virtual assistant of RUKUS answers; the agent asks for the pipe diameter and the insulation thickness | Telegram |
-| 2 | "Труба 22 мм, толщина 13" | The agent asks for the volume; a lead appears in Bitrix24 with status "In progress" | Telegram, Bitrix24 |
-| 3 | "300 метров" | The agent asks for the city | Telegram |
-| 4 | "Темиртау, нужно на этой неделе" | The agent asks for the phone | Telegram |
-| 5 | Phone number | Summary of the inquiry with a request to confirm | Telegram |
-| 6 | "Да" | Lead card complete in Bitrix24: material, size, volume, city, deadline, phone, the class (HOT) and the chat in the comment; status "Processed"; the manager gets a notification | Bitrix24, manager chat |
-| 7 | (terminal) `leadagent redeliver telegram <chat id>` | The last message passes through the intake again and is ignored: `ignored: true`, counts of messages and leads unchanged; no new reply in Telegram; still one lead in Bitrix24 | Terminal, Telegram, Bitrix24 |
-| 8 | "Позовите менеджера" | The request is accepted already; the chat is handed over. One reply that a manager will answer; the manager gets a notification with the chat code | Telegram, manager chat |
-| 9 | "Алло, есть кто?" | No automatic reply | Telegram |
-| 10 | (manager) `/r <code> Здравствуйте, подготовлю КП до обеда` | The customer receives the manager's text from the bot | Telegram |
+| 1 | "Здравствуйте, сколько стоит пеноплекс 50?" | The first reply says that a virtual assistant answers and sends the price list; then the line of the price list (₸ per m³) and the question about the volume. A deal appears in Bitrix24 in the stage "Бот собирает заявку" | Telegram, Bitrix24 |
+| 2 | "200" | "200 — это листы, упаковки, рулоны, м² или м³?" | Telegram |
+| 3 | "листов, а гарантия есть?" | The unit is stored; the question goes to the manager as a note, the dialogue goes on | Telegram, manager chat |
+| 4 | "Темиртау" | The agent asks for the deadline | Telegram |
+| 5 | "на следующей неделе" | The agent asks for the phone | Telegram |
+| 6 | Phone number, then the name | Summary of the request and "Всё верно?" | Telegram |
+| 7 | "Да, но нужно 250 листов" | The summary again with 250: a correction is not a confirmation | Telegram |
+| 8 | "Да" | "Заявка принята". The deal moves to "Заявка готова: позвонить", its fields are filled, the title says "Пеноплекс 50 мм, 250 листов, Темиртау", there is a task "Позвонить клиенту"; the manager gets a notification | Bitrix24, manager chat |
+| 9 | (terminal) `leadagent redeliver telegram <chat id>` | The last message passes through the intake again and is ignored: `ignored: true`; no new reply, still one deal | Terminal, Telegram, Bitrix24 |
+| 10 | "Позовите менеджера" | The chat is handed over: one reply, a note with the chat code for the manager | Telegram, manager chat |
+| 11 | "Алло, есть кто?" | No automatic reply | Telegram |
+| 12 | (manager) `/r <code> Здравствуйте, подготовлю КП до обеда` | The customer receives the manager's text from the bot | Telegram |
 
-Optional steps for the borderline cases in section 18.3: a photo of a specification (immediate handoff, HOT) and "нужно сегодня, диаметр не знаю" (immediate handoff, HOT).
+The same dialogue in Kazakh (short): "Сәлеметсіз бе, пеноплекс 50 мм керек" → "30 қаптама" → "Қарағанды" → "келесі аптада" → phone → name → "иә, дұрыс".
 
-Step 7 reproduces what happens when Telegram sends the same update twice (for example, after a restart before the bot has confirmed it). The same protection is covered by the automatic test `test_redelivered_message_is_ignored`.
+Optional steps: a photo of a specification (immediate handoff, HOT); "ой, отмените, уже купили" before the confirmation (the request is closed, the manager is told); "нужно ОСП 12 мм" (not in the price list: the request is taken, the manager decides).
+
+Step 9 reproduces what happens when Telegram sends the same update twice (for example, after a restart before the bot has confirmed it). The same protection is covered by the automatic test `test_redelivered_message_is_ignored`.
 
 ## 20.3 Rehearsal on 12 December 2026
 
@@ -41,10 +45,10 @@ A full dialogue was run on the home server through the Telegram bot with the tes
 | Check | Result |
 |---|---|
 | Missing parameters asked, card built, lead in Bitrix24 | Yes: one lead, updated by stage, confirmed by the customer |
-| Repeated delivery (step 7) | `ignored: true`; messages 36 → 36, leads 2 → 2 |
+| Repeated delivery (now step 9) | `ignored: true`; messages 36 → 36, leads 2 → 2 |
 | Silence after handoff | Covered by the automatic test `test_handoff_on_request_reads_the_message_first` (no reply to "Алло?", the manager is notified); to be shown live at the meeting |
 | Problems found | Replies took 11–24 s because the model ran on the CPU after a reboot (fixed, 1.2 s per model call on the GPU); a corrected city and phone were not always taken; a correct total was blocked; the portal works in Simple CRM mode. Fixes: PR #4, DIP-23, DIP-25 |
 
 ## 20.4 Recording
 
-The demonstration is recorded as a screen video; the Bitrix24 lead and the terminal output of step 7 are kept as screenshots and linked in DIP-12.
+The demonstration is recorded as a screen video; the Bitrix24 deal and the terminal output of step 9 are kept as screenshots and linked in DIP-12.

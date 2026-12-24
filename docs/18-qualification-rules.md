@@ -79,6 +79,19 @@ The agent returns to the chat when the manager gives it back (`/release`), close
 - "Да, но нужно 200 м2" is a correction, not a confirmation: the card is shown again.
 - After a confirmed request a correction or a cancellation goes to the manager, a request for a person or a complaint hands the chat over, a new product starts a new request.
 
+### Questions, terms and the course of the dialogue (25.12.2026)
+
+These rules are switched on in the client configuration (`handoff.model_needs_human: soft`); the general profile keeps the earlier behaviour.
+
+- **Contract, invoice, deferred payment:** the manager gets a note at once and the class is not higher than WARM, as agreed on 14.12. New: the agent does not stop, it says that the manager prepares the documents and collects the rest of the request. *To be confirmed by the manager.*
+- **A question the agent cannot answer** (a guarantee, a payment method, a property of a product) goes to the manager as a note; the dialogue continues. A complaint, a request for a person or a file still hands the chat over.
+- **A product outside the price list:** the agent says that there is no fixed price, takes the request, the manager decides.
+- **Size and unit are asked:** "Пеноплекс" without a thickness or "200" without a unit is not a complete request. "Не знаю" is a valid answer: the manager chooses.
+- **A cancelled request** ("отмените, уже купил") is closed with the class COLD and the manager is told.
+- **"Да, 12 пачек"** with the values of the card is a confirmation; with another value it is a correction.
+- **Kazakh:** a question without a prepared Kazakh answer is passed to the manager; the model does not answer it freely.
+- The earlier rule stays: the agent does not calculate the amount of material. The calculation from the price list exists in the code and is switched off (`price_list.per_unit`).
+
 ## 18.5 Questions for the manager
 
 1. Do the three classes and their meaning match how inquiries are handled now?

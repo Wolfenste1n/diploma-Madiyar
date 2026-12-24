@@ -71,6 +71,7 @@ All settings are environment variables in `.env` (example with placeholders: `ag
 | `BITRIX24_ENTITY`, `CRM_SYNC_MODE` | `lead`, `deal` or `auto`; `progressive` (after every message) or `final` | `lead`, `progressive` |
 | `QUALIFICATION_CONFIG` | Business rules of the client | `config/qualification.yaml` |
 | `RETENTION_DAYS` | Days before old messages are deleted | `90` |
+| `PERSONAL_DATA_DAYS` | Days without a message after which the name, the phone and the lead fields are erased; `0` switches it off | `365` |
 | `ADMIN_TOKEN` | Token for admin endpoints | secret |
 
 Settings of the client profile (YAML) that change what the agent may say or when it writes to the manager:
@@ -81,6 +82,18 @@ Settings of the client profile (YAML) that change what the agent may say or when
 | `price_list.model_prices` | `false`: only code writes prices, any sum named by the model is removed |
 | `price_list.off_list_info[].order` | The product can be supplied to order: the request is taken, availability is left to the manager |
 | `ask_name` | `true`: the name is not taken from the messenger profile, the customer is asked how to address him; the name becomes a required field |
+| `handoff.model_needs_human` | `soft`: a question without an answer, an invoice or a contract is passed to the manager as a note and the dialogue goes on; `hard`: the chat is handed over |
+| `details_need` | What the description of a product must contain (a thickness, a layer, a density) and the question that asks for it, in Russian and Kazakh |
+| `unit_question` | The question about the unit after a bare number ("200 — это листы, упаковки …?") |
+| `size_slang` | Categories where "пятёрка", "сотка", "5 см" mean a thickness |
+| `fast_answers` | `true`: a plain value (a phone, a city, a date, an amount) is read by code without a call of the model |
+| `fallback_questions_again` | Shorter questions for the second time |
+| `replies.quick_answers[].when` | `always`: advice, also without a question mark, once per dialogue; `any`: every time |
+| `replies.kazakh_free_text` | `false`: a Kazakh question without a prepared answer goes to the manager |
+| `price_list.per_unit` | `true`: the price of a sheet or a pack and the number of packs for an area are counted by code from the line of the price list (off by default) |
+| `not_required_when` | Fields that are not asked in some cases, for example the city when the customer collects the goods |
+| `categories_kk` | Names of the categories in the card shown to a Kazakh customer |
+| `messages.cancelled`, `messages.handoff_wait` | Answer to a cancelled request; answer to "когда мне ответят?" after a handoff |
 | `notifications.first_note` | `true`: the manager gets a short note as soon as a product is named, not only when the request is ready |
 | `notifications.defer_outside_hours` | `true`: notes about requests that are not HOT wait for working hours |
 
@@ -110,5 +123,5 @@ Implementations: `OllamaClient`, `ReferenceClient` (evaluation only) and `Script
 |---|---|---|
 | Telegram Bot API | `getUpdates`, `sendMessage`, `sendChatAction`, `copyMessage` (a file for the manager) | [23] |
 | WhatsApp Cloud API | webhook for messages, `messages` endpoint for replies, templates outside the 24-hour window | [22] |
-| Bitrix24 REST API | `crm.lead.*` or `crm.deal.*` with `crm.contact.*` (`add`, `update`, `get`, `list`), `crm.duplicate.findbycomm` (contact by phone), `crm.settings.mode.get`, `im.notify.*` (manager notification) | [24] |
+| Bitrix24 REST API | `crm.lead.*` or `crm.deal.*` with `crm.contact.*` (`add`, `update`, `get`, `list`), `crm.duplicate.findbycomm` (contact by phone), `crm.settings.mode.get`, `im.notify.*` (manager notification), `crm.activity.todo.add` (a task to call the customer); once at the setup: `crm.deal.userfield.*`, `crm.status.*`, `crm.deal.details.configuration.*` | [24] |
 | Ollama API | `/api/chat` with `format` (JSON schema), `/api/embed`, `/api/tags` | Ollama documentation |

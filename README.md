@@ -73,6 +73,15 @@ pip install -r requirements-dev.txt && pip install -e . && pytest -q
 | Qualification rules (HOT, WARM, COLD) | [docs/18](docs/18-qualification-rules.md) |
 | Pilot baseline | [docs/19](docs/19-pilot-baseline.md) |
 | Telegram demonstration | [docs/20](docs/20-telegram-demo.md) |
+| Test report and defect log | [docs/21](docs/21-test-report-and-defect-log.md) |
+| Project charter | [docs/22](docs/22-project-charter.md) |
+| Risk register with costs | [docs/23](docs/23-risk-register.md) |
+| Plan and progress | [docs/24](docs/24-plan-and-progress.md) |
+| Architecture decision records | [docs/25](docs/25-decision-records.md) |
+| Standards and requirements of Kazakhstan | [docs/26](docs/26-standards-and-national-requirements.md) |
+| Traceability from requirements to tests | [docs/27](docs/27-traceability.md) |
+| Data sheet, ethics, accessibility | [docs/28](docs/28-data-and-ethics.md) |
+| Text about personal data (draft) | [docs/29](docs/29-consent-text.md) |
 
 ## Repository structure
 

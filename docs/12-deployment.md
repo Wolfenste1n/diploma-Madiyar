@@ -43,12 +43,13 @@ Several clients on one server: `bash deploy/new_client.sh <name> <profile>`, the
 
 1. In Bitrix24 create an inbound webhook with the scopes `crm` and `im` and put the URL into `BITRIX24_WEBHOOK_URL`.
 2. For tests set `CRM_ADAPTER=mock`; for the pilot `CRM_ADAPTER=bitrix24`. If the portal works without leads (Simple CRM mode), set `BITRIX24_ENTITY=deal` or `auto`.
+3. Prepare the portal once: `leadagent bitrix-setup`. It creates the fields of the request, names the stages of the default pipeline and sets one layout of the deal card for everybody. The webhook needs the rights of an administrator for this step. On a portal where the client already works with his own pipeline use `leadagent bitrix-setup --keep-stages`.
 
 ## 12.6 Backups and restore
 
 - `bash deploy/backup.sh` saves the database with `pg_dump` into `~/leadagent-backups` (or `BACKUP_DIR`) and deletes copies older than 14 days; for a client stack: `bash deploy/backup.sh <client>`. The line for cron is in the file.
 - The knowledge base is not copied: it is loaded again from `kb/` with `leadagent ingest`. Copies of `kb/`, `config/` and `.env` are kept separately by the administrator.
-- Restore: stop `api`, `worker` and `telegram`, then `docker compose exec -T postgres pg_restore -U leadagent -d leadagent --clean --if-exists < FILE.dump` and start them again. A restore on a test database is test case TC-23 and has not been done yet.
+- Restore: stop `api`, `worker` and `telegram`, then `docker compose exec -T postgres pg_restore -U leadagent -d leadagent --clean --if-exists < FILE.dump` and start them again. A restore on a test database is test case TC-23 (docs/16).
 
 ## 12.7 Running the tests and the evaluation
 
