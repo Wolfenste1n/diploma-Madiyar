@@ -20,7 +20,7 @@
 
 Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; agreement is reported as Cohen's kappa. Test sets are frozen before tuning; tuning uses only D. A set whose errors were used for corrections becomes a development set, and a new one is written for the final numbers.
 
-State on 24 December 2026: all dialogues are synthetic and have one set of labels; there is no second annotator yet, so agreement is not reported. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026. The class of a synthetic dialogue is computed from the gold fields by the same rules as in the agent, so macro-F1 shows the effect of extraction errors, not agreement with a human; agreement needs classes given by the manager.
+State on 25 December 2026: all dialogues are synthetic and have one set of labels; there is no second annotator yet, so agreement is not reported. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026; `insulation_test4` (45 dialogues) was fixed by its hash and run once on 25 December 2026. Both have since been used for corrections, so a new set is needed for the next numbers. The class of a synthetic dialogue is computed from the gold fields by the same rules as in the agent, so macro-F1 shows the effect of extraction errors, not agreement with a human; agreement needs classes given by the manager.
 
 ## 9.3 Outcome metrics
 
