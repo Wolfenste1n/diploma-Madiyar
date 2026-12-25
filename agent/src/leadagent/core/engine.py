@@ -1189,6 +1189,10 @@ class Engine:
             value = getattr(out.lead, name)
             if not value:
                 continue
+            if not self.options.use_validation:
+                # Baseline B2 and ablation A1: what the model wrote is stored as it is, only the phone gets its usual form.
+                merged[name] = (textutil.normalize_phone(value) or value) if name == "phone" else value
+                continue
             if name == "name":
                 value = textutil.clean_name(value)
                 if not value:
