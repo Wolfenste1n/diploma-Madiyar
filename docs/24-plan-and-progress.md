@@ -29,8 +29,8 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 13 | Quick messages, repeated orders, Kazakh texts | DIP-46 | Should / Major | FR-21, NFR-06 | In review | 29 Dec | #60 open |
 | 14 | Dialogue engine split into smaller modules | DIP-47 | Should / Normal | NFR-08 | In review | 30 Dec | #64 open |
 | 15 | Ready answers as buttons in Telegram | DIP-48 | Could / Normal | FR-20 | In review | 30 Dec | #65 open |
-| 16 | Forty difficult synthetic dialogues read one by one, corrections of the bot | DIP-49 | Must | FR-04, FR-15, FR-22, FR-23 | In review | 28 Dec | open |
-| 17 | Documents, diagrams, search protocol, draft of the thesis text | DIP-50 | Must | — | In review | 30 Dec | open |
+| 16 | Forty difficult synthetic dialogues read one by one, corrections of the bot | DIP-49 | Must | FR-04, FR-15, FR-22, FR-23 | In review | 28 Dec | #68 open |
+| 17 | Documents, diagrams, search protocol, draft of the thesis text | DIP-50 | Must | — | In review | 30 Dec | #69 open |
 | 18 | Working instructions, test results, diagrams | DIP-40 | Should | — | In review | none | #48 open |
 | 19 | Ask the customer's name | DIP-41 | Should | FR-04 | In review | none | #50 open |
 | 20 | Model selection experiment E1 | DIP-23 | Should / Major | NFR-06, NFR-10 | In progress | 4 Jan | #40, #45 merged, #51 open |
@@ -287,7 +287,7 @@ The cost index (CPI) and the effort variance are **not given**: they need actual
 
 | Question | Evidence |
 |---|---|
-| Is finished work integrated? | 24 of 37 pull requests merged, 12 open (#48, #50, #51, #56, #57, #58, #60, #63, #64, #65 and those of DIP-49 and DIP-50), 1 closed without a merge (#29, replaced by #30). `main` is therefore older than the working version |
+| Is finished work integrated? | 24 of 37 pull requests merged, 12 open (#48, #50, #51, #56, #57, #58, #60, #63, #64, #65, #68, #69), 1 closed without a merge (#29, replaced by #30). `main` is therefore older than the working version |
 | Is work waiting? | Pull requests #26 and #27 waited from 15 to 21 December. The twelve open ones are from 24 and 25 December; each contains the previous one, so they are merged in the order of the list above, with #60 before #63 |
 | Is quality checked before the merge? | Tests, ruff and mypy are run locally before every pull request; CI is prepared but not enabled, and no pull request has a recorded review yet |
 
