@@ -664,6 +664,9 @@ class Engine(CardFields):
             rf"(?i)\d\s*{UNIT_RE}", text)  # "80 рулонов ЭПП и 80 ЭКП" is an order; "не знаю, посоветуйте" was about the thickness
         quick = (self.rules.quick_answer(mtext, lang, question=asks and "size_to_manager" not in res.flags, advice=advice)
                  if self.options.use_state_machine else "")
+        about = self.rules.category_hits(quick) if quick else {}
+        if about and fields.get("product_category") not in (None, "", "other", *about) and not prices and not self.rules.category_hits(mtext).keys() & about.keys():
+            quick = ""  # "мазать стены погреба от сырости" is about mastic, the ready answer about walls speaks of wool
         if quick and quick in self.rules.consultations and any(quick in (body or "") for d, body in t.history if d == "out"):
             quick = ""  # "А стяжка его не продавит?" after the advice about floors: not the same text again
             if soft and asks and reply and any(f.startswith("blocked") for f in res.flags):
@@ -760,7 +763,7 @@ class Engine(CardFields):
                 t.conv.state = state
                 card = confirmation_text(fields, self.rules, t.language)
                 if {"price_answer", "quick_answer", "bot_question"} & set(res.flags) or (
-                        textutil.looks_like_question(text) and reply):
+                        textutil.looks_like_question(text) and reply and not {"number_corrected", "list_changed"} & set(res.flags)):
                     # The customer asks before he confirms: first the answer, then the card (the whole card once).
                     shown = any(card in (body or "") for d, body in t.history if d == "out")
                     card = f"{reply}\n\n{self.rules.msg('confirm_question', t.language) if shown else card}".strip()
@@ -1060,11 +1063,11 @@ class Engine(CardFields):
 
             # Only questions the customer passed over count, not those he met with a question of his own.
             passed_over = sum(1 for (d, body), (d2, answer) in zip(turns, turns[1:], strict=False)
-                              if d == "out" and was_asked(body) and d2 == "in" and not self._gives_data(answer)
+                              if d == "out" and was_asked(body) and d2 == "in" and not self._gives_data(answer) and not self.rules.grievance(answer)
                               and not textutil.looks_like_question(answer) and not _WILL_ANSWER_RE.search(answer))
             asks = sum(1 for d, body in t.history if d == "out" and was_asked(body))
             # Without a product or a phone there is nothing to go on with, so one more try before the manager is called.
-            patience = 3 if asked in ("product_category", "phone") and len(text.split()) <= 4 and not _REFUSES_TO_SAY_RE.search(text) else 2
+            patience = 3 if asked in ("product_category", "phone") and (len(text.split()) <= 4 or asked == "product_category") and not _REFUSES_TO_SAY_RE.search(text) else 2
             if asks < MAX_ASKS and (promised or passed_over < patience):
                 return False
             res.flags.append(f"gave_up:{asked}")

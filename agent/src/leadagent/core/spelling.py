@@ -85,7 +85,7 @@ def kazakh_letters(text: str) -> str:
         right = _KAZAKH[said.lower()]
         return right[:1].upper() + right[1:] if said[:1].isupper() else right
     out = _KAZAKH_RE.sub(stem, text)
-    if re.search(r"(?i)[әғқңөұүһі]|(?<!\w)(?:керек|дана|шелек|рулон|апта)", out):
+    if re.search(r"(?i)[әғқңөұүһі]|(?<!\w)(?:керек|дана|шелек|рулон|апта|алайын|аламын|пачка|емес)", out):
         out = re.sub(r"(?i)(?<!\w)(" + "|".join(_WHOLE_WORDS) + r")(?!\w)",
                      lambda m: _WHOLE_WORDS[m.group(1).lower()].capitalize() if m.group(1)[0].isupper() else _WHOLE_WORDS[m.group(1).lower()], out)
 
@@ -125,6 +125,7 @@ def phone_in_words(text: str) -> str:
 def readable(text: str, latin: bool = False, keep: set[str] | frozenset[str] = frozenset()) -> str:
     """The message as the rules read it. latin: the customer has already written in Latin letters in this dialogue."""
     out = from_latin(text, keep) if typed_in_latin(text) or (latin and not re.search(r"[а-яёәғқңөұүһі]", text, re.IGNORECASE)) else text
+    out = re.sub(r"(?i)(?<=\d)(\s*)mm(?!\w)", r"\1мм", out)  # "50mm"
     return phone_in_words(kazakh_letters(out))
 
 
