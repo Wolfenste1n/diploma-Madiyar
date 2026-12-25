@@ -43,6 +43,8 @@ from leadagent.core.phrases import (
 from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules, amount_in, amounts_said
 from leadagent.core.turn import EngineOptions, Said, TurnResult, _Turn
 
+_MM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*мм(?!\w)", re.IGNORECASE)
+
 
 class CardFields:
     """Part of the engine that works only with the rules of the client and the texts of the customer."""
@@ -223,6 +225,8 @@ class CardFields:
             fields["product_details"] = textutil.slang_sizes(str(fields.get("product_details") or ""))
         self._keep_items(fields, before, m.text, res)
         self._name_the_product(fields, before, m, res)
+        det = str(fields.get("product_details") or "")
+        fields["product_details"] = re.sub(r"(?i)^\S+\s+емес[\s,]+(?=\S)", "", det) or det  # "рокквул емес роклайт"
         if (fields.get("intent") in ("", None, "other", "availability") and fields.get("quantity")
                 and fields.get("product_category") not in ("", None, "other")):
             fields["intent"] = "buy"  # "Пеноплекс есть? Нужно 30 пачек": the amount is named, so it is an order
@@ -313,6 +317,13 @@ class CardFields:
     def _read_replacement(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """"В конце 73, а не 37", "не 100, а 150 квадратов": the number is replaced where it stands, and nowhere else."""
         pair = spelling.replaced_number(m.text)
+        known = str(before.get("product_details") or "")
+        if not pair and not m.phone and "?" not in m.text and "; " not in known and not self.rules.category_hits(m.fixed):
+            said, had = _MM_RE.findall(m.text), _MM_RE.findall(known)
+            if len(said) == len(had) == 1 and said != had and not self.rules.quantity_in(m.text):
+                fields["product_details"] = known.replace(had[0], said[0], 1)  # "5 мм екен" after "4 мм"
+                res.flags.append("number_corrected")
+                return
         if not pair or m.phone:
             return
         old, new = pair
@@ -338,7 +349,7 @@ class CardFields:
 
     def _read_name(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """The name the customer gives himself, or his wish not to give it."""
-        if self.rules.ask_name and m.phone and not fields.get("name"):
+        if self.rules.ask_name and m.phone:
             # "8 701 123 45 67, Камилла": the number and the name in one message.
             rest = re.sub(r"[\d\s()+.,;-]+", " ", m.text).strip()
             if 1 <= len(rest.split()) <= 2 and rest[:1].isupper() and not self.rules.city_in(rest) and self.rules.name_in_answer(rest):
@@ -781,7 +792,8 @@ class CardFields:
             fields["product_details"] = self.rules.unknown_value  # "размер трубы не знаю": the manager helps
             res.flags.append("unknown:product_details")
             return
-        sizes = [" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(text)]
+        amount = re.findall(r"\d+(?:[.,]\d+)?", str(fields.get("quantity") or "").split(" ")[0])
+        sizes = [x for x in (" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(text)) if re.findall(r"\d+(?:[.,]\d+)?", x)[:1] != amount or "мм" in x]
         if sizes:
             fields["product_details"] = ", ".join([det, *sizes])
             res.flags.append("size_added")
@@ -866,6 +878,8 @@ class CardFields:
         """"Отмените, муж уже купил": the customer needs nothing any more; "передумал, давайте 100 мм" is a correction."""
         if self.rules.confirmation(text) or self.rules.leans_yes(text):
             return False  # "Да, больше ничего не нужно" confirms the request
+        if re.search(r"(?i)\b(?:артық|артык|басқа|баска|тағы|тагы|больше|кроме|ещ[её])\b.{0,20}(?:ештеңе|ештене|ничего|ничо)|ничего\s+больше", text):
+            return False  # "жоқ, артық ештеңе керек емес": nothing more is needed, the order stays
         return bool(self.rules.msg("cancelled") and _REFUSES_RE.search(text) and "?" not in text and not re.search(r"\d", text)
                     and (fields.get("product_category") or fields.get("product_details"))
                     and not self.rules.category_hits(self.rules.fix_typos(text)) and not self.rules.city_in(text)

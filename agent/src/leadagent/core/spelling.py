@@ -15,18 +15,21 @@ from leadagent.core import textutil
 _LATIN_SURE = re.compile(
     r"(?i)(?<![\w@.])(?:nado|nuzh\w+|skol'?ko|stoit|spasibo|zdra\w+|privet|nedel\w+|listov|lista|rulon\w*|pach\w+|upakov\w+|kupit'?|zavtra|segodn\w+|dostav\w+"
     r"|skidk\w+|krysh\w+|utepl\w+|minvat\w*|membran[auy]|mastik\w*|voz'?mu|verno|pravil'?no|sal[ea]m\w*|kerek|qansha|kansha|qancha|bagas\w+|ra[qkh]+met|kelesi"
-    r"|apta\w*|q[ay]b[yi]rg\w+|shat[yi]r\w*|durys|d[uo]r[iy]s|qaptama|paraq|zhoq|joq|zhaqs\w+|penopleks|tsena|cena|pochem|dlya)(?!\w)")
+    r"|apta\w*|q[ay]b[yi]rg\w+|shat[yi]r\w*|durys|d[uo]r[iy]s|qaptama|paraq|zhoq|joq|jok|aidan|keiin|jetk\w+|zhetk\w+|bere\w*siz\w*|magan|emes|zhaqs\w+|penopleks|tsena|cena|pochem|dlya)(?!\w)")
+_LATIN_KAZAKH = re.compile(r"(?i)(?<![\w@.])(?:sal[ea]m\w*|kerek|[qk]ansha|bagas\w+|kelesi|apta\w*|bar\s*ma|beresiz\w*|jetki\w+|zhetki\w+|ma[gğ]an|emes|aidan|keiin|r[ae][qkh]+met|durys|j[ao][qk]\w*)(?!\w)")
 _LATIN_SHORT = {"da", "net", "ia", "iya", "est", "est'", "bar", "ma", "na", "i", "po", "mne", "nam", "eto", "tak", "zhok"}
 _PAIRS = [("shch", "щ"), ("zh", "ж"), ("kh", "х"), ("ch", "ч"), ("sh", "ш"), ("ts", "ц"), ("yu", "ю"), ("ya", "я"), ("yo", "ё"), ("ye", "е"), ("ia", "ия")]
 _LETTERS = dict(zip("abcdefghijklmnopqrstuvwxz", ["а", "б", "к", "д", "е", "ф", "г", "х", "и", "ж", "к", "л", "м", "н", "о", "п", "қ", "р", "с", "т", "у", "в",
                                                   "в", "кс", "з"], strict=True))
 
 
-def _latin_word(word: str) -> str:
+def _latin_word(word: str, kazakh: bool = False) -> str:
     low = word.lower().replace("’", "'")
     if low in ("ia", "iya"):
         return "иә"
-    kazakh = "q" in low
+    kazakh = kazakh or "q" in low
+    if kazakh:
+        low = low.replace("w", "sh")  # "kuwti"
     for pair, letter in _PAIRS:
         low = low.replace(pair, letter)
     out = ""
@@ -34,7 +37,7 @@ def _latin_word(word: str) -> str:
         after_vowel = out[-1:] in tuple("аеёиоуыэюя")
         if ch == "y":
             out += "й" if after_vowel else "ы"
-        elif ch == "i" and after_vowel and kazakh:
+        elif ch == "i" and (after_vowel and kazakh or out[-1:] in ("а", "е") and out[-1:]):
             out += "й"  # "Maiqudyq"
         elif ch == "'":
             out += "ь" if out else ""
@@ -55,11 +58,20 @@ def typed_in_latin(text: str) -> bool:
 def from_latin(text: str, keep: set[str] | frozenset[str] = frozenset()) -> str:
     """The message in Cyrillic letters. keep: brand words of the price list that stay as they are ("carbon", "logicroof");
     sizes ("50mm"), addresses and links stay too."""
+    kazakh = bool(_LATIN_KAZAKH.search(text))
+    mixed = bool(re.search(r"[а-яёәғқңөұүһі]", text, re.IGNORECASE))
+
+    def word(w: re.Match[str]) -> str:
+        said = w.group(0)
+        if said.lower() in keep or (mixed and not _LATIN_SURE.fullmatch(said)):
+            return said  # "маған Carbon ECO керек": only words known for sure are changed in a mixed message
+        return _latin_word(said, kazakh)
+
     def chunk(m: re.Match[str]) -> str:
         part = m.group(0)
         if re.search(r"[@/]|\w\.\w|\d", part):
             return part
-        return re.sub(r"[A-Za-z][A-Za-z'’]*", lambda w: w.group(0) if w.group(0).lower() in keep else _latin_word(w.group(0)), part)
+        return re.sub(r"[A-Za-z][A-Za-z'’]*", word, part)
     return re.sub(r"\S+", chunk, text)
 
 
@@ -70,7 +82,7 @@ _KAZAKH = {
     "дуйсенби": "дүйсенбі", "сейсенби": "сейсенбі", "сарсенби": "сәрсенбі", "сәрсенби": "сәрсенбі", "бейсенби": "бейсенбі", "жексенби": "жексенбі",
     "сенбиге": "сенбіге", "сенбиде": "сенбіде", "сенби ": "сенбі ", "дейин": "дейін", "кейин": "кейін", "келеси": "келесі", "ертен": "ертең", "бугин": "бүгін",
     "елулик": "елулік", "отыздык": "отыздық", "жуздик": "жүздік", "кырык": "қырық", "жетпис": "жетпіс", "токсан": "тоқсан", "сегиз": "сегіз", "тогыз": "тоғыз",
-    "еки": "екі", "екы": "екі", "биринши": "бірінші", "кыркуйе": "қыркүйе", "бейсенбы": "бейсенбі", "алып кетем": "алып кетем", "жиырма": "жиырма", "парак": "парақ", "каптама": "қаптама", "аягы": "аяғы", "ортасы": "ортасы", "керек емес": "керек емес",
+    "аидан": "айдан", "кеиин": "кейін", "кейн": "кейін", "еки": "екі", "екы": "екі", "биринши": "бірінші", "кыркуйе": "қыркүйе", "бейсенбы": "бейсенбі", "алып кетем": "алып кетем", "жиырма": "жиырма", "парак": "парақ", "каптама": "қаптама", "аягы": "аяғы", "ортасы": "ортасы", "керек емес": "керек емес",
 }
 _KAZAKH_RE = re.compile(r"(?i)(?<!\w)(" + "|".join(sorted(map(re.escape, _KAZAKH), key=len, reverse=True)) + r")")
 _WHOLE_WORDS = {"уш": "үш", "жуз": "жүз", "бир": "бір", "жети": "жеті", "сенби": "сенбі", "жок": "жоқ", "ия": "иә"}
@@ -148,6 +160,20 @@ def phone_in_words(text: str) -> str:
     return _SPOKEN_RE.sub(digits, text.replace("ё", "е")) if _SPOKEN_RE.search(text) else text
 
 
+# "Aстана", "пеноплекc": a Latin letter that looks like the Cyrillic one inside a Cyrillic word.
+_LOOKALIKE = str.maketrans("AaBEeKkMHOoPpCcTXxyi", "АаВЕеКкМНОоРрСсТХхуі")
+_LOOKALIKE_RE = re.compile(r"(?<![\w@.])(?=[^\W\d_]*[а-яёәғқңөұүһі])(?=[^\W\d_]*[A-Za-z])[а-яёәғқңөұүһіAaBEeKkMHOoPpCcTXxyi]{3,}(?!\w)", re.IGNORECASE)
+_HALF_RE = re.compile(r"(?i)(?<!\w)(бір|бир|екі|еки|үш|уш|төрт|торт|бес|алты|жеті|он|\d{1,3})\s+жарым(?!\w)")
+_HALVES = {"бір": 1, "бир": 1, "екі": 2, "еки": 2, "үш": 3, "уш": 3, "төрт": 4, "торт": 4, "бес": 5, "алты": 6, "жеті": 7, "он": 10}
+
+
+def halves(text: str) -> str:
+    """"бір жарым куб", "полтора куба" -> "1,5 куб"."""
+    out = _HALF_RE.sub(lambda m: f"{_HALVES.get(m.group(1).lower(), m.group(1))},5", text)
+    out = re.sub(r"(?i)(?<!\w)(?:полтор[аы]|полторашк\w*)(?=\s+(?:куб|м3|м³|тонн|рулон|пач|упаков|метр|литр|мм|миллим))", "1,5", out)
+    return re.sub(r"(?i)(?<!\w)(?:жарты|пол-?)\s*(?=(?:куб|рулон|пач|тонн|қаптам|упаков))", "0,5 ", out)
+
+
 _SIZE_WORDS = {**{w: str(n) for w, n in _ANY_NUMBER.items()}, "бір": "1", "екі": "2", "үш": "3", "төрт": "4", "бес": "5", "алты": "6", "жеті": "7", "сегіз": "8", "тоғыз": "9",
                "он": "10", "жиырма": "20", "отыз": "30", "қырық": "40", "елу": "50", "алпыс": "60", "жетпіс": "70", "сексен": "80", "тоқсан": "90", "жүз": "100"}
 _SIZE_IN_WORDS_RE = re.compile(r"(?i)(?<!\w)((?:(?:" + "|".join(sorted(_SIZE_WORDS, key=len, reverse=True)) + r")\s+){1,3})(мм|мил+им\w*|см|сантим\w*)(?!\w)")
@@ -161,9 +187,12 @@ def sizes_in_words(text: str) -> str:
 
 def readable(text: str, latin: bool = False, keep: set[str] | frozenset[str] = frozenset()) -> str:
     """The message as the rules read it. latin: the customer has already written in Latin letters in this dialogue."""
+    text = _LOOKALIKE_RE.sub(lambda m: m.group(0).translate(_LOOKALIKE), text)
+    if re.search(r"[а-яё]", text, re.IGNORECASE) and _LATIN_SURE.search(text):
+        text = from_latin(text, keep)
     out = from_latin(text, keep) if typed_in_latin(text) or (latin and not re.search(r"[а-яёәғқңөұүһі]", text, re.IGNORECASE)) else text
     out = re.sub(r"(?i)(?<=\d)(\s*)mm(?!\w)", r"\1мм", out)  # "50mm"
-    return phone_in_words(sizes_in_words(kazakh_letters(out)))
+    return phone_in_words(sizes_in_words(halves(kazakh_letters(out))))
 
 
 # ------------------------------------------------------------------ "73, а не 37"

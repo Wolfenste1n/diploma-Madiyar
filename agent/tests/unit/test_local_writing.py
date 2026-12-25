@@ -89,3 +89,32 @@ async def test_size_said_later_and_the_way_to_get_the_goods(seller: Shop) -> Non
     await say(c, "Нужен геотекстиль, 6 рулонов")
     assert "200 г" in (await say(c, "200 г/м2 плотность")).fields["product_details"]
     assert (await say(c, "доставка не нужна, сам заберу")).fields["fulfilment"] == "pickup"
+
+
+@pytest.mark.parametrize(("typed", "read"), [("бир жарым куб", "1,5 куб"), ("полтора куба", "1,5 куба"), ("Aстана", "Астана"), ("тoлщина 60 мм, 50 лиcт", "толщина 60 мм, 50 лист"),
+                                             ("salem, маған Carbon ECO керек", "салем, маған Carbon ECO керек"), ("bir aidan keiin", "бір айдан кейін"), ("kuwti", "kuwti")])
+def test_halves_lookalikes_and_mixed_messages(typed: str, read: str) -> None:
+    assert readable(typed, keep={"carbon", "eco"}) == read
+
+
+async def test_only_the_size_is_corrected(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    await order(c, llm)
+    r = await say(c, "80 мм екен")
+    assert r.fields["product_details"] == "пеноплекс 80 мм" and r.fields["quantity"] == "20 листов"
+
+
+async def test_nothing_more_is_needed_does_not_cancel(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    c.rules.messages |= {"cancelled": "Заявку закрыл."}
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"), OK]
+    await say(c, "Нужен пеноплекс 50 мм")
+    assert (await say(c, "жоқ, артық ештеңе керек емес")).state == "Collecting"
+
+
+async def test_address_word_is_not_a_name_and_the_name_next_to_the_phone_wins(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    c.rules.ask_name = True
+    llm.answers = [make_output("Принял.", intent="buy", name="Аға"), make_output("Принял.", intent="buy", name="Техник"), OK]
+    assert not (await say(c, "Аға, пеноплекс бар ма")).fields.get("name")
+    assert (await say(c, "8 700 130 03 30 Мұрат")).fields["name"] == "Мұрат"
