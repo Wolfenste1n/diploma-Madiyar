@@ -51,6 +51,13 @@ def amount_in(text: str) -> float | None:
     return number
 
 
+def amounts_said(text: str) -> set[float]:
+    """Every sum the customer could mean: "45 тысяч тенге" -> 45000, "3,5 млн" -> 3500000."""
+    low = text.lower().replace("мың", "тыс").replace("\u00a0", " ")
+    parts = re.findall(r"\d[\d ]*(?:[.,]\d+)?\s*(?:млн|миллион\w*|тыс\w*|к\b|k\b)?", low)
+    return {a for a in (amount_in(p) for p in parts) if a}
+
+
 @dataclass
 class ClassRule:
     label: str
@@ -445,6 +452,8 @@ class Rules:
             words = [w for w in re.findall(r"[\w-]+", value.lower().replace("ё", "е")) if len(w) >= 4]
             if any(w[:4] in text for w in words):
                 return True
+            if re.fullmatch(r"\w{2,3}", value.strip()) and re.search(rf"(?<!\w){re.escape(value.strip().lower())}(?!\w)", text):
+                return True  # "Шу", "Аса": short, but written by the customer as a word
             aliases = self.cities.get(value) or CITY_ALIASES.get(value.lower(), [])
             return any(_has_cue(text, a) for a in aliases)
         cues = self.grounding.get(name, {}).get(value)
@@ -682,10 +691,13 @@ class Rules:
         low = textutil.join_thousands(textutil.words_to_digits(text.lower().replace("ё", "е"), NUMBER_WORDS))
         if asked:
             low = re.sub(r"(?<=\d)\s*квадрат\w*", " м2", low)
+        later = re.search(r"(?:точнее|вернее|дәлірек)\W+(\d+(?:[.,]\d+)?)(?!\s*(?:мм|см|\d))", low)
         found = [m.groups() for m in QTY_RE.finditer(low) if not re.search(r"\d\s*на\s*$", low[:m.start()])]
         if len(found) != 1:
             return ""  # none, or several amounts: leave it to the model and the manager
         number, unit = found[0]
+        if later and later.start() > low.find(number):
+            number = later.group(1)  # "сорок рулонов... точнее сорок два"
         if number == "1" and any(p.search(text) for p in self.price_list.ask):
             return ""  # "Бір метрі қанша тұрады?" asks for the price of a metre
         return f"{number.replace(',', '.')} {unit}"
@@ -728,7 +740,7 @@ _NOT_A_PERSON = {"доставка", "доставку", "доставкой", "
                  "новый", "другой", "этот", "сюда", "ватсап", "whatsapp", "телеграм"}
 _ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
 # "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
-_AGREE_WORDS = {"да", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
+_AGREE_WORDS = {"да", "верна", "верны", "верное", "записали", "записал", "записано", "бари", "дурыс", "дурус", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
                 "конечно", "давайте", "отлично", "супер", "спасибо", "благодарю", "жду", "ждем", "пожалуйста", "точно", "именно",
                 "согласен", "согласна", "норм", "нормально", "оформляйте", "отправляйте", "передавайте", "устраивает", "подходит",
                 "заявку", "менеджеру", "иә", "ия", "дұрыс", "бәрі", "болады", "рахмет", "жарайды", "мақұл", "жақсы", "растаймын", "күтемін", "и", "можно", "отправляй", "отправьте", "отправить", "отправлять", "отправляем", "передайте", "передавай",
