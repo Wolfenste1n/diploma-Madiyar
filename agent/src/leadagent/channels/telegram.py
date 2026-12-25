@@ -116,6 +116,14 @@ class TelegramSender:
                 "one_time_keyboard": True,
                 "resize_keyboard": True,
             }
+        elif msg.choices:
+            rows: list[list[dict[str, str]]] = []
+            row: list[dict[str, str]] = []
+            for choice in msg.choices:
+                row.append({"text": choice[:64]})
+                if len(row) == 3 or len(" ".join(c["text"] for c in row)) > 24:
+                    rows, row = [*rows, row], []
+            payload["reply_markup"] = {"keyboard": [*rows, row] if row else rows, "one_time_keyboard": True, "resize_keyboard": True}
         else:
             payload["reply_markup"] = {"remove_keyboard": True}
         result = await self.client.call("sendMessage", payload)

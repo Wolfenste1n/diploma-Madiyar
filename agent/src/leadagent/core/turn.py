@@ -37,6 +37,7 @@ class TurnResult:
     state: str = ""
     reply: str | None = None
     ask_phone: bool = False
+    choices: list[str] = field(default_factory=list)
     fields: dict[str, Any] = field(default_factory=dict)
     qualification: str = ""
     missing: list[str] = field(default_factory=list)

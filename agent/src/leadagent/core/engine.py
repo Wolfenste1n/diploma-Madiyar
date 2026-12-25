@@ -928,12 +928,21 @@ class Engine(CardFields):
                      ask_phone: bool = False) -> TurnResult:
         self._save_lead(t, fields)
         t.conv.state = state
-        await self._send(t, _own_gender(text), ask_phone)
+        res.choices = self._offered(t, text, fields, State(state))
+        await self._send(t, _own_gender(text), ask_phone, res.choices)
         if "question_to_manager" in res.flags and self.rules.model_handoff == "soft":
             await self.notifier.notify(self._customer_wrote(t, t.msg.body or "", "Вопрос клиента, на который бот не ответил"))
         res.state, res.reply, res.ask_phone = state, text, ask_phone
         res.fields, res.qualification, res.missing = dict(t.lead.fields), t.lead.qualification, list(t.lead.missing_fields)
         return res
+
+    def _offered(self, t: _Turn, text: str, fields: dict[str, Any], state: State) -> list[str]:
+        """Buttons under the reply, only when it really asks this question."""
+        if state == State.CONFIRMING:
+            question = self.rules.msg("confirm_question", t.language)
+            return self.rules.choices("confirm", t.language, fields) if question and question in text else []
+        asked = self.rules.next_field_to_ask(fields) if state == State.COLLECTING and self.options.use_state_machine else None
+        return self.rules.choices(asked, t.language, fields) if asked and self.rules.was_asked(asked, t.language, fields, text) else []
 
     async def _same_again(self, t: _Turn, fields: dict[str, Any], lang: str) -> str:
         """"Мне то же самое, что в прошлый раз": product and city of his last accepted request; the amount is asked again."""
@@ -1069,7 +1078,7 @@ class Engine(CardFields):
         t.lead.qualification = label
         t.lead.schema_version = SCHEMA_VERSION
 
-    async def _send(self, t: _Turn, text: str, ask_phone: bool) -> None:
+    async def _send(self, t: _Turn, text: str, ask_phone: bool, choices: list[str] | None = None) -> None:
         """Send the reply. A channel error does not lose the turn: the lead data is still saved
         and the manager is told that the customer did not get an answer."""
         if not any(d == "out" for d, _ in t.history) and not t.disclosed and self.rules.msg("welcome"):
@@ -1095,7 +1104,7 @@ class Engine(CardFields):
         kind = "text"
         if sender is not None:
             msg = OutboundMessage(chat_id=t.contact.external_chat_id, text=text,
-                                  ask_phone=ask_phone and t.contact.channel == "telegram")
+                                  ask_phone=ask_phone and t.contact.channel == "telegram", choices=choices or [])
             for attempt in (1, 2):
                 try:
                     out_id = await sender.send(msg)

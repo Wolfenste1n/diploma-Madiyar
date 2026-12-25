@@ -26,6 +26,7 @@ class OutboundMessage:
     chat_id: str
     text: str
     ask_phone: bool = False
+    choices: list[str] = field(default_factory=list)  # answers offered as buttons; the customer may still write anything
 
 
 class ChannelSender(Protocol):

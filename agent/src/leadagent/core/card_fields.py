@@ -539,7 +539,8 @@ class CardFields:
         old, new = str(before.get("product_details") or ""), str(fields.get("product_details") or "")
         goods = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", textutil.without_dates(text))
         names_product = bool(self.rules.category_hits(goods)) or not self.rules.details_need
-        if old and new and new != old and not names_product and not re.search(r"\d", goods) and "уточнит менеджер" not in new:
+        answered = self.rules.size_missing(before) and not self.rules.size_missing(fields)  # "ЭКП" after "Какой слой нужен?"
+        if old and new and new != old and not answered and not names_product and not re.search(r"\d", goods) and "уточнит менеджер" not in new:
             fields["product_details"] = old  # "30 қаптама" must not turn "50 мм" into "30 мм"
             res.flags.append("details_steady")
             return
@@ -608,6 +609,12 @@ class CardFields:
             plain = re.fullmatch(r"\D{0,25}?(\d{1,3}(?:[.,]\d)?)\D{0,12}", text.strip())
             if plain and not re.search(UNIT_RE, text.lower()) and not re.search(r"(?i)\bг\s?\d|плотн|тығыз", text):  # "Г4" is a fire class
                 fields["product_details"] = f"{det} {plain.group(1).replace('.', ',')} мм"  # "50", "давайте 50"
+                res.flags.append("size_added")
+                return
+            need = self.rules.details_need.get(str(fields.get("product_category") or ""), {}).get("pattern", "")
+            if need and re.search(need, text, re.IGNORECASE) and len(text.split()) <= 4 and not textutil.looks_like_question(text) and not (
+                    self.rules.category_hits(text)):
+                fields["product_details"] = f"{det}, {_without_lead_in(text)}"  # "ЭКП, верхний", "оба слоя", "300 г/м²"
                 res.flags.append("size_added")
                 return
             if self.rules.says_unknown(text) or _ADVICE_RE.search(text):

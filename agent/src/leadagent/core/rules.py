@@ -165,6 +165,9 @@ class Rules:
     unknown_value: str = "не знает, уточнит менеджер"
     urgent_unknown_handoff: bool = False     # HOT lead with an unknown parameter goes to the manager at once
     followup_text_kk: str = ""  # the reminder for a customer who wrote in Kazakh
+    # Answers offered as buttons in Telegram: for a field ("urgency", "city"), "confirm", "unit"; sizes are kept with details_need.
+    buttons: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    size_buttons: dict[str, dict[str, list[str]]] = field(default_factory=dict)
     categories_kk: dict[str, str] = field(default_factory=dict)  # names for the card shown to a Kazakh customer
     # Replies: when the customer only gives data, the agent answers with a short acknowledgement and the
     # fixed question for the next field (the model's free text is used when the customer asks something).
@@ -307,8 +310,10 @@ class Rules:
                       for p in pats(item.get("patterns"))],
             model_prices=bool((data.get("price_list") or {}).get("model_prices", True)),
             ask_name=bool(data.get("ask_name", False)),
-            details_need={str(k): {str(a): str(b) for a, b in v.items()} for k, v in (data.get("details_need") or {}).items()},
+            details_need={str(k): {str(a): str(b) for a, b in v.items() if a != "buttons"} for k, v in (data.get("details_need") or {}).items()},
             unit_question={str(k): str(v) for k, v in (data.get("unit_question") or {}).items()},
+            buttons={str(name): _choices(v) for name, v in (data.get("buttons") or {}).items()},
+            size_buttons={str(k): _choices(v["buttons"]) for k, v in (data.get("details_need") or {}).items() if v.get("buttons")},
             size_slang=[str(c) for c in data.get("size_slang") or []],
             fast_answers=bool(data.get("fast_answers", False)),
             model_handoff=str((data.get("handoff") or {}).get("model_needs_human", "hard")),
@@ -354,6 +359,16 @@ class Rules:
         question = self.question(name, language)
         again = self.questions_again.get(lang, {}).get(name)
         return again if again and any(question in body for body in sent) else question
+
+    def choices(self, name: str, language: str, fields: dict[str, Any]) -> list[str]:
+        """The buttons for a question about this field, or none."""
+        if name == "product_details":
+            offered = self.size_buttons.get(str(fields.get("product_category") or ""), {}) if self.size_missing(fields) else {}
+        elif name == "quantity":
+            offered = self.buttons.get("unit", {}) if self.unit_missing(fields) else {}
+        else:
+            offered = self.buttons.get(name, {})
+        return offered.get("kk" if language == "kk" else "ru") or offered.get("ru", [])
 
     def was_asked(self, name: str, language: str, fields: dict[str, Any], body: str) -> bool:
         """True if the message asked for this field, in any wording."""
@@ -437,6 +452,8 @@ class Rules:
 
     def only_denies(self, text: str) -> bool:
         words = re.findall(r"[a-zа-яәғқңөұүһі]+", text.lower().replace("ё", "е"))
+        if words and all(w in _FIX_WORDS for w in words):
+            return True  # the button "Исправить"
         return self.confirmation(text) is False and all(w in _DENY_WORDS for w in words) and not re.search(r"\d", text)
 
     def grounded(self, name: str, value: str, customer_text: str) -> bool:
@@ -752,6 +769,7 @@ _POLITE_WORDS = {"понял", "поняла", "понятно", "ясно", "б
 _OBJECTION_WORDS = {"забудьте", "забудь", "отбой", "уточнить", "уточню", "ошибка", "ошибся", "ошиблась", "подумаю", "подумаем", "подумать", "дорого", "дороговато", "позже", "потом", "пока", "и", "тоже", "нет", "отмените", "отмена", "отменить", "передумал", "передумала", "подождите", "стоп", "но", "только", "лучше", "вместо", "кроме", "исправьте", "измените", "поменяйте", "замените", "не", "еще", "также",
                     "плюс", "добавьте", "уберите", "другой", "другая", "другое", "бірақ", "тек", "емес", "тағы", "қосыңыз", "өзгертіңіз"}
 
+_FIX_WORDS = {"исправить", "исправьте", "изменить", "поменять", "түзету", "өзгерту"}
 _DENY_WORDS = {"нет", "не", "так", "да", "верно", "неверно", "неправильно", "правильно", "исправить", "исправьте", "жоқ", "no", "дұрыс",
                "емес", "все"}
 
@@ -870,6 +888,13 @@ def packs_for_area(item: PriceItem, text: str, kk: bool = False) -> str:
     tail = f" ({packs * int(sheets.group(1))} плит)" if sheets else ""
     return (f"{item.name}: в {'рулоне' if roll else 'упаковке'} {per_pack.group(1)} м², на {asked.group(1)} м² выходит {'рулонов' if roll else 'упаковок'}: "
             f"{packs}{tail}, без запаса на подрезку. Точное количество посчитает менеджер.")
+
+
+def _choices(value: Any) -> dict[str, list[str]]:
+    """A list for both languages, or {ru: [...], kk: [...]}."""
+    if isinstance(value, dict):
+        return {str(lang): [str(x) for x in items or []] for lang, items in value.items()}
+    return {"ru": [str(x) for x in value or []]}
 
 
 def _price_list(cfg: dict[str, Any]) -> PriceList:
