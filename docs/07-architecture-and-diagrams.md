@@ -94,6 +94,7 @@ Source: `diagrams/state-dialogue.mmd`
 - **Why:** the state machine lives in code, so the model cannot skip confirmation or write to the CRM too early [5], [20]. Every handoff trigger is a named event and can be counted in the evaluation (handoff recall).
 - **Failures:** invalid output twice and an unavailable LLM both lead to Handoff, never to a stuck dialogue.
 - **Alternatives:** let the model decide the next step (rejected, not testable); a fixed decision tree (this is baseline B1).
+- **Cancelling:** "Отмените, уже купили" closes the conversation; the manager is told and the class becomes COLD.
 - **After Done:** a request for a person or a complaint moves the chat to Handoff; when the manager gives it back it returns to Done.
 - **Limitations:** a new request after Done starts a new conversation for the same contact; the 24 h and 72 h timers are configuration values and depend on channel rules (WhatsApp 24-hour window).
 - **Implementation:** `core/state_machine.py` with a transition table; `conversation.state` and `state_version` in PostgreSQL.
