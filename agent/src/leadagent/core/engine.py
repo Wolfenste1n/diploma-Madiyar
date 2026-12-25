@@ -173,6 +173,10 @@ _REFUSES_RE = re.compile(r"(?i)(?<!не )\b(?:отмен(?:ите|а|яй|яю|�
                          r"|\b(?:енді|ештеңе)\s+керек\s+емес")
 _ONLY_ACK_RE = re.compile(r"(?i)(?:(?:принял\w*|записал\w*|понял\w*|понятно|хорошо|отлично|спасибо|здравствуйте|жақсы|жазып\s+алдым|түсіндім|рахмет|сәлем\w*)[\s,.!]*)+")
 _NO_NAME_RE = re.compile(r"(?i)не\s+(?:скажу|хочу|буду|важно|обязательно)|\bзачем\b|без\s+имени|аноним|айтпаймын|керегі\s+не|қажеті\s+не")
+_SAME_AGAIN_RE = re.compile(r"(?i)то\s+же\s+самое|(?:как|что)\s+(?:и\s+)?(?:в\s+)?прошл\w+|как\s+обычно|повтор\w*\s+(?:заказ|заявк)|(?:өткен|алдыңғы)\s*(?:жолғы|дегі|рет)\w*"
+                            r"|сол\s+баяғы|бұрынғыдай")
+SAME_AGAIN = {"ru": "В прошлой заявке здесь было: {what}. Записал то же самое.", "kk": "Осындағы алдыңғы өтінімде: {what}. Соны жазып алдым."}
+SAME_UNKNOWN = {"ru": "Прошлую заявку в этом чате не вижу, поэтому запишу заново.", "kk": "Бұл чатта алдыңғы өтінімді көрмеймін, сондықтан қайта жазып аламын."}
 MAX_ASKS = 5  # also when the customer keeps asking something himself or promises to answer
 _CANCEL_RE = re.compile(r"(?i)\b(?:отмен\w+|передумал\w*|неактуальн\w*|не\s+актуальн\w*|ошиб\w+)\b|\bбас\s+тарт")
 _CORRECTS_RE = re.compile(r"(?i)\s*(?:ой|нет|не|исправ\w*|измен\w*|поменя\w*|замен\w*|лучше|вместо|только|забыл\w*|жоқ)\b")
@@ -547,7 +551,7 @@ class Engine:
             state = next_state(state, Event.CUSTOMER_REPLIED)
         t.conv.state = state
 
-        fields = {k: t.lead.fields.get(k, "") for k in [*LEAD_FIELDS, "deadline_text", "asks_terms"]}
+        fields = {k: t.lead.fields.get(k, "") for k in [*LEAD_FIELDS, "deadline_text", "asks_terms", "same_as"]}
         if not fields["phone"] and t.contact.phone:
             fields["phone"] = t.contact.phone
         if self.rules.ask_name:
@@ -620,6 +624,10 @@ class Engine:
                 fields[asked] = self.rules.unknown_value
                 res.flags.append(f"unknown:{asked}")
 
+        again = ""
+        if self.options.use_state_machine and not fields.get("product_details") and _SAME_AGAIN_RE.search(text) and not self.rules.category_hits(mtext):
+            again = await self._same_again(t, fields, lang)
+            res.flags.append("same_again")
         chunks = await self._retrieve(mtext, fields)
         next_field = self.rules.next_field_to_ask(fields) if self.options.use_state_machine else None
         ctx = TurnContext(customer_text=text, history=trim_history(t.history, self.options.max_history), known_fields=fields,
@@ -659,6 +667,8 @@ class Engine:
         out = outcome.output
 
         customer_texts = [h[1] for h in t.history if h[0] == "in"] + [text]
+        if fields.get("same_as"):
+            customer_texts.insert(0, str(fields["same_as"]))  # his own words from the last request count as said here
         if self.options.use_state_machine:
             # "пенаплекс 50": the corrected word counts as the customer's own ("Пеноплекс 50 мм" in the card).
             customer_texts += [f for f in (self.rules.fix_typos(x) for x in customer_texts) if f not in customer_texts]
@@ -974,6 +984,8 @@ class Engine:
               and self.rules.msg("thanks_reply", lang)):
             reply = self.rules.msg("thanks_reply", lang)  # "Спасибо", "Рахмет": not "Жақсы, жазып алдым"
             res.flags.append("thanks")
+        elif again:
+            reply = again
         elif "no_name" in res.flags:
             reply = "Жарайды, атыңызды айтпасаңыз да болады." if lang == "kk" else "Хорошо, можно и без имени."
         elif prices:
@@ -1294,6 +1306,22 @@ class Engine:
         res.state, res.reply, res.ask_phone = state, text, ask_phone
         res.fields, res.qualification, res.missing = dict(t.lead.fields), t.lead.qualification, list(t.lead.missing_fields)
         return res
+
+    async def _same_again(self, t: _Turn, fields: dict[str, Any], lang: str) -> str:
+        """"Мне то же самое, что в прошлый раз": product and city of his last accepted request; the amount is asked again."""
+        rows = (await t.s.execute(select(Lead.fields).join(Conversation, Lead.conversation_id == Conversation.id).where(
+            Conversation.contact_id == t.contact.id, Conversation.id != t.conv.id, Conversation.state == State.DONE.value)
+            .order_by(Conversation.started_at.desc()).limit(3))).scalars().all()
+        last = next((f for f in rows if f and f.get("product_details") and "уточнит менеджер" not in str(f["product_details"])), None)
+        if last is None:
+            return SAME_UNKNOWN["kk" if lang == "kk" else "ru"]
+        for name in ("product_category", "product_details", "city"):
+            if last.get(name) and not fields.get(name):
+                fields[name] = last[name]
+        fields["intent"] = fields.get("intent") or "buy"
+        fields["same_as"] = ", ".join(str(last[k]) for k in ("product_details", "city") if last.get(k))
+        what = ", ".join(str(last[k]) for k in ("product_details", "quantity", "city") if last.get(k) and "уточнит" not in str(last[k]))
+        return SAME_AGAIN["kk" if lang == "kk" else "ru"].format(what=what)
 
     def _cancels(self, text: str, fields: dict[str, Any]) -> bool:
         """"Отмените, муж уже купил": the customer needs nothing any more; "передумал, давайте 100 мм" is a correction."""
