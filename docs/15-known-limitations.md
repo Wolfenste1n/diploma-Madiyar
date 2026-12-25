@@ -11,7 +11,7 @@
 | WhatsApp rules | Outside the 24-hour window only approved templates can be sent | Follow-ups are limited | Template for one reminder |
 | Knowledge base | Answers only from the uploaded price list and FAQ; PDF tables are not parsed | Out-of-date price list gives out-of-date answers | Operator updates the price list; version shown in traces |
 | Evaluation data | All dialogues are synthetic and labelled by one person; there is no consent for real ones yet | Results may not match real traffic | T1 reported separately when it exists; threats to validity in the evaluation chapter |
-| Held-out sets | The three earlier test sets were used for corrections | No final numbers for the present version yet | A new held-out set is run once, after the last change |
+| Held-out set | 30 dialogues, 16 of them complete requests | The agent has more complete cards than the baselines, but the difference is not proven (p = 0.125 against one prompt) | More complete requests; labels of the client's manager |
 | Invented facts | The automatic check knows prices, percentages, phone numbers and listed promises; an invented property of a product is not noticed | A wrong statement may reach the customer | Prices only from code, short replies, the manager confirms the request |
 | Two messages in a row | Each message is answered separately; if the customer writes while the model works, the second answer comes after the first | Two replies instead of one | Joining quick messages is future work |
 | Bitrix24 contact name | A name the customer gives after the contact was created stays in the card and the comment, the contact is not renamed | The manager may see the Telegram name in the contact | Future work |
