@@ -35,7 +35,7 @@ Paths are relative to `agent/src/leadagent/`.
 | NFR-04 Privacy | Must | `jobs/retention.py`, `/delete`, own server | **none in docs/16** | `test_retention_keeps_active_chats`, `test_delete_removes_the_name_and_the_phone`, `test_delete_removes_contact_and_history` | Verified by tests: messages by `RETENTION_DAYS`, name, phone and lead fields by `PERSONAL_DATA_DAYS`; the consent text is not approved (docs/29) |
 | NFR-05 Safety | Must | `core/guardrails.py`, `core/prompt.py` | TC-18 | `test_injection_detection`, `test_canary_leak_is_blocked`, `test_customer_cannot_break_out_of_tags`, `test_injected_price_is_not_trusted` | Verified: 30 probes with the working model, none successful (TC-18) |
 | NFR-06 Language | Must / Should | `core/textutil.py`, client profile | TC-21 | `test_detect_language`, `test_tc21_dialogue_in_kazakh`, `test_kazakh_dialogue_stays_in_kazakh`, `test_broken_kazakh_reply_is_replaced` | Partly verified: Kazakh quality not checked by a native speaker; English not tested |
-| NFR-07 Cost | Should | — | **none** | No measurement of energy; E2 not run | Not verified |
+| NFR-07 Cost | Should | — | **none** | Power of the graphics card read every second for 20 minutes of the evaluation run on 25 December: 38 dialogues, 74.5 W on average | Partly verified: 0.65 Wh per dialogue for the graphics card (the rest of the computer is not included); the API cost needs E2 |
 | NFR-08 Maintainability | Should | Interfaces in `llm/base.py`, `crm/base.py`, `channels/base.py` | **none** | `test_same_dialogue_same_result_in_telegram_and_whatsapp`, `test_auto_mode_uses_deals_on_a_simple_portal` | Verified: line coverage 87% (target 70%) |
 | NFR-09 Data locality | Must | `config.py`, `llm/reference.py` | TC-20 | `test_reference_refuses_real_data` | Verified: recorded connections of a complete dialogue (TC-20) |
 | NFR-10 Hardware | Should | GTX 1650 Super 4 GB | **none** | Evaluation of 24 December ran on this GPU | Verified for the working model: 3,145 of 4,096 MB used with the desktop; experiment E5 not run |
@@ -45,8 +45,8 @@ Paths are relative to `agent/src/leadagent/`.
 | Status | Requirements | Number |
 |---|---|---|
 | Verified | FR-03, FR-04, FR-05, FR-07, FR-08, FR-10, FR-11, FR-12, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-08, NFR-09, NFR-10 | 16 |
-| Partly verified | FR-01, FR-02, FR-06, FR-09, NFR-06 | 5 |
-| Not verified | NFR-07 | 1 |
+| Partly verified | FR-01, FR-02, FR-06, FR-09, NFR-06, NFR-07 | 6 |
+| Not verified | — | 0 |
 | Not implemented or out of scope | FR-13, FR-14 | 2 |
 
 Of the 15 mandatory requirements, 11 are verified and 4 partly (FR-01, FR-02, FR-06, NFR-06).
@@ -54,6 +54,6 @@ Of the 15 mandatory requirements, 11 are verified and 4 partly (FR-01, FR-02, FR
 ## 27.4 Test cases without a requirement and gaps to close
 
 - TC-22 (clean installation) and TC-23 (restore) check the reproducibility demands of the guidelines, not a requirement of docs/06.
-- Test cases to add to docs/16: reminder (FR-12), retention and deletion (NFR-04), energy per dialogue (NFR-07).
+- Test cases to add to docs/16: reminder (FR-12), retention and deletion (NFR-04).
 - Requirement to correct: FR-13, either describe the forwarding of files or keep it as future work.
 - Order before the readiness assessment: FR-01 with the real bot.

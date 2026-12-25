@@ -32,7 +32,7 @@ Before the first real customer the client must approve the consent text (docs/29
 | Customers who write in Kazakh, with errors or in slang | Worse service than for others | Prepared Kazakh answers, correction of typing errors, slang for sizes; a question without a prepared answer goes to a person | Lower accuracy in Kazakh; reported separately |
 | Customers | Classified by the machine | The class orders the calls of the manager only. It describes one request, not the person, and is not kept as a rating | The manager should read WARM and COLD requests too |
 | Sales manager | Work is controlled or replaced | The agent collects data and writes the card; the offer, the price for a volume and the sale stay with the manager, whose changes always win | Discuss with the client after the pilot |
-| Environment | Electricity of a server that is always on | One small model on an existing computer | Energy per dialogue is planned in the evaluation (NFR-07) |
+| Environment | Electricity of a server that is always on | One small model on an existing computer | 0.65 Wh per dialogue for the graphics card (docs/27); the idle use of the whole computer is larger and was not measured |
 
 ## 28.4 Limits the project keeps
 
