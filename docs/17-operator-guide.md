@@ -30,6 +30,8 @@ Rules are in `qualification.yaml` of the client: required fields, what makes a l
 
 The fields, the stages and the layout are created by one command on a new portal: `leadagent bitrix-setup` (it can be run again, nothing is doubled).
 
+**Buttons for the customer.** Under a question the customer sees ready answers ("50 мм", "На этой неделе", "Да, всё верно", "Исправить", "Позвать менеджера"). They are kept in `buttons` of the client file; an answer in his own words works as before.
+
 **Who may do it.** The manager's chat is set by the admin, or the manager sends `/login <code>` to the bot. `/managers` shows who receives requests, `/kick <last 4 digits>` removes a person.
 
 | Command | What it does |

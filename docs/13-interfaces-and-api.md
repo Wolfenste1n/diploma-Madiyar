@@ -86,6 +86,7 @@ Settings of the client profile (YAML) that change what the agent may say or when
 | `handoff.model_needs_human` | `soft`: a question without an answer, an invoice or a contract is passed to the manager as a note and the dialogue goes on; `hard`: the chat is handed over |
 | `details_need` | What the description of a product must contain (a thickness, a layer, a density) and the question that asks for it, in Russian and Kazakh |
 | `unit_question` | The question about the unit after a bare number ("200 — это листы, упаковки …?") |
+| `buttons`, `details_need.*.buttons` | Ready answers under a question in Telegram: `confirm`, `unit`, `urgency`, `city`, sizes; one list or `{ru: [...], kk: [...]}`. The customer may always write his own text |
 | `size_slang` | Categories where "пятёрка", "сотка", "5 см" mean a thickness |
 | `fast_answers` | `true`: a plain value (a phone, a city, a date, an amount) is read by code without a call of the model |
 | `fallback_questions_again` | Shorter questions for the second time |
