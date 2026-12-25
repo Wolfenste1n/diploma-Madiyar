@@ -356,3 +356,14 @@ async def test_customer_may_keep_his_name(seller: Shop) -> None:
     await say(c, "Пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")
     r = await say(c, "а имя зачем? не скажу")
     assert r.state == "Confirming" and (r.reply or "").startswith("Хорошо, можно и без имени.") and "Иван" not in (r.reply or "")
+
+
+async def test_service_word_is_not_a_corrected_name(seller: Shop) -> None:
+    c, llm = seller
+    c.rules.ask_name = True
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек", city="Караганда",
+                               urgency="this_week", name="Марат"), make_output("Хорошо.", intent="buy")]
+    await say(c, "Марат, пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")
+    assert (await say(c, "Самовывоз")).fields["name"] == "Марат"
+    assert not any(c.rules.name_in_answer(w) for w in ("Доставка", "Завтра", "Счёт", "Скидка", "Наличными", "Ладно", "Не важно, Асель"))
+    assert c.rules.name_in_answer("Асель, не важно") == "Асель"

@@ -781,7 +781,7 @@ class Engine:
             if named and (correcting or not fields.get("name")):
                 fields["name"] = named  # the model may take "Абай" for a city or write nothing
                 res.flags.append("cue:name")
-        if next_field == "name" and not before.get("name") and _NO_NAME_RE.search(text) and not self.rules.name_in_answer(text):
+        if next_field == "name" and not fields.get("name") and _NO_NAME_RE.search(text) and not self.rules.name_in_answer(text):
             fields["name"] = GAVE_UP  # "А имя зачем? Не скажу": the request does not depend on it
             res.flags.append("no_name")
         if not fields.get("name") and t.contact.name and not self.rules.ask_name:
