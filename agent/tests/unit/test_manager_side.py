@@ -127,5 +127,6 @@ async def test_personal_data_of_old_customers_is_erased(shop: Shop) -> None:  # 
     async with c.sessionmaker() as s:
         people = {x.external_chat_id: (x.name, x.phone) for x in (await s.execute(select(Contact))).scalars()}
         lead = (await s.execute(select(Lead).where(Lead.conversation_id == old.id))).scalar_one()
-    assert people["u1"] == (None, None) and people["new"][0] == "Ерлан"
+    gone = [v for k, v in people.items() if k.startswith("erased-")]
+    assert "u1" not in people and gone == [(None, None)] and people["new"][0] == "Ерлан"
     assert "phone" not in lead.fields and "name" not in lead.fields and lead.fields["quantity"]

@@ -14,7 +14,7 @@ from leadagent.core.state_machine import FINAL_STATES
 from leadagent.db.models import Contact, Conversation, Lead, LlmTrace, ManagerNote, Message
 from leadagent.timeutil import utcnow
 
-PERSONAL_FIELDS = ("name", "phone", "company")
+PERSONAL_FIELDS = ("name", "phone", "company", "asks_terms")  # the last one quotes the customer
 
 
 async def run_retention(c: Container, days: int | None = None, now: datetime | None = None) -> dict[str, int]:
@@ -37,13 +37,14 @@ async def run_retention(c: Container, days: int | None = None, now: datetime | N
 
 
 async def _erase_people(s: AsyncSession, cut: datetime) -> int:
-    """Name, phone and company of the customers whose last message is older than `cut`."""
+    """Name, phone, company and chat number of the customers whose last message is older than `cut`."""
     last = (select(Conversation.contact_id, func.max(func.coalesce(Conversation.last_inbound_at, Conversation.started_at)).label("at"))
             .group_by(Conversation.contact_id).subquery())
     contacts = (await s.execute(select(Contact).join(last, last.c.contact_id == Contact.id).where(
-        last.c.at < cut, or_(Contact.name.is_not(None), Contact.phone.is_not(None))))).scalars().all()
+        last.c.at < cut, Contact.external_chat_id.not_like("erased-%")))).scalars().all()
     for contact in contacts:
         contact.name = contact.phone = None
+        contact.external_chat_id = f"erased-{contact.id}"  # the chat number leads to a person too; he may write again as a new customer
         for lead in (await s.execute(select(Lead).join(Conversation, Conversation.id == Lead.conversation_id).where(
                 Conversation.contact_id == contact.id))).scalars().all():
             lead.fields = {k: v for k, v in (lead.fields or {}).items() if k not in PERSONAL_FIELDS}
