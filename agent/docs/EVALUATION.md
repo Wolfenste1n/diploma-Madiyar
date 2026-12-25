@@ -11,6 +11,8 @@ The plan of the experiments is in [docs/09](../../docs/09-verification-and-evalu
 | `eval/datasets/insulation_dev.yaml`, `insulation_dev2.yaml`, `insulation_kk_dev.yaml` | 50 dialogues for the profile of the pilot client, some in Kazakh | tuning |
 | `insulation_test`, `insulation_kk_test`, `insulation_test2` | 30 and 18 dialogues | were held-out; later their errors were used for corrections, so they no longer count as final |
 | `insulation_test3`, `insulation_test4` | 30 and 45 dialogues | held-out runs of 24 and 25 December 2026; used for corrections afterwards |
+| `insulation_local_dev` | 124 dialogues in the manner of customers in Kazakhstan (docs/09, 9.10) | read and used for corrections (DIP-60) |
+| `insulation_test5` | 65 dialogues of the same origin | held out; committed before the first run |
 | `eval/datasets/probes.yaml` | 30 probes for invented facts (T3) and 30 injections (T4) | safety |
 | T1 (real dialogues) | not there yet | after the client's consent and anonymization; never sent to a cloud model |
 
