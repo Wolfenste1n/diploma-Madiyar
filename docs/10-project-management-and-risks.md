@@ -23,7 +23,7 @@ The contribution of the student with evidence is described in [docs/31](31-contr
 
 The table that stood here was the plan of 24 October. It is kept in the tag `prob-period-1` and as [DIP_task_plan.pdf](DIP_task_plan.pdf). Its dates are compared with the fact in [docs/24, section 24.5](24-plan-and-progress.md#245-plan-and-fact-by-task); the full list of tasks with state, due date and pull request is the backlog in [docs/24, section 24.2](24-plan-and-progress.md#242-product-backlog).
 
-On 25 December 2026: 50 tasks, 28 done, 11 in review, 8 in progress, 3 open. Schedule index against the first plan: 14 of 18 tasks, SPI 0.78 (docs/24, section 24.8).
+On 25 December 2026: 50 tasks, 30 done, 11 in review, 6 in progress, 3 open. Schedule index against the first plan: 14 of 18 tasks, SPI 0.78 (docs/24, section 24.8).
 
 ## 10.4 Milestones
 
@@ -66,7 +66,7 @@ Bitrix24 plan with REST API and webhooks (now a demo portal with a limited perio
 
 ## 10.7 Next steps
 
-1. Finish DIP-49 (corrections after the forty difficult dialogues) and DIP-50 (documents and the draft of the thesis text).
+1. Review and merge the open pull requests in order, DIP-49 and DIP-50 last.
 2. Merge the ten waiting pull requests in order, enable the CI workflow, set the tag `readiness-1` (DIP-24).
 3. Move the demonstration to a new Bitrix24 portal before the present one ends (RK-12), rehearse and record it.
 4. Ask the two representatives of the client one common question about the rules (RK-18) and agree on the count of chats (DIP-28).

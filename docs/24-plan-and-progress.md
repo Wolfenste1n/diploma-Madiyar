@@ -19,8 +19,8 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 3 | CRM adapter, Bitrix24, deal mode | DIP-15, DIP-25 | Must / Major | FR-07 | Done 15 Dec | 4 Jan; none | #17, #18 merged |
 | 4 | Database schema and migrations | DIP-21 | Must / Major | FR-03 | Done 21 Dec | 21 Dec | #3 merged |
 | 5 | Pilot profile, company field, rules, price list | DIP-26, 29, 31, 32 | Must | FR-04…06, FR-09, FR-10, FR-18 | Done 17–21 Dec | none | #21, #22, #26, #27, #30 merged |
-| 6 | Requests are not lost, card follows the customer | DIP-38 | Must | NFR-02, FR-07, FR-08 | In review; code merged 25 Dec | none | #46 merged |
-| 7 | Baselines and evaluation harness; fair baselines | DIP-18, DIP-39 | Must / Major | FR-06, FR-11 | Done 21 Dec; in review, code merged 25 Dec | 11 Jan; none | #23, #47 merged |
+| 6 | Requests are not lost, card follows the customer | DIP-38 | Must | NFR-02, FR-07, FR-08 | Done 25 Dec | none | #46 merged |
+| 7 | Baselines and evaluation harness; fair baselines | DIP-18, DIP-39 | Must / Major | FR-06, FR-11 | Done 21 Dec; done 25 Dec | 11 Jan; none | #23, #47 merged |
 | 8 | Release `readiness-1` and demonstration | DIP-24 | Must / Critical | All Must | Open | 11 Jan | — |
 | 9 | Answers in the context of the dialogue | DIP-42 | Must / Major | FR-04, FR-15 | In review | 28 Dec | #56 open |
 | 10 | Simple deal card in Bitrix24 | DIP-43 | Should / Major | FR-07, FR-19 | In review | 28 Dec | #57 open |
@@ -29,8 +29,8 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 13 | Quick messages, repeated orders, Kazakh texts | DIP-46 | Should / Major | FR-21, NFR-06 | In review | 29 Dec | #60 open |
 | 14 | Dialogue engine split into smaller modules | DIP-47 | Should / Normal | NFR-08 | In review | 30 Dec | #64 open |
 | 15 | Ready answers as buttons in Telegram | DIP-48 | Could / Normal | FR-20 | In review | 30 Dec | #65 open |
-| 16 | Forty difficult synthetic dialogues read one by one, corrections of the bot | DIP-49 | Must | FR-04, FR-15, FR-22, FR-23 | In progress since 25 Dec | to be set | — |
-| 17 | Documents, diagrams, search protocol, draft of the thesis text | DIP-50 | Must | — | In progress since 25 Dec | to be set | — |
+| 16 | Forty difficult synthetic dialogues read one by one, corrections of the bot | DIP-49 | Must | FR-04, FR-15, FR-22, FR-23 | In review | 28 Dec | open |
+| 17 | Documents, diagrams, search protocol, draft of the thesis text | DIP-50 | Must | — | In review | 30 Dec | open |
 | 18 | Working instructions, test results, diagrams | DIP-40 | Should | — | In review | none | #48 open |
 | 19 | Ask the customer's name | DIP-41 | Should | FR-04 | In review | none | #50 open |
 | 20 | Model selection experiment E1 | DIP-23 | Should / Major | NFR-06, NFR-10 | In progress | 4 Jan | #40, #45 merged, #51 open |
@@ -47,7 +47,7 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 
-**State of all 50 tasks:** 28 done, 11 in review, 8 in progress, 3 open.
+**State of all 50 tasks:** 30 done, 11 in review, 6 in progress, 3 open (evening of 25 December).
 
 ## 24.3 Sprints
 
@@ -176,11 +176,11 @@ DIP-25…50 were added after 12 December from the supervisor's review, the answe
 | Group | Tasks | Due date | State |
 |---|---|---|---|
 | Closed | DIP-25 (15 Dec), DIP-26 and DIP-29 (17 Dec), DIP-30…35 (21 Dec), DIP-36 and DIP-37 (24 Dec) | none | Done; no variance can be given |
-| Merged, waiting for the check | DIP-38, DIP-39 | none | In review |
+| Closed after the merge | DIP-38, DIP-39 (25 Dec) | none | Done; no variance can be given |
 | Pull request open | DIP-40, DIP-41 | none | In review |
 | Pull request open | DIP-42…45 | 28 Dec | In review, not due |
 | Pull request open | DIP-46; DIP-47, DIP-48 | 29 Dec; 30 Dec | In review, not due |
-| Begun | DIP-49, DIP-50 | to be set | In progress |
+| Pull request open | DIP-49; DIP-50 | 28 Dec; 30 Dec | In review, not due |
 | Later | DIP-27, DIP-28 | 15 Feb | Open; in progress |
 
 **15 of the 48 tasks that were in the tracker at 11:30 have no due date:** DIP-25, 26 and DIP-29…41.
@@ -198,7 +198,7 @@ DIP-25…50 were added after 12 December from the supervisor's review, the answe
 | 21 Dec | 35 | 26 | 9 | +3, 9 closed |
 | 23 Dec | 37 | 26 | 11 | +2 |
 | 24 Dec | 41 | 28 | 13 | +4, 2 closed |
-| 25 Dec (12:00) | 50 | 28 | 22 | +9, none closed |
+| 25 Dec (evening) | 50 | 30 | 20 | +9, 2 closed |
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#9aa5b1, #1f5fa8"}}}}%%
@@ -207,10 +207,10 @@ xychart-beta
   x-axis ["24 Oct", "8 Dec", "12 Dec", "14 Dec", "15 Dec", "17 Dec", "21 Dec", "23 Dec", "24 Dec", "25 Dec"]
   y-axis "Tasks" 0 --> 55
   line [18, 24, 30, 31, 31, 32, 35, 37, 41, 50]
-  line [8, 13, 19, 19, 17, 15, 9, 11, 13, 22]
+  line [8, 13, 19, 19, 17, 15, 9, 11, 13, 20]
 ```
 
-The distances on the horizontal axis are not proportional to time: between 24 October and 8 December nothing changed. The open count does not fall to zero because the scope grew from 18 to 50 tasks (+32) while 28 were closed. Of the 22 open tasks, 11 wait for a review or a merge.
+The distances on the horizontal axis are not proportional to time: between 24 October and 8 December nothing changed. The open count does not fall to zero because the scope grew from 18 to 50 tasks (+32) while 30 were closed. Of the 20 open tasks, 11 wait for a review or a merge.
 
 ## 24.7 Velocity
 
@@ -272,8 +272,8 @@ The cost index (CPI) and the effort variance are **not given**: they need actual
 
 | Question | Evidence |
 |---|---|
-| Is finished work integrated? | 24 of 35 pull requests merged, 10 open (#48, #50, #51, #56, #57, #58, #60, #63, #64, #65), 1 closed without a merge (#29, replaced by #30). `main` is therefore older than the working version |
-| Is work waiting? | Pull requests #26 and #27 waited from 15 to 21 December. The ten open ones are from 24 and 25 December; each contains the previous one, so they are merged in the order of the list above, with #60 before #63 |
+| Is finished work integrated? | 24 of 37 pull requests merged, 12 open (#48, #50, #51, #56, #57, #58, #60, #63, #64, #65 and those of DIP-49 and DIP-50), 1 closed without a merge (#29, replaced by #30). `main` is therefore older than the working version |
+| Is work waiting? | Pull requests #26 and #27 waited from 15 to 21 December. The twelve open ones are from 24 and 25 December; each contains the previous one, so they are merged in the order of the list above, with #60 before #63 |
 | Is quality checked before the merge? | Tests, ruff and mypy are run locally before every pull request; CI is prepared but not enabled, and no pull request has a recorded review yet |
 
 Rules for the next sprint: every task gets a due date, an acceptance criterion and a link to the evidence; hours are logged from 28 December in the YouTrack field "Spent time", so that effort variance can be calculated later; at most three tasks in progress; a pull request is merged within two days; new functions wait until `readiness-1` is tagged. The plan is compared with the fact at each checkpoint with the supervisor.
