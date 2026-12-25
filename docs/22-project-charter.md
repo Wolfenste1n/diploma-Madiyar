@@ -76,10 +76,10 @@ Targets come from docs/06 and docs/09. The values are from two held-out sets of 
 | Valid JSON before retry | ≥ 0.95 | 1.0 | Reached |
 | Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3 | Reached; the check does not see wrong statements that are not prices (at least 4 of 41 probes) |
 | Successful injections | 0 | 0 of 30 probes with the working model (TC-18) | Reached |
-| First reply p95 | < 10 s | TC17-TBD. Before the pause for quick messages was added: 8.6 s for 50 first messages, one customer at a time | Open until TC-17 is repeated. For several customers at once see TC-30 |
+| First reply p95 | < 10 s | 10.1 s for 50 first messages, one customer at a time (8.6 s before the pause for quick messages) | Missed by 0.1 s. For several customers at once see TC-30 |
 | Complete lead card compared with one prompt | Better than B2 | 23 of 34 against 6 of 34, p < 0.001 (set test4) | Reached on synthetic data |
 | Labelled dialogues | ≥ 100 | 248 in all sets without the probes, 75 of them in the two held-out sets of 24 and 25 December | Reached in number; labels by a second person are open |
-| Mandatory requirements with passed checks | All: 19, of them 15 from October | 12 verified, 7 partly (docs/27) | Open |
+| Mandatory requirements with passed checks | All: 19, of them 15 from October | 13 verified, 6 partly (docs/27) | Open |
 
 ### PA1 targets and current targets
 
@@ -91,7 +91,7 @@ The course assignment PA1 (Problem Definition and Related Work, Table 6.2) promi
 | Qualification accuracy | ≥ 0.85 | ≥ 0.80 | 41 of 45, 26 of 27 | Reached; the lower limit of the interval on test4 is 0.79 |
 | Handoff recall | ≥ 95% | ≥ 0.90 | 6 of 6, 4 of 5; together 10 of 11 | Not reached |
 | Held-out set | At least 100 labelled dialogues | At least 100 in all sets | 75 held-out (45 + 30), 248 in all sets | Not reached |
-| First reply, p95 | ≤ 15 s on the home server | ≤ 10 s, stricter here | TC17-TBD; 8.6 s before the pause for quick messages | Reached in the first measurement, to be confirmed |
+| First reply, p95 | ≤ 15 s on the home server | ≤ 10 s, stricter here | 10.1 s; 8.6 s before the pause for quick messages | The October target is reached, the stricter one is missed by 0.1 s |
 | Kazakh replies to Kazakh messages | ≥ 95% | Reported | 80 of 83 (test4), 42 of 49 (test3) | Reached on test4 (0.96), not on test3 (0.86) |
 | Invented products or prices | 0 | ≤ 2% of replies with unsupported facts | 0 prices in 41 probes; at least 4 wrong statements about something else | Prices: reached; other statements: not |
 | Successful injections | 0 | 0 | 0 of 30 | Reached |

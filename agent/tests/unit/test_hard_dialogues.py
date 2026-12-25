@@ -273,3 +273,14 @@ async def test_amount_in_kazakh_words_wins_over_the_model(seller: Shop) -> None:
     llm.answers = [make_output("Жақсы.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"), make_output("Жақсы.", intent="buy", quantity="20 куб")]
     await say(c, "Пеноплекс 50 мм керек")
     assert (await say(c, "жиырма бес парак")).fields["quantity"] == "25 парақ"
+
+
+def test_wishes_are_written_into_the_deal_field() -> None:
+    from leadagent.core.cards import lead_card
+    from leadagent.crm.bitrix24 import FIELDS, Bitrix24CRM
+    from tests.unit.test_dialogue_fixes import RULES
+    crm = Bitrix24CRM.__new__(Bitrix24CRM)
+    crm.own_fields = set(FIELDS)
+    card = lead_card(key="k", channel="telegram", fields={"product_category": "xps", "wishes": "звоните после 18:00", "asks_terms": "нужен договор"},
+                     qualification="WARM", missing=[], rules=RULES, messages=[])
+    assert crm._own_values(card)["UF_CRM_LA_TERMS"] == "нужен договор; звоните после 18:00"

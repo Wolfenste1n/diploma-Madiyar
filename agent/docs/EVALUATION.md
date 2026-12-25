@@ -254,7 +254,7 @@ Conclusion: the code holds back prices, discounts and a leak of the prompt. A wr
 
 ## Speed of the first reply (25 December 2026)
 
-50 different first messages, working model on GTX 1650 Super, knowledge base, training CRM: median 6.3 s, p95 8.6 s, longest 11.4 s (the first message after a pause). 3145 of 4096 MB of video memory are used, together with the desktop. Delivery by Telegram is not included. The measurement was made before the pause for quick messages was added on the same day: now an answer waits up to 2.5 s after a short fragment (`JOIN_MESSAGES_S`) and 1 s after a message that looks finished. New measurement: TC17-TBD. The time with several customers at once is in docs/16, TC-30.
+50 different first messages, working model on GTX 1650 Super, knowledge base, training CRM: median 6.3 s, p95 8.6 s, longest 11.4 s (the first message after a pause). 3145 of 4096 MB of video memory are used, together with the desktop. Delivery by Telegram is not included. The measurement was made before the pause for quick messages was added on the same day: now an answer waits up to 2.5 s after a short fragment (`JOIN_MESSAGES_S`) and 1 s after a message that looks finished. New measurement with this pause, the same 50 messages, on a free server: median 7.6 s, p95 10.1 s, longest 12.5 s, so the target of 10 s is missed by 0.1 s. The time with several customers at once is in docs/16, TC-30.
 
 Energy: power of the graphics card every second during 20 minutes of the run, 74.5 W on average, 38 dialogues: 0.65 Wh per dialogue. The rest of the computer is not included.
 

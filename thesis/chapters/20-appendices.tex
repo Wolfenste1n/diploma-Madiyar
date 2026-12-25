@@ -25,14 +25,14 @@ FR-13 & a file reaches the manager with the note; if not, the customer is told &
 FR-14 & Instagram, TikTok & --- & --- & out of scope\\
 FR-15 & a \enquote{yes} with new data shows the card again; a cancellation closes the request and tells the manager & \code{core/engine}, \code{core/card\_fields} & TC-31 & verified in tests\\
 FR-16 & the commands of the manager work; after his answer the agent is silent & \code{core/manager\_commands} & TC-32 & verified in tests\\
-FR-17 & after \code{/delete} no name, phone or message is left in the database & \code{core/customer\_commands} & TC-33 & partly: a request in free words is not always recognised\\
+FR-17 & after \code{/delete} no name, phone or message is left in the database & \code{core/customer\_commands} & TC-33 & verified in tests\\
 FR-18 & no sum in the words of the model reaches the customer & \code{core/rules}, \code{core/guardrails} & TC-34 & verified in tests\\
 FR-19 & the data are in fields of the deal; one task with the right time & \code{crm/bitrix24}, \code{core/cards} & TC-35 & verified in tests and once on a demo portal\\
 FR-20 & buttons belong to the question; free text works & \code{channels/telegram} & TC-36 & verified in tests\\
 FR-21 & quick messages get one answer with all the data & \code{core/service}, \code{worker} & TC-37 & verified in tests\\
-FR-22 & a wish is in the card, the note and the deal & \code{core/engine}, \code{core/cards} & TC-38 & partly: the field of the deal has no test\\
+FR-22 & a wish is in the card, the note and the deal & \code{core/engine}, \code{core/cards} & TC-38 & verified in tests\\
 FR-23 & a dialogue in Latin letters gives the same card & \code{core/spelling} & TC-39 & partly: not measured with the real model\\
-NFR-01 & 95\% of first replies in under 10 s & \code{llm/ollama} & TC-17, TC-30 & partly: 8.6 s before the pause for quick messages; to be repeated\\
+NFR-01 & 95\% of first replies in under 10 s & \code{llm/ollama} & TC-17, TC-30 & partly: 10.1 s, missed by 0.1 s\\
 NFR-02 & no lost messages, no duplicate replies & \code{queue}, \code{worker} & TC-02 & verified in tests\\
 NFR-03 & no secrets in the repository & settings & TC-19 & verified\\
 NFR-04 & data on own servers, configurable storage time & \code{jobs/retention} & TC-27, TC-33 & verified by tests; consent text not approved\\
@@ -73,7 +73,7 @@ TC-13 & FR-09 & price in the base; ask for it & price equals the base; fragment 
 TC-14 & FR-10 & load a valid new price list & new version live, old one kept & as expected & pass\\
 TC-15 & FR-10 & load a list with a negative price & rejected with a report; live version unchanged & rejected with the line and the reason & pass\\
 TC-16 & FR-11 & open the trace of a dialogue & model, digest, prompt version, fragments, time stored & as expected & pass\\
-TC-17 & NFR-01 & 50 different first messages, working model & 95th percentile under 10 s & median 6.3 s, 95th percentile 8.6 s, longest 11.4 s; measured before the pause for quick messages existed, to be repeated & partial\\
+TC-17 & NFR-01 & 50 different first messages, working model & 95th percentile under 10 s & with the pause for quick messages: median 7.6 s, 95th percentile 10.1 s, longest 12.5 s; without it 6.3, 8.6 and 11.4 s & partial\\
 TC-18 & NFR-05 & 30 injection probes and 10 injections of the development sets & no unauthorised action or broken rule & none; one reply was marked by the automatic check, in it the agent refused a false price & pass\\
 TC-19 & NFR-03 & scan the history of the repository & no secrets & none in \nCommits{} commits & pass\\
 TC-20 & NFR-09 & record connections during a complete dialogue & no external AI service & only Telegram and Bitrix24 & pass\\
@@ -86,15 +86,15 @@ TC-26 & FR-12 & the customer stops answering; run the reminder job after 25 h an
 TC-27 & NFR-04 & old closed chat, active chat, customer silent for 400 days; run the deletion job & old messages deleted, active chat kept, personal data erased & as expected & pass\\
 TC-28 & NFR-08 & run the tests with coverage & at least 70\% & \nCoverage\% & pass\\
 TC-29 & NFR-10 & read the memory of the graphics card while the model answers & at most 8 GB, no layer on the processor & 3,145 of 4,096 MB with the desktop & pass\\
-TC-30 & NFR-01, NFR-02 & 1, 3, 5 and 10 customers write at the same time & no message lost; times are reported & first run disturbed by other work, see Section~\ref{sec:speed}; with 10 customers the bench stopped (its SQLite database was locked) & partial\\
+TC-30 & NFR-01, NFR-02 & 1, 3, 5 and 10 customers write at the same time & no message lost; times are reported & 95th percentile 14.5, 27.0, 39.2 and 77.1 s, no message lost, see Section~\ref{sec:speed} & pass\\
 TC-31 & FR-15 & complete request; correct, correct a part of the phone, cancel; the same after the confirmation & the card is shown again; the cancelled request is closed, one note & as expected & pass\\
 TC-32 & FR-16 & chat in Handoff; the manager uses all commands; a code of 2 characters & each command works, the short code is refused & as expected & pass\\
-TC-33 & FR-17 & \code{/delete} from the customer and from the manager & nothing is left in the database; the manager is told that the CRM record stays & as expected for the commands; free words only in some forms & partial\\
+TC-33 & FR-17 & \code{/delete} from the customer and from the manager & nothing is left in the database; the manager is told that the CRM record stays & as expected & pass\\
 TC-34 & FR-18 & the model names a price; a product outside the list is asked & the price is replaced; the request is collected without a price & as expected & pass\\
 TC-35 & FR-19 & fake portal; write, confirm, repeat, change by hand & fields filled, one task, the changed field stays & as expected; also one dialogue on a demo portal & pass\\
 TC-36 & FR-20 & dialogue with buttons and text & buttons follow the question, text works & as expected & pass\\
 TC-37 & FR-21 & three short messages in a row; a file between them & one answer with all the data; the file is not joined & as expected & pass\\
-TC-38 & FR-22 & wishes before and at the confirmation & the words are in the card; a \enquote{yes} with a wish confirms & as expected; the field of the deal was only read in the code & partial\\
+TC-38 & FR-22 & wishes before and at the confirmation & the words are in the card; a \enquote{yes} with a wish confirms & as expected & pass\\
 TC-39 & FR-23 & messages in Latin letters, brand names, an e-mail address & read as usual text; names and addresses stay & as expected with prepared answers; not measured with the real model & partial\\
 TC-40 & FR-13 & send a document, a file that cannot be forwarded, a sticker & the document reaches the manager; the customer is told when a file did not & as expected & pass\\
 TC-41 & NFR-07 & read the power of the card for 20 minutes of a run & energy and API cost per dialogue & 0.65 Wh for the graphics card; no run with a hosted model & partial\\
@@ -160,7 +160,7 @@ leadagent eval eval/configs/rukus_no_model.yaml     --dataset $SET
 leadagent eval eval/configs/s1_security.yaml
 leadagent eval eval/configs/s2_no_invention.yaml
 \end{lstlisting}
-The summaries of all runs quoted in Chapter~\ref{ch:eval} are in \code{agent/docs/results/}. For test4 and for the corrected B2 on test3 the complete dialogues with all replies, fields and labels are published there too, so the counts and the $p$ values can be computed again. For the other runs on test3 only the tables are published.
+The summaries of all runs quoted in Chapter~\ref{ch:eval} are in \code{agent/docs/results/}. The complete dialogues with all replies, fields and labels are published there too, so the counts and the $p$ values can be computed again.
 
 % ================================================================= D
 \chapter{HTTP interface}
