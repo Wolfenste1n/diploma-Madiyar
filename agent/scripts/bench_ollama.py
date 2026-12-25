@@ -11,7 +11,7 @@ system prompt, three knowledge-base chunks, the JSON schema) and measures:
 
 Usage (on the server, Ollama running):
     python scripts/bench_ollama.py --models qwen2.5:3b llama3.2:3b --runs 10
-    python scripts/bench_ollama.py --url http://192.168.1.50:11434 --models qwen2.5:7b   # the 3070 PC
+    python scripts/bench_ollama.py --url http://192.168.1.60:11434 --models qwen2.5:7b   # the 3070 PC
 Results: eval/results/bench_<host>_<time>.json and a Markdown table on stdout.
 """
 

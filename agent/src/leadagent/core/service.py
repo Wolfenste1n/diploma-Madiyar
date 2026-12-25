@@ -111,10 +111,16 @@ async def accept_inbound(sessionmaker: async_sessionmaker[AsyncSession], queue: 
     return message_id
 
 
+def _looks_finished(text: str) -> bool:
+    """"Нужен пеноплекс 50 мм, 20 листов" or a question is a whole message; "пеноплекс" is probably only its beginning."""
+    return "?" in text or len(text.split()) >= 5 or textutil.find_phone(text) is not None
+
+
 async def join_quick_messages(sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, quiet_s: float) -> uuid.UUID:
     """"Пеноплекс", "50", "20 листов" sent one after another are one message with one answer.
 
-    Waits until the customer has been silent for `quiet_s` (three times as long at most), then puts the waiting texts
+    Waits until the customer has been silent for `quiet_s` (three times as long at most, less than half of it after a
+    message that looks finished: nobody should wait for the answer to a complete question), then puts the waiting texts
     into the last message; the earlier rows stay in the database with the kind "joined" and are not shown twice.
     Returns the message to process. Files are not joined: each one goes to the manager."""
     if quiet_s <= 0:
@@ -134,7 +140,8 @@ async def join_quick_messages(sessionmaker: async_sessionmaker[AsyncSession], me
                 burst.append(row)
             silent = (utcnow() - burst[-1].created_at).total_seconds() if burst else quiet_s
             waited = (utcnow() - msg.created_at).total_seconds()
-            if silent >= quiet_s or waited >= 3 * quiet_s:
+            pause = quiet_s * 0.4 if burst and _looks_finished(burst[-1].body or "") else quiet_s
+            if silent >= pause or waited >= 3 * quiet_s:
                 if len(burst) < 2:
                     return message_id
                 last = burst[-1]
@@ -143,7 +150,7 @@ async def join_quick_messages(sessionmaker: async_sessionmaker[AsyncSession], me
                     m.kind, m.processed_at = "joined", utcnow()
                 await s.commit()
                 return last.id
-        await asyncio.sleep(max(0.05, min(quiet_s - silent, 3 * quiet_s - waited)))
+        await asyncio.sleep(max(0.05, min(pause - silent, 3 * quiet_s - waited)))
     return message_id
 
 

@@ -5,7 +5,7 @@ system: agent
 datasets: [eval/datasets/dev.yaml]          # final numbers: --dataset eval/datasets/test.yaml --dataset eval/datasets/probes.yaml
 llm:
   kind: ollama
-  base_url: http://192.168.1.50:11434   # address of the gaming PC in the home network
+  base_url: http://192.168.1.60:11434   # address of the gaming PC in the home network
   model: qwen2.5:7b
   num_ctx: 4096
   num_predict: 384
@@ -15,7 +15,7 @@ llm:
   timeout_s: 60
 embed:
   kind: ollama
-  base_url: http://192.168.1.50:11434
+  base_url: http://192.168.1.60:11434
   model: bge-m3
   on_cpu: false
 top_k: 3

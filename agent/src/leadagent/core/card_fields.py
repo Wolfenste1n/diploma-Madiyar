@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from leadagent.core import textutil
+from leadagent.core import spelling, textutil
 from leadagent.core.lead_schema import (
     LEAD_FIELDS,
     ModelOutput,
@@ -17,6 +17,7 @@ from leadagent.core.phrases import (
     _ALSO_RE,
     _COMPANY_MARK_RE,
     _DETAIL_FILLER,
+    _FIRST_CHOICE_RE,
     _GREETINGS,
     _NEED_WORDS_RE,
     _NEXT_WEEK_RE,
@@ -25,6 +26,7 @@ from leadagent.core.phrases import (
     _NOT_NAMES,
     _ORIGIN_RE,
     _REFUSES_RE,
+    _REMOVE_RE,
     _SIZE_RE,
     _SIZE_WORD_RE,
     _SOON_RE,
@@ -67,7 +69,10 @@ class CardFields:
             self._read_category(fields, before, m, res)
             self._read_quantity(fields, before, m, res)
             self._read_city(fields, before, m, res)
-        if fields.get("city") and fields.get("city") == fields.get("name") and not self.rules.city_in(str(fields["city"])):
+        if m.asked == "city" and self.options.use_state_machine and fields.get("city") and fields.get("city") == self.rules.city_answer(m.text):
+            if fields.get("name") == fields["city"]:
+                fields["name"] = before.get("name", "")  # "Абай" after "В какой город?" is the town, not a man
+        elif fields.get("city") and fields.get("city") == fields.get("name") and not self.rules.city_in(str(fields["city"])):
             fields["city"] = before.get("city", "") if before.get("city") != fields["name"] else ""  # "Жұмабек" is a man
         if m.phone and fields.get("phone") != m.phone:
             fields["phone"] = m.phone  # the model may copy an older number from the history
@@ -76,6 +81,9 @@ class CardFields:
             self._tidy_amounts(fields, before, m.texts, res)
         if self.options.use_state_machine:
             self._read_details(fields, before, m, res)
+            self._read_list(fields, before, m, res)
+            self._read_first_choice(fields, before, m, res)
+            self._read_replacement(fields, before, m, res)
         self._read_name(fields, before, m, res)
         self._read_intent(fields, before, m, res)
         for name in self.rules.unknown_fields:
@@ -105,6 +113,8 @@ class CardFields:
         opening = textutil.asks_opening_hours(m.text)
         time_text = textutil.deadline_spelling(m.text)
         deadline = "" if opening else textutil.deadline_in(time_text, today)
+        if not deadline and not opening and not before.get("urgency") and re.fullmatch(r"[^\W\d_]{3,}", time_text.strip(" .!,")):
+            deadline = textutil.deadline_answer(time_text, today)  # "май" says when, whatever was asked
         if not deadline and not opening and m.asked == "urgency" and not textutil.looks_like_question(m.text):
             deadline = textutil.deadline_answer(time_text, today) or (
                 "planning" if _NEXT_WEEK_RE.search(time_text) else self.rules.cue_value("urgency", time_text))
@@ -143,10 +153,10 @@ class CardFields:
         elif m.asked == "quantity" and self.rules.unit_missing(before) and unit and re.search(rf"\d\s*{UNIT_RE}", m.text.lower()):
             found = re.search(rf"\d+(?:[.,]\d+)?\s*{UNIT_RE}", textutil.join_thousands(m.text.lower()))
             fields["quantity"] = found.group(0) if found else fields.get("quantity")  # "150" and then "500 квадратов"
-        elif m.asked == "quantity" and not fields.get("quantity") and self.rules.unit_question and re.fullmatch(
-                r"\D{0,12}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(m.text)) and not re.search(
+        elif m.asked == "quantity" and not m.phone and not fields.get("quantity") and self.rules.unit_question and re.fullmatch(
+                r"\D{0,28}\d+(?:[.,]\d+)?\D{0,8}", textutil.join_thousands(textutil.words_to_digits(m.text, NUMBER_WORDS))) and not re.search(
                 r"(?i)мм|см|плотн|толщ|размер|қалың|тығыз", m.text) and not self.rules.category_hits(m.fixed):
-            fields["quantity"] = re.findall(r"\d+(?:[.,]\d+)?", textutil.join_thousands(m.text))[0]
+            fields["quantity"] = re.findall(r"\d+(?:[.,]\d+)?", textutil.join_thousands(textutil.words_to_digits(m.text, NUMBER_WORDS)))[0]
         if fields.get("quantity") in (None, "", self.rules.unknown_value, GAVE_UP):
             qty = self.rules.quantity_in(m.text, asked=m.asked == "quantity")
             if qty:
@@ -196,8 +206,101 @@ class CardFields:
             fields["intent"] = "buy"  # "Пеноплекс есть? Нужно 30 пачек": the amount is named, so it is an order
             res.flags.append("cue:intent")
 
+    def _items_said(self, text: str) -> list[str]:
+        """The lines of an order named at once: "пеноплекс 50 мм 30 листов, мастика 3 ведра" -> two; [] when it is not a list."""
+        if "?" in text or self.rules.asks_price(text):
+            return []
+        body = re.sub(r"(?i)^[^:]{0,60}:\s*(?=\S)", "", " ".join(text.split()))
+        parts = [p.strip(" .") for p in re.split(r"\s*[;,\n]\s+|\s+(?:и|және|плюс)\s+", _without_lead_in(body)) if p.strip(" .")]
+        items = [p for p in parts if self._is_item(p)]
+        return items if len(items) >= 2 and len(items) >= len(parts) - 1 else []
+
+    def _is_item(self, part: str) -> bool:
+        return bool(re.search(rf"\d\s*{UNIT_RE}", textutil.join_thousands(part.lower()))
+                    and (self.rules.category_hits(self.rules.fix_typos(part)) or re.search(r"(?i)экп|эпп", part)))
+
+    @staticmethod
+    def _item_words(part: str) -> set[str]:
+        return {w[:5] for w in re.findall(r"[^\W\d_]{3,}", part.lower()) if not re.fullmatch(UNIT_RE, w)}
+
+    def _read_list(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
+        """Several products with their own amounts stay a list in the customer's words, and only the customer changes its lines."""
+        old = [p for p in re.split(r"\s*;\s+", str(before.get("product_details") or "")) if p]
+        listed = len(old) >= 2 and all(self._is_item(p) for p in old)
+        said = self._items_said(m.text)
+        if not listed:
+            if len(said) < 2 or before.get("product_details"):
+                return
+            items = said
+            hits = [c for c in (self.rules.category_hits(self.rules.fix_typos(said[0])) or {})]
+            if hits and not before.get("product_category"):
+                fields["product_category"] = hits[0]  # the first line names the category, all lines are in the card
+        else:
+            items = list(old)
+            words = self._item_words(m.fixed)
+            same = [i for i, p in enumerate(items) if len(self._item_words(p) & words) == max(len(self._item_words(q) & words) for q in items) > 0]
+            if "?" in m.text or self.rules.asks_price(m.text):
+                pass
+            elif _REMOVE_RE.search(m.text) and len(same) == 1 and len(items) > 1:
+                items.pop(same[0])
+            elif spelling.replaced_number(m.text):
+                pass  # "не 100, а 150 квадратов": _read_replacement does it
+            elif len(same) == 1 and (amount := re.search(rf"\d+(?:[.,]\d+)?\s*{UNIT_RE}", m.text.lower())):
+                items[same[0]] = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}(?!.*\d\s*{UNIT_RE})", amount.group(0), items[same[0]])
+            elif not same and self._is_item(m.text):
+                items.append(re.sub(r"(?i)^(?:а|и|ал|және|ещ[её]|тағы)\s+", "", " ".join(m.text.split())).strip(" ."))
+            fields["product_category"] = before.get("product_category") or fields.get("product_category")
+            if before.get("city"):
+                fields["city"] = before["city"]  # "а в Темиртау пеноплекс": the second address is in its own line
+        amounts = [a.group(0) for p in items for a in list(re.finditer(rf"\d+(?:[.,]\d+)?\s*{UNIT_RE}", p.lower()))[-1:]]
+        fields["product_details"], fields["quantity"] = "; ".join(items), "; ".join(amounts)
+        if items != old:
+            res.flags.append("list_changed" if listed else "order_list")
+
+    def _read_first_choice(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
+        """"Вернёмся к первому варианту": the product named first in this dialogue comes back."""
+        if not before.get("first_choice") and fields.get("product_details") and "уточнит" not in str(fields["product_details"]):
+            fields["first_choice"] = f"{fields.get('product_category') or ''}|{fields['product_details']}"
+        elif before.get("first_choice") and _FIRST_CHOICE_RE.search(m.text) and not self.rules.category_hits(m.fixed) and "?" not in m.text:
+            category, details = str(before["first_choice"]).split("|", 1)
+            fields["product_details"] = details
+            fields["product_category"] = category or fields.get("product_category")
+            res.flags.append("first_choice")
+
+    def _read_replacement(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
+        """"В конце 73, а не 37", "не 100, а 150 квадратов": the number is replaced where it stands, and nowhere else."""
+        pair = spelling.replaced_number(m.text)
+        if not pair or m.phone:
+            return
+        old, new = pair
+
+        def swap(value: str) -> str:
+            return re.sub(rf"(?<![\d.,]){re.escape(old)}(?![.,]?\d)", new, value, count=1)
+
+        unit = re.search(rf"\d\s*{UNIT_RE}", m.text.lower())
+        phone = str(before.get("phone") or "")
+        fixed = spelling.phone_with(phone, old, new, m.text) if phone and not unit else ""
+        amount, details = str(before.get("quantity") or ""), str(before.get("product_details") or "")
+        if swap(amount) != amount and (unit or not fixed):
+            fields["quantity"] = swap(amount)
+            fields["product_details"] = swap(details) if "; " in details else details
+            res.flags.append("number_corrected")
+        elif fixed:
+            fields.update(phone=fixed, quantity=amount, product_details=details)
+            res.flags.append("number_corrected")
+        elif swap(details) != details:
+            fields["product_details"] = swap(details)
+            fields["quantity"] = amount
+            res.flags.append("number_corrected")
+
     def _read_name(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """The name the customer gives himself, or his wish not to give it."""
+        if self.rules.ask_name and m.phone and not fields.get("name"):
+            # "8 701 123 45 67, Камилла": the number and the name in one message.
+            rest = re.sub(r"[\d\s()+.,;-]+", " ", m.text).strip()
+            if 1 <= len(rest.split()) <= 2 and rest[:1].isupper() and not self.rules.city_in(rest) and self.rules.name_in_answer(rest):
+                fields["name"] = self.rules.name_in_answer(rest)
+                res.flags.append("cue:name")
         if self.rules.ask_name and (m.asked == "name" or m.correcting):
             named = self.rules.name_in_answer(m.text) if m.asked == "name" or len(m.text.split()) <= 2 else ""
             if m.correcting and (not named or not m.text.strip()[:1].isupper() or self.rules.city_in(m.text)):
@@ -261,6 +364,7 @@ class CardFields:
             if name == "name" and not any(part.lower()[:4] in joined for part in value.split() if len(part) >= 2):
                 continue  # keep only names the customer actually wrote
             if name == "name" and (value.lower().strip(" !,.") in _GREETINGS or self.rules.city_in(value)
+                                   or textutil.deadline_in(value, datetime.now(ZoneInfo(self.rules.work_hours.tz)).date())
                                    or len(value.split()) > 3 or self.rules.category_hits(value)
                                    or _NOT_A_NAME_RE.search(value) or _first_word_of_sentence(value, customer_texts)
                                    or re.search(rf"(?i)\b(тоо|ип|жшс|ооо)\s+[«\"]?{re.escape(value)}", joined)
@@ -287,6 +391,9 @@ class CardFields:
                     continue  # the model may not invent the customer's company
             if name == "city":
                 value = textutil.normalize_city(value)
+                if textutil.deadline_in(value, datetime.now(ZoneInfo(self.rules.work_hours.tz)).date()) or _NEXT_WEEK_RE.search(value):
+                    dropped.append(name)
+                    continue  # "Келесі аптада" is a deadline
             if name in ("product_details", "quantity") and re.search(r"\d{9,}", re.sub(r"[\s()+-]", "", value)):
                 dropped.append(name)
                 continue  # a phone number is not a size or an amount
@@ -306,6 +413,9 @@ class CardFields:
             if name == "quantity" and re.fullmatch(r"\d+(?:[.,]\d+)?\s*(?:мм|mm|см|мкм)\.?", value.strip().lower()):
                 dropped.append(name)
                 continue  # "50 мм" is the thickness, not the amount
+            if name == "quantity" and re.search(r"\d", value) and not re.search(r"\d", re.sub(r"(?i)\d+(?:[.,]\d+)?\s*(?:мм|mm|см|мкм)(?!\w)", " ", value)):
+                dropped.append(name)
+                continue  # "100 мм на подиум, 30 мм на короб": sizes only
             if name == "quantity" and re.search(r"(?i)толщин|диаметр|қалыңд", value) and not re.search(
                     UNIT_RE, re.sub(r"\d+(?:[.,]\d+)?\s*мм", " ", value.lower())):
                 dropped.append(name)
@@ -470,7 +580,7 @@ class CardFields:
             for part in parts:
                 p_nums = set(re.findall(r"\d+(?:[.,]\d+)?", part))
                 is_amount = p_nums and p_nums <= q_nums and re.search(UNIT_RE, part.lower()) and not re.search(r"мм|mm", part.lower())
-                if not is_amount:
+                if not is_amount or (len(parts) > 1 and self.rules.category_hits(part)):
                     kept.append(part)
             if kept and len(kept) != len(parts):
                 det = ", ".join(kept)

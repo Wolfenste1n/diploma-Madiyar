@@ -367,7 +367,7 @@ class Bitrix24CRM:
             "UF_CRM_LA_QUANTITY": f.get("quantity") or "", "UF_CRM_LA_CITY": card.city or "",
             "UF_CRM_LA_DEADLINE": f.get("deadline_text") or {"today": "сегодня", "this_week": "на этой неделе", "planning": "позже"}.get(
                 str(f.get("urgency")), ""),
-            "UF_CRM_LA_COMPANY": f.get("company") or "", "UF_CRM_LA_TERMS": f.get("asks_terms") or "", "UF_CRM_LA_MISSING": ", ".join(card.missing),
+            "UF_CRM_LA_COMPANY": f.get("company") or "", "UF_CRM_LA_TERMS": "; ".join(str(f[k]) for k in ("asks_terms", "wishes") if f.get(k)), "UF_CRM_LA_MISSING": ", ".join(card.missing),
             "UF_CRM_LA_CHANNEL": {"telegram": "Telegram", "whatsapp": "WhatsApp"}.get(card.source, card.source)}
         return {k: str(v) for k, v in values.items() if k in (self.own_fields or set())}
 

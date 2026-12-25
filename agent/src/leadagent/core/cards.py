@@ -52,6 +52,8 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
                 value = value.replace("размер уточнит менеджер", "өлшемін менеджер нақтылайды").replace("единицу уточнит менеджер", "өлшем бірлігін менеджер нақтылайды").replace(
                     "не знает, уточнит менеджер", "менеджер нақтылайды").replace("уточнит менеджер", "менеджер нақтылайды")
             lines.append(f"{labels.get(f, FIELD_LABELS_RU[f])}: {value}")
+    if fields.get("wishes"):
+        lines.append(f"{'Тілегіңіз' if language == 'kk' else 'Пожелания'}: {fields['wishes']}")
     lines.append(rules.msg("confirm_question", language))
     return "\n".join(lines)
 
@@ -99,7 +101,7 @@ def lead_card(*, key: str, channel: str, fields: dict[str, Any], qualification: 
         chat_link=chat_link,
         transcript=transcript(messages),
         short=short_line(fields, rules),
-        fields={k: fields.get(k) for k in [*LEAD_FIELDS, "deadline_text", "asks_terms"] if fields.get(k)},
+        fields={k: fields.get(k) for k in [*LEAD_FIELDS, "deadline_text", "asks_terms", "wishes"] if fields.get(k)},
         stage=stage,
     )
 
@@ -125,6 +127,8 @@ def manager_note(card: LeadCard, reason: str | None = None) -> str:
         parts.append(f"Кратко: {card.summary}")
     if card.fields.get("asks_terms"):
         parts.append(f"Условия: {card.fields['asks_terms']}")
+    if card.fields.get("wishes"):
+        parts.append(f"Пожелания: {card.fields['wishes']}")
     if card.missing:
         parts.append(f"Не хватает: {', '.join(card.missing)}")
     if card.key.count(":") >= 2:

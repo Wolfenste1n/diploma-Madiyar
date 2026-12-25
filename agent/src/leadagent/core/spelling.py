@@ -1,0 +1,156 @@
+"""One spelling for what customers type in a hurry: Latin letters instead of Cyrillic ("skolko stoit", "kelesi aptada"),
+Kazakh without its own letters ("сарсенбиге", "5 кантарга"), a phone number in words.
+
+The rules, the model and the card then read ordinary Russian or Kazakh, and no rule needs three spellings.
+"""
+
+from __future__ import annotations
+
+import re
+
+# ------------------------------------------------------------------ Latin letters
+# Words that show that the message is Russian or Kazakh, not English or a brand name ("Logicroof V-RP 1.5").
+_LATIN_SURE = re.compile(
+    r"(?i)(?<![\w@.])(?:nado|nuzh\w+|skol'?ko|stoit|spasibo|zdra\w+|privet|nedel\w+|listov|lista|rulon\w*|pach\w+|upakov\w+|kupit'?|zavtra|segodn\w+|dostav\w+"
+    r"|skidk\w+|krysh\w+|utepl\w+|minvat\w*|membran[auy]|mastik\w*|voz'?mu|verno|pravil'?no|sal[ea]m\w*|kerek|qansha|kansha|qancha|bagas\w+|ra[qkh]+met|kelesi"
+    r"|apta\w*|q[ay]b[yi]rg\w+|shat[yi]r\w*|durys|d[uo]r[iy]s|qaptama|paraq|zhoq|joq|zhaqs\w+|penopleks|tsena|cena|pochem|dlya)(?!\w)")
+_LATIN_SHORT = {"da", "net", "ia", "iya", "est", "est'", "bar", "ma", "na", "i", "po", "mne", "nam", "eto", "tak", "zhok"}
+_PAIRS = [("shch", "щ"), ("zh", "ж"), ("kh", "х"), ("ch", "ч"), ("sh", "ш"), ("ts", "ц"), ("yu", "ю"), ("ya", "я"), ("yo", "ё"), ("ye", "е"), ("ia", "ия")]
+_LETTERS = dict(zip("abcdefghijklmnopqrstuvwxz", ["а", "б", "к", "д", "е", "ф", "г", "х", "и", "ж", "к", "л", "м", "н", "о", "п", "қ", "р", "с", "т", "у", "в",
+                                                  "в", "кс", "з"], strict=True))
+
+
+def _latin_word(word: str) -> str:
+    low = word.lower().replace("’", "'")
+    if low in ("ia", "iya"):
+        return "иә"
+    kazakh = "q" in low
+    for pair, letter in _PAIRS:
+        low = low.replace(pair, letter)
+    out = ""
+    for ch in low:
+        after_vowel = out[-1:] in tuple("аеёиоуыэюя")
+        if ch == "y":
+            out += "й" if after_vowel else "ы"
+        elif ch == "i" and after_vowel and kazakh:
+            out += "й"  # "Maiqudyq"
+        elif ch == "'":
+            out += "ь" if out else ""
+        else:
+            out += _LETTERS.get(ch, ch)
+    out = re.sub(r"(?<=[аеиоу])и$", "й", out)  # "Sergei"
+    return out[:1].upper() + out[1:] if word[:1].isupper() else out
+
+
+def typed_in_latin(text: str) -> bool:
+    """True for "penoplex 50 nado" and "ia, durys"; False for English, for brand names and for ordinary text."""
+    if re.search(r"[а-яёәғқңөұүһі]", text or "", re.IGNORECASE):
+        return False
+    words = re.findall(r"[a-z']+", (text or "").lower())
+    return bool(_LATIN_SURE.search(text or "")) or (0 < len(words) <= 3 and all(w in _LATIN_SHORT for w in words))
+
+
+def from_latin(text: str, keep: set[str] | frozenset[str] = frozenset()) -> str:
+    """The message in Cyrillic letters. keep: brand words of the price list that stay as they are ("carbon", "logicroof");
+    sizes ("50mm"), addresses and links stay too."""
+    def chunk(m: re.Match[str]) -> str:
+        part = m.group(0)
+        if re.search(r"[@/]|\w\.\w|\d", part):
+            return part
+        return re.sub(r"[A-Za-z][A-Za-z'’]*", lambda w: w.group(0) if w.group(0).lower() in keep else _latin_word(w.group(0)), part)
+    return re.sub(r"\S+", chunk, text)
+
+
+# ------------------------------------------------------------------ Kazakh letters
+# Beginning of the word as it is typed -> as it is spelt. Only words that Russian does not have.
+_KAZAKH = {
+    "кантар": "қаңтар", "қантар": "қаңтар", "акпан": "ақпан", "сауир": "сәуір", "шилде": "шілде", "кыркуйек": "қыркүйек", "желтоксан": "желтоқсан",
+    "дуйсенби": "дүйсенбі", "сейсенби": "сейсенбі", "сарсенби": "сәрсенбі", "сәрсенби": "сәрсенбі", "бейсенби": "бейсенбі", "жексенби": "жексенбі",
+    "сенбиге": "сенбіге", "сенбиде": "сенбіде", "сенби ": "сенбі ", "дейин": "дейін", "кейин": "кейін", "келеси": "келесі", "ертен": "ертең", "бугин": "бүгін",
+    "елулик": "елулік", "отыздык": "отыздық", "жуздик": "жүздік", "кырык": "қырық", "жетпис": "жетпіс", "токсан": "тоқсан", "сегиз": "сегіз", "тогыз": "тоғыз",
+    "еки": "екі", "жиырма": "жиырма", "парак": "парақ", "каптама": "қаптама", "аягы": "аяғы", "ортасы": "ортасы", "керек емес": "керек емес",
+}
+_KAZAKH_RE = re.compile(r"(?i)(?<!\w)(" + "|".join(sorted(map(re.escape, _KAZAKH), key=len, reverse=True)) + r")")
+_WHOLE_WORDS = {"уш": "үш", "жуз": "жүз", "бир": "бір", "жети": "жеті", "сенби": "сенбі", "жок": "жоқ", "ия": "иә"}
+_ORDINAL_KK = {"бірінші": 1, "екінші": 2, "үшінші": 3, "төртінші": 4, "бесінші": 5, "алтыншы": 6, "жетінші": 7, "сегізінші": 8, "тоғызыншы": 9, "оныншы": 10,
+               "жиырмасыншы": 20, "отызыншы": 30}
+_TENS_KK = {"он": 10, "жиырма": 20, "отыз": 30}
+_MONTH_KK = r"(?:қаңтар|ақпан|наурыз|сәуір|мамыр|маусым|шілде|тамыз|қыркүйек|қазан|қараша|желтоқсан)"
+
+
+def kazakh_letters(text: str) -> str:
+    """"сарсенбиге" -> "сәрсенбіге", "жиырма бес парак" -> "жиырма бес парақ", "отызыншы желтоқсан" -> "30 желтоқсан"."""
+    def stem(m: re.Match[str]) -> str:
+        said = m.group(1)
+        right = _KAZAKH[said.lower()]
+        return right[:1].upper() + right[1:] if said[:1].isupper() else right
+    out = _KAZAKH_RE.sub(stem, text)
+    if re.search(r"(?i)[әғқңөұүһі]|(?<!\w)(?:керек|дана|шелек|рулон|апта)", out):
+        out = re.sub(r"(?i)(?<!\w)(" + "|".join(_WHOLE_WORDS) + r")(?!\w)",
+                     lambda m: _WHOLE_WORDS[m.group(1).lower()].capitalize() if m.group(1)[0].isupper() else _WHOLE_WORDS[m.group(1).lower()], out)
+
+    def ordinal(m: re.Match[str]) -> str:
+        return str(_TENS_KK.get((m.group(1) or "").strip().lower(), 0) + _ORDINAL_KK[m.group(2).lower()]) + m.group(3)
+    return re.sub(rf"(?i)(?<!\w)((?:он|жиырма|отыз)\s+)?({'|'.join(_ORDINAL_KK)})(\s+{_MONTH_KK})", ordinal, out)
+
+
+# ------------------------------------------------------------------ a phone number in words
+_UNITS = {"ноль": 0, "нуль": 0, "один": 1, "одна": 1, "два": 2, "две": 2, "три": 3, "четыре": 4, "пять": 5, "шесть": 6, "семь": 7, "восемь": 8, "девять": 9}
+_TEENS = {"десять": 10, "одиннадцать": 11, "двенадцать": 12, "тринадцать": 13, "четырнадцать": 14, "пятнадцать": 15, "шестнадцать": 16, "семнадцать": 17,
+          "восемнадцать": 18, "девятнадцать": 19}
+_TENS = {"двадцать": 20, "тридцать": 30, "сорок": 40, "пятьдесят": 50, "шестьдесят": 60, "семьдесят": 70, "восемьдесят": 80, "девяносто": 90}
+_HUNDREDS = {"сто": 100, "двести": 200, "триста": 300, "четыреста": 400, "пятьсот": 500, "шестьсот": 600, "семьсот": 700, "восемьсот": 800, "девятьсот": 900}
+_ANY_NUMBER = {**_UNITS, **_TEENS, **_TENS, **_HUNDREDS}
+_SPOKEN_RE = re.compile(r"(?i)(?<!\w)(?:" + "|".join(sorted(_ANY_NUMBER, key=len, reverse=True)) + r")(?:[\s,-]+(?:"
+                        + "|".join(sorted(_ANY_NUMBER, key=len, reverse=True)) + r")){4,}(?!\w)")
+
+
+def phone_in_words(text: str) -> str:
+    """"восемь семьсот один сто двадцать три сорок пять шестьдесят семь" -> "87011234567"; other text is not changed."""
+    def digits(m: re.Match[str]) -> str:
+        groups: list[int] = []
+        room = 1  # the next word must be smaller than this to belong to the same group
+        for word in re.findall(r"[а-я]+", m.group(0).lower()):
+            value = _ANY_NUMBER[word]
+            if groups and 0 < value < room:
+                groups[-1] += value
+            else:
+                groups.append(value)
+            room = 100 if value >= 100 else 10 if value >= 20 else 1
+        number = "".join(map(str, groups))
+        return number if re.fullmatch(r"[78]7\d{9}", number) else m.group(0)
+    return _SPOKEN_RE.sub(digits, text.replace("ё", "е")) if _SPOKEN_RE.search(text) else text
+
+
+def readable(text: str, latin: bool = False, keep: set[str] | frozenset[str] = frozenset()) -> str:
+    """The message as the rules read it. latin: the customer has already written in Latin letters in this dialogue."""
+    out = from_latin(text, keep) if typed_in_latin(text) or (latin and not re.search(r"[а-яёәғқңөұүһі]", text, re.IGNORECASE)) else text
+    return phone_in_words(kazakh_letters(out))
+
+
+# ------------------------------------------------------------------ "73, а не 37"
+_N = r"(\d+(?:[.,]\d+)?)"
+_INSTEAD = [(re.compile(rf"(?i)(?<![\d.,]){_N}(?:-?\w{{1,3}})?\s*,?\s*а\s+не\s+{_N}"), True),
+            (re.compile(rf"(?i)(?<!\w)не\s+{_N}(?:-?\w{{1,3}})?\s*,?\s*а\s+{_N}"), False),
+            (re.compile(rf"(?i)(?<![\d.,]){_N}\s+емес\s*,?\s*{_N}"), False)]
+
+
+def replaced_number(text: str) -> tuple[str, str] | None:
+    """(old, new) from "в конце 73, а не 37", "не 100, а 150 квадратов", "705 емес 775"."""
+    for pattern, new_first in _INSTEAD:
+        m = pattern.search(text)
+        if m:
+            return (m.group(2), m.group(1)) if new_first else (m.group(1), m.group(2))
+    return None
+
+
+def phone_with(phone: str, old: str, new: str, text: str) -> str:
+    """The number with a part of it corrected, or "" when it is not clear which part is meant."""
+    body = phone.removeprefix("+7")
+    if len(old) != len(new) or not 1 < len(old) < 8 or old not in body:
+        return ""
+    if re.search(r"(?i)в\s+конце|последн|соңы", text):
+        return f"+7{body[:-len(old)]}{new}" if body.endswith(old) else ""
+    if body.startswith(old) and (len(old) == 3 or body.count(old) == 1):
+        return f"+7{new}{body[len(old):]}"
+    return f"+7{body.replace(old, new)}" if body.count(old) == 1 else ""

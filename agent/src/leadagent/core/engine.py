@@ -13,12 +13,13 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from leadagent.channels.base import ChannelSender, OutboundMessage
-from leadagent.core import textutil
+from leadagent.core import spelling, textutil
 from leadagent.core.card_fields import CardFields
 from leadagent.core.cards import confirmation_text
 from leadagent.core.crm_sync import CrmSyncService
@@ -43,12 +44,16 @@ from leadagent.core.phrases import (
     _CHOICE_RE,
     _COMPANY_MARK_RE,
     _CORRECTS_RE,
+    _MESSENGER_RE,
     _NEED_WORDS_RE,
+    _NO_CALL_RE,
     _OLD_ROOF_RE,
     _ONLY_ACK_RE,
+    _REFUSES_TO_SAY_RE,
     _SAME_AGAIN_RE,
     _WHEN_CALL_RE,
     _WILL_ANSWER_RE,
+    _WISH_RE,
     ADDITION_PASSED,
     FILE_NOT_FORWARDED,
     GAVE_UP,
@@ -81,33 +86,6 @@ from leadagent.retrieval.store import Chunk
 from leadagent.timeutil import utcnow
 
 log = logging.getLogger(__name__)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 class Engine(CardFields):
@@ -356,6 +334,11 @@ class Engine(CardFields):
         state = State(t.conv.state)
         text = (t.msg.body or "").strip()
         t.conv.last_inbound_at = t.msg.created_at
+        if self.options.use_state_machine:
+            # "skolko stoit", "сарсенбиге": the rules, the model and the card get ordinary spelling; the message is stored as it came.
+            latin = any(spelling.typed_in_latin(body) for d, body in t.history if d == "in")
+            text = spelling.readable(text, latin, self.rules.latin_brands)
+            t.history = [(d, spelling.readable(body, latin, self.rules.latin_brands) if d == "in" else body) for d, body in t.history]
         t.language = textutil.detect_language_in_dialogue(text, t.contact.language) if text else t.contact.language or "ru"
 
         if state in FINAL_STATES:
@@ -417,7 +400,7 @@ class Engine(CardFields):
             state = next_state(state, Event.CUSTOMER_REPLIED)
         t.conv.state = state
 
-        fields = {k: t.lead.fields.get(k, "") for k in [*LEAD_FIELDS, "deadline_text", "asks_terms", "same_as"]}
+        fields = {k: t.lead.fields.get(k, "") for k in [*LEAD_FIELDS, "deadline_text", "asks_terms", "same_as", "wishes", "first_choice"]}
         if not fields["phone"] and t.contact.phone:
             fields["phone"] = t.contact.phone
         if self.rules.ask_name:
@@ -428,6 +411,8 @@ class Engine(CardFields):
         t.language = lang
         t.contact.language = lang
         phone = textutil.find_phone(text)
+        if phone and fields["phone"] and phone != fields["phone"] and self.options.use_state_machine and _MESSENGER_RE.search(text):
+            phone = None  # "Пишите в ватсап, он на другом номере": the number for calls stays, the other one is in the wishes
         if phone:
             fields["phone"] = phone
             t.contact.phone = phone  # the latest number the customer wrote is the one to call
@@ -452,6 +437,12 @@ class Engine(CardFields):
         if self._slang_context(mtext, fields):
             mtext = textutil.slang_sizes(mtext)  # "пеноплекс 5ка" -> "50 мм"
         reason = self.rules.handoff_reason(text)
+        if reason == "customer_request" and self.options.use_state_machine and _NO_CALL_RE.search(text):
+            reason = None  # "Не звоните, пишите в ватсап" does not ask for a person
+        if self.options.use_state_machine:
+            self._note_wish(fields, text, res)
+        if self.options.use_state_machine and reason != "complaint" and self.rules.grievance(text):
+            return await self._sorry(t, res, fields, text, state)
         pending: str | None = None
         if reason in ("out_of_scope", "customer_request") and self.options.use_state_machine:
             # "Выставьте счёт за 100 м трубки 42×13": the manager takes over, but the card should
@@ -471,6 +462,8 @@ class Engine(CardFields):
         correcting = False
         if state == State.CONFIRMING:
             answer = self.rules.confirmation(text)
+            if answer is None and "wish_noted" in res.flags and self._yes_with_a_wish(text):
+                return await self._finish(t, res, fields)  # "Да, только не звоните": the wish is in the card, nothing to correct
             if answer is True or (answer is None and (self.rules.is_thanks(text) or _BYE_RE.fullmatch(text))):
                 return await self._finish(t, res, fields)
             if self.rules.only_denies(text):
@@ -536,6 +529,8 @@ class Engine(CardFields):
                      texts=[h[1] for h in t.history if h[0] == "in"] + [text])
         fields, before, dropped = self._read_fields(fields, out, heard, res)
         customer_texts = heard.texts
+        if "number_corrected" in res.flags and fields.get("phone"):
+            t.contact.phone = fields["phone"]
         if pending:
             res.flags.extend(f"ungrounded:{name}" for name in dropped)
             return await self._handoff(t, res, pending, fields)
@@ -751,6 +746,11 @@ class Engine(CardFields):
 
         if not missing:
             same = set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", " ".join(str(v) for v in before.values())))
+            if (correcting and not learned and self.options.use_state_machine and "wish_noted" not in res.flags and not asks
+                    and not self.rules.only_agrees(text) and not {"number_corrected", "list_changed"} & set(res.flags)):
+                res.flags.append("wish_noted")
+                if not self.rules.leans_yes(re.sub(r"\d+", " ", text) if same else text):
+                    self._add_wish(fields, text)  # a correction the rules did not understand must not be lost without a trace
             if correcting and not learned and self.rules.leans_yes(re.sub(r"\d+", " ", text) if same else text):
                 return await self._finish(t, res, fields)  # "Да, пусть позвонит Марат": nothing to correct
             if self.options.use_state_machine:
@@ -911,7 +911,6 @@ class Engine(CardFields):
             return _LLMOutcome(None, last, attempts, "unavailable", False)
         return _LLMOutcome(None, last, attempts, "invalid", False)
 
-
     def _trace(self, t: _Turn, outcome: _LLMOutcome, chunks: list[Chunk], flags: list[str]) -> LlmTrace:
         r = outcome.result
         return LlmTrace(
@@ -960,6 +959,42 @@ class Engine(CardFields):
         what = ", ".join(str(last[k]) for k in ("product_details", "quantity", "city") if last.get(k) and "уточнит" not in str(last[k]))
         return SAME_AGAIN["kk" if lang == "kk" else "ru"].format(what=what)
 
+    def _gives_data(self, text: str) -> bool:
+        """"Караганда, Степной 3", "к воскресенью", "два счёта": an answer to another question, not a refusal of this one."""
+        today = datetime.now(ZoneInfo(self.rules.work_hours.tz)).date()
+        return bool(self.rules.city_in(text) or self.rules.quantity_in(text) or textutil.deadline_in(textutil.deadline_spelling(text), today)
+                    or self.rules.category_hits(self.rules.fix_typos(text)) or _WISH_RE.search(text) or textutil.find_phone(text)
+                    or self.rules.mentions("fulfilment", text))
+
+    @staticmethod
+    def _add_wish(fields: dict[str, Any], text: str) -> None:
+        said, known = " ".join(text.split())[:160], str(fields.get("wishes") or "")
+        if said.lower() not in known.lower():
+            fields["wishes"] = f"{known}; {said}"[-400:].lstrip("; ") if known else said
+
+    def _note_wish(self, fields: dict[str, Any], text: str, res: TurnResult) -> None:
+        """"Звоните после шести", "счёт на две фирмы": the manager and the customer see it in the card."""
+        if _WISH_RE.search(text) and "?" not in text:
+            self._add_wish(fields, text)
+            res.flags.append("wish_noted")
+
+    def _yes_with_a_wish(self, text: str) -> bool:
+        rest = _WISH_RE.sub(" ", text)
+        first = re.match(r"\W*(\w+)", text)
+        return bool(first and self.rules.confirmation(first.group(1)) and not re.search(r"\d", rest) and not self.rules.city_in(rest)
+                    and not self.rules.category_hits(rest) and not re.search(r"(?i)исправ|измен|помен|замен|неверн|неправ", rest))
+
+    async def _sorry(self, t: _Turn, res: TurnResult, fields: dict[str, Any], text: str, state: State) -> TurnResult:
+        """An upset customer: apology, a note to the manager, and nothing from the old story goes into the new request."""
+        res.flags.append("grievance")
+        said = any(d == "out" and self.rules.msg("grievance", t.language) in (body or "") for d, body in t.history)
+        if not said:
+            await self.notifier.notify(self._customer_wrote(t, text, "Клиент недоволен прошлым разом"))
+        self._add_wish(fields, f"недоволен: «{' '.join(text.split())[:120]}»")
+        asked = self.rules.next_field_to_ask(fields)
+        lead_in = self.rules.msg("grievance_again" if said else "grievance", t.language) or self.rules.msg("grievance", t.language)
+        question = self._ask(t, asked, fields, t.language) if asked else self.rules.msg("confirm_question", t.language)
+        return await self._reply(t, res, f"{lead_in} {question}".strip(), fields, state)
 
     async def _cancelled(self, t: _Turn, res: TurnResult, fields: dict[str, Any], text: str) -> TurnResult:
         """The request is closed; the manager learns it at once and sees it in the card, so nobody calls for nothing."""
@@ -993,7 +1028,6 @@ class Engine(CardFields):
             (self.rules.msg(f"handoff_{reason}_called", t.language) if fields.get("phone") else "")  # the number is known: not asked again
             or self.rules.msg(f"handoff_{reason}", t.language) or self.rules.msg("handoff", t.language)), fields, state)
 
-
     @staticmethod
     async def _own_name(t: _Turn, fields: dict[str, Any], first_turn: bool) -> None:
         """Only the name the customer gave himself, in this dialogue or in an earlier one; not the messenger's."""
@@ -1007,11 +1041,6 @@ class Engine(CardFields):
                 .order_by(Conversation.started_at.desc()).limit(5))).scalars().all()
             names = [str((f or {}).get("name") or "") for f in rows]
             fields["name"] = next((n for n in names if n and n not in (shown, GAVE_UP)), "")
-
-
-
-
-
 
     async def _stop_asking(self, t: _Turn, res: TurnResult, fields: dict[str, Any], text: str) -> bool:
         """The same question is asked twice at most. Then the field is marked for the manager and the dialogue
@@ -1031,10 +1060,12 @@ class Engine(CardFields):
 
             # Only questions the customer passed over count, not those he met with a question of his own.
             passed_over = sum(1 for (d, body), (d2, answer) in zip(turns, turns[1:], strict=False)
-                              if d == "out" and was_asked(body) and d2 == "in"
+                              if d == "out" and was_asked(body) and d2 == "in" and not self._gives_data(answer)
                               and not textutil.looks_like_question(answer) and not _WILL_ANSWER_RE.search(answer))
             asks = sum(1 for d, body in t.history if d == "out" and was_asked(body))
-            if asks < MAX_ASKS and (promised or passed_over < 2):
+            # Without a product or a phone there is nothing to go on with, so one more try before the manager is called.
+            patience = 3 if asked in ("product_category", "phone") and len(text.split()) <= 4 and not _REFUSES_TO_SAY_RE.search(text) else 2
+            if asks < MAX_ASKS and (promised or passed_over < patience):
                 return False
             res.flags.append(f"gave_up:{asked}")
             if asked not in ("product_details", "quantity", "city", "urgency", "name") or not self.rules.unknown_value:
@@ -1053,17 +1084,8 @@ class Engine(CardFields):
         fresh = [m for m in texts if not any(m in b for b in sent)]
         return fresh[0] if fresh else min(texts, key=lambda m: max(i for i, b in enumerate(sent) if m in b))
 
-
     def _ask(self, t: _Turn, name: str, fields: dict[str, Any], lang: str) -> str:
         return self.rules.ask_text(name, lang, fields, [body or "" for d, body in t.history if d == "out"])
-
-
-
-
-
-
-
-
 
     def _save_lead(self, t: _Turn, fields: dict[str, Any]) -> None:
         clean = {k: v for k, v in fields.items() if v not in (None, "")}
@@ -1250,6 +1272,5 @@ class Engine(CardFields):
                           channel_message_id=None if out_id is None else f"out:{out_id}", body=text))
             self._step_back(s, conv, "manager_reply")
             await s.commit()
-
 
 

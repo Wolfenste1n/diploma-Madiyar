@@ -14,7 +14,7 @@ from leadagent.core.state_machine import FINAL_STATES
 from leadagent.db.models import Contact, Conversation, Lead, LlmTrace, ManagerNote, Message
 from leadagent.timeutil import utcnow
 
-PERSONAL_FIELDS = ("name", "phone", "company", "asks_terms")  # the last one quotes the customer
+PERSONAL_FIELDS = ("name", "phone", "company", "asks_terms", "wishes")  # the last two quote the customer
 
 
 async def run_retention(c: Container, days: int | None = None, now: datetime | None = None) -> dict[str, int]:

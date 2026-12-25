@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import time
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,14 @@ QTY_RE = re.compile(
 # Units the customer may write after an amount; used to put the unit back next to a bare number.
 UNIT_RE = (r"(шаршы\s+метр\w*|текше\s+метр\w*|пара[қғ]\w*|тақта\w*|квадрат\w*|кв\.?\s?м\b|м²|м2\b|м³|м3\b|метр\w*|м\b|рулон\w*|орам\w*|штук\w*|шт\b"
            r"|дана\b|куб\w*|пач\w*|банк\w*|шелек\w*|упаков\w*|қаптама\w*|қап\w*|коробк\w*|лист\w*|мешк\w*|поддон\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*)")
+
+
+_PLAIN = str.maketrans("қғәөұүіңһ", "кгаоууинх")
+
+
+def _plain(text: str) -> str:
+    """Kazakh letters replaced by the nearest Russian ones: "қарағанды" and "караганды" are one city."""
+    return text.translate(_PLAIN)
 
 
 def _has_cue(text: str, cue: str) -> bool:
@@ -221,6 +230,8 @@ class Rules:
     # True: an answer that is only a phone, a city, an amount, a date or a name is read by code, without the model
     # (an instant reply instead of 6-8 seconds).
     fast_answers: bool = False
+    # An upset customer who still orders: the agent apologises, tells the manager and goes on (messages.grievance).
+    grievance_patterns: list[re.Pattern[str]] = field(default_factory=list)
     # The same question asked again is shorter.
     questions_again: dict[str, dict[str, str]] = field(default_factory=dict)
 
@@ -256,6 +267,7 @@ class Rules:
             classification=rules,
             handoff_request=pats(handoff.get("request_patterns")),
             handoff_complaint=pats(handoff.get("complaint_patterns")),
+            grievance_patterns=pats(handoff.get("grievance_patterns")),
             out_of_scope=pats(handoff.get("out_of_scope_patterns")),
             min_confidence=float(handoff.get("min_confidence", 0.35)),
             max_misunderstandings=int(handoff.get("max_misunderstandings", 2)),
@@ -397,6 +409,16 @@ class Rules:
         if any(p.search(text) for p in self.out_of_scope):
             return "out_of_scope"
         return None
+
+    @cached_property
+    def latin_brands(self) -> frozenset[str]:
+        """Latin words of the price list ("carbon", "logicroof"): they stay when a message is put into Cyrillic letters."""
+        names = [it.name for it in self.price_list.items] + list(self.categories.values()) + list(self.company.values())
+        return frozenset(re.findall(r"[a-z]{2,}", " ".join(map(str, names)).lower())) | {"xps", "eps", "penoplex", "pvc", "tpo"}
+
+    def grievance(self, text: str) -> bool:
+        """"В прошлый раз привезли не то, а никто не извинился": the customer is upset, but the request goes on."""
+        return any(p.search(text) for p in self.grievance_patterns)
 
     def says_unknown(self, text: str) -> bool:
         """The customer answers that he does not know ("не знаю", "без понятия")."""
@@ -695,7 +717,7 @@ class Rules:
     def city_in(self, text: str) -> str:
         """The only known city named in the text, or ""."""
         low = text.lower().replace("ё", "е")
-        found = [city for city, aliases in self.cities.items() if any(_has_cue(low, a) for a in aliases)]
+        found = [city for city, aliases in self.cities.items() if any(_has_cue(low, a) or _has_cue(_plain(low), _plain(a)) for a in aliases)]
         return found[0] if len(found) == 1 else ""
 
     def city_answer(self, text: str) -> str:
@@ -759,7 +781,7 @@ _NOT_A_PERSON = {"доставка", "доставку", "доставкой", "
                  "новый", "другой", "этот", "сюда", "ватсап", "whatsapp", "телеграм"}
 _ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
 # "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
-_AGREE_WORDS = {"да", "верна", "верны", "верное", "записали", "записал", "записано", "бари", "дурыс", "дурус", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
+_AGREE_WORDS = {"да", "договорились", "ренжиме", "ренжімеңіз", "верна", "верны", "верное", "записали", "записал", "записано", "бари", "дурыс", "дурус", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
                 "конечно", "давайте", "отлично", "супер", "спасибо", "благодарю", "жду", "ждем", "пожалуйста", "точно", "именно",
                 "согласен", "согласна", "норм", "нормально", "оформляйте", "отправляйте", "передавайте", "устраивает", "подходит",
                 "заявку", "менеджеру", "иә", "ия", "дұрыс", "бәрі", "болады", "рахмет", "жарайды", "мақұл", "жақсы", "растаймын", "күтемін", "и", "можно", "отправляй", "отправьте", "отправить", "отправлять", "отправляем", "передайте", "передавай",
