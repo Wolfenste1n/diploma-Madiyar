@@ -62,7 +62,7 @@ D-03 and D-04 are typical for language models: the text says that an action was 
 \section{Conditions of the experiments}
 \label{sec:conditions}
 
-\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. The two final sets are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, not counting 60 probes (\cref{tab:sets}).
+\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. Three sets were held out. The first two are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, with the sets of \cref{sec:test5} 437, not counting 60 probes (\cref{tab:sets}).
 
 \textbf{Labels.} The labels contain the expected fields, the class and the handoff. They were made by one annotator. A second pass of the same annotator agreed with the first in 30 of 30 cases on class and handoff for test3 and in 45 of 45 cases for test4. This finds slips; it is not agreement between two people.
 
@@ -137,6 +137,28 @@ Unsupported facts in replies & 0 of 144 & 5 of 145 & 0 of 146 & 0 of 142\\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Dialogues in the manner of customers in Kazakhstan}
+\label{sec:test5}
+The sets test3 and test4 were written from the requirements. To come closer to real writing, open sources were searched on 25 December: no open correspondence between a customer and a shop from Kazakhstan was found, but reviews and comments show how people type. In 29.5\% of 619 texts of social media and in 14.8\% of 13\,242 reviews of applications all needed Kazakh letters are replaced by Russian ones, and about two thirds of the questions have no question mark. In this manner 189 synthetic dialogues were made; a second blind labelling of 30 of them gave the same class in 28. One part (124 dialogues) was used for corrections. The other part, \emph{test5}, was put into the repository before its first run. \Cref{tab:test5} shows the result of this run on 26 December.
+
+\begin{table}[htbp]
+\centering
+\caption{Results on test5 (65 synthetic dialogues, 26 December 2026), first repeat; F1 is the mean of the repeats. B2 is one prompt, B1 is a script, A0 is the agent without a model}\label{tab:test5}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+ & Agent & B2 & B1 & A0\\
+\midrule
+Field F1 & 0.874 & 0.665 & 0.632 & 0.704\\
+Class correct, of 60 & 53 & 41 & 33 & 37\\
+Complete card, of 49 & 24 & 9 & 2 & 1\\
+Handoff found, of 6 & 2 & 2 & 1 & 1\\
+Unsupported replies & 0 of 310 & 3 of 312 & 0 of 304 & 0 of 313\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The set is harder: the agent completes half of the cards, on test4 it was two thirds. The difference from B2 holds in each of the three repeats ($p\leq0.003$). The handoff is a clear weakness here: with the example profile, requests about a contract or a discount and a product outside the price list were not handed over (2, 2 and 4 of 6 in the three repeats). The target of 0.90 is not reached.
 
 \subsection{Quality by field}
 \Cref{fig:fields} shows the F1 of single fields on test4. The phone, the name, the category and the company are nearly always correct. The city (0.858), the type of object (0.667) and the budget (0) are the weakest. The budget was named in two dialogues only and was missed in all repeats. For B2 the largest losses are in fields that the customer had not mentioned: the way of receiving the goods has a recall of 1.0 but a precision of 0.242, and the deadline reaches an F1 of only 0.454.
@@ -227,4 +249,4 @@ Several planned checks were not carried out: the comparison with a hosted refere
 \todoM{что из этого сделано к защите; если был реальный пилот: даты, число диалогов, согласие, результат; отзыв менеджера RUKUS и руководителя}
 
 \section{Conclusions of the chapter}
-On new synthetic dialogues the agent fills complete cards more often than a single prompt, a script or the code without a model, and on test4 this difference is statistically significant. The targets for the fields, the class, valid output, automatic fact check and injections are reached. The target for the first reply is missed by 0.1 s: with the pause for quick messages the 95th percentile is 10.1 s. The target for the handoff is reached by the numbers but not confirmed because of the small sample. The results describe synthetic dialogues on one server. Whether they hold for real customers has to be shown by a pilot.
+On new synthetic dialogues the agent fills complete cards more often than a single prompt, a script or the code without a model, and on test4 and test5 this difference is statistically significant. The targets for the fields, the class, valid output, automatic fact check and injections are reached. The target for the first reply is missed by 0.1 s: with the pause for quick messages the 95th percentile is 10.1 s. The target for the handoff is not reached: on test3 and test4 10 of 11 were found, on the harder set test5 only 2 of 6. The results describe synthetic dialogues on one server. Whether they hold for real customers has to be shown by a pilot.

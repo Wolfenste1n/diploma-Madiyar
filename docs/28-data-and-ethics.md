@@ -11,7 +11,7 @@ State on 25 December 2026.
 | Origin | All dialogues are synthetic. No message of a real customer is included |
 | People in the data | Invented. Names are common first names, phone numbers are examples |
 | Languages | Russian, Kazakh, mixed; about one third is Kazakh or mixed in the pilot sets |
-| Labels | One set of labels by the rules of docs/18. `insulation_test3` was checked in a second blind pass (class and handoff 30 of 30, intent 28 of 30), `insulation_test4` in a second pass (45 of 45), both by the same annotator. The client's manager has not labelled the sets, so agreement with a person is not known |
+| Labels | One set of labels by the rules of docs/18; for the sets of 25 December (`insulation_local_dev`, `insulation_test5`) a second blind labelling of 30 dialogues gave the same class in 28. `insulation_test3` was checked in a second blind pass (class and handoff 30 of 30, intent 28 of 30), `insulation_test4` in a second pass (45 of 45), both by the same annotator. The client's manager has not labelled the sets, so agreement with a person is not known |
 | Use | `*_dev` for tuning; a set whose errors were used for corrections is no longer held-out (docs/09) |
 | Known bias | Dialogues are cleaner than real chats; most of them end with a complete request; prices and products of one client |
 | Licence | The licence of the repository |
