@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from leadagent.container import Container
 from leadagent.core.manager_access import MAX_ATTEMPTS, ManagerAccess
 from leadagent.core.manager_commands import handle_command
-from leadagent.db.models import Contact, Conversation, Handoff, Message
+from leadagent.db.models import Contact, Conversation, Handoff, Lead, Message
 from leadagent.jobs.retention import run_retention
 from leadagent.llm.scripted import ScriptedLLM, make_output
 from leadagent.timeutil import utcnow
@@ -112,3 +112,21 @@ async def test_abandoned_chats_are_cleaned_too(shop: Shop, days_ago: int) -> Non
             m.created_at = utcnow() - timedelta(days=100)
         await s.commit()
     assert bool((await run_retention(c, days=90))["messages_deleted"]) == (days_ago == 100)
+
+
+async def test_personal_data_of_old_customers_is_erased(shop: Shop) -> None:  # noqa: F811
+    c, llm = shop
+    await ready(c, llm)
+    await say(c, "Да")
+    await say(c, "Нужен пеноплекс", chat="new")
+    async with c.sessionmaker() as s:
+        old = (await s.execute(select(Conversation).join(Contact).where(Contact.external_chat_id == "u1"))).scalar_one()
+        old.last_inbound_at = old.started_at = utcnow() - timedelta(days=400)
+        await s.commit()
+    assert (await run_retention(c))["people_erased"] == 1 and (await run_retention(c))["people_erased"] == 0
+    async with c.sessionmaker() as s:
+        people = {x.external_chat_id: (x.name, x.phone) for x in (await s.execute(select(Contact))).scalars()}
+        lead = (await s.execute(select(Lead).where(Lead.conversation_id == old.id))).scalar_one()
+    gone = [v for k, v in people.items() if k.startswith("erased-")]
+    assert "u1" not in people and gone == [(None, None)] and people["new"][0] == "Ерлан"
+    assert "phone" not in lead.fields and "name" not in lead.fields and lead.fields["quantity"]

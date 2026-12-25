@@ -1,0 +1,87 @@
+%%{init: {"class": {"nodeSpacing": 30, "rankSpacing": 60, "hideEmptyMembersBox": true}}}%%
+classDiagram
+  direction TB
+  class Contact {
+    +string channel
+    +string external_chat_id
+    +string name
+    +string phone
+    +string language
+  }
+  class Conversation {
+    +State state
+    +int state_version
+    +bool auto_reply
+    +int misunderstandings
+    +int invalid_outputs
+    +datetime last_inbound_at
+    +datetime closed_at
+  }
+  class State {
+    <<enumeration>>
+    New
+    Collecting
+    Confirming
+    Handoff
+    Silent
+    Done
+    Closed
+  }
+  class Message {
+    +string direction
+    +string kind
+    +string channel_message_id
+    +string body
+    +datetime processed_at
+  }
+  class Lead {
+    +dict fields
+    +string qualification
+    +string llm_qualification
+    +float confidence
+    +list missing_fields
+    +int schema_version
+  }
+  class Handoff {
+    +string reason
+    +datetime created_at
+    +datetime released_at
+  }
+  class LlmTrace {
+    +string model_name
+    +string model_digest
+    +string prompt_version
+    +list retrieved_chunk_ids
+    +bool schema_valid
+    +list flags
+    +int latency_ms
+  }
+  class CrmSync {
+    +string crm_lead_id
+    +string status
+    +int attempts
+    +string fingerprint
+    +string note
+    +datetime next_try_at
+  }
+  class LeadCard {
+    <<value object>>
+    +string key
+    +string qualification
+    +string stage
+    +string transcript
+    +string fingerprint
+  }
+  class ManagerNote {
+    +string text
+    +bool working_hours
+    +datetime next_try_at
+  }
+  Contact "1" --> "0..*" Conversation : has
+  State <-- Conversation : is in
+  Conversation "1" *-- "0..*" Message : contains
+  Conversation "1" *-- "0..*" Handoff : records
+  Conversation "1" *-- "0..*" LlmTrace : logs
+  Conversation "1" *-- "0..1" Lead : produces
+  Lead "1" *-- "0..1" CrmSync : is synced by
+  LeadCard ..> Lead : is built from

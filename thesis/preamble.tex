@@ -1,0 +1,149 @@
+% ---------------------------------------------------------------- page and fonts
+\usepackage[a4paper,left=3cm,right=1.5cm,top=2cm,bottom=2cm,footskip=1cm]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}\newfontfamily\cyrillicfont{Times New Roman}}
+  {\setmainfont{Liberation Serif}\newfontfamily\cyrillicfont{Liberation Serif}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}\newfontfamily\cyrillicfontsf{Arial}}
+  {\setsansfont{Liberation Sans}\newfontfamily\cyrillicfontsf{Liberation Sans}}
+\IfFontExistsTF{Liberation Mono}{\setmonofont[Scale=0.88]{Liberation Mono}\newfontfamily\cyrillicfonttt[Scale=0.88]{Liberation Mono}}
+  {\setmonofont[Scale=0.88]{Courier New}\newfontfamily\cyrillicfonttt[Scale=0.88]{Courier New}}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{russian}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\linespread{1}
+\emergencystretch=3em
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+
+% ---------------------------------------------------------------- headings
+\usepackage{titlesec}
+\usepackage{needspace}
+\titleformat{\chapter}[block]{\normalfont\large\bfseries\filcenter}{\MakeUppercase{\chaptertitlename}\ \thechapter.}{0.5em}{\MakeUppercase}
+\titlespacing{\chapter}{0pt}{-10pt}{14pt}
+\titleformat{\section}[block]{\normalfont\normalsize\bfseries}{\thesection}{0.6em}{}
+\titlespacing{\section}{\parindent}{14pt plus 3pt}{7pt}
+\titleformat{\subsection}[block]{\normalfont\normalsize\bfseries\itshape}{\thesubsection}{0.6em}{}
+\titlespacing{\subsection}{\parindent}{10pt plus 3pt}{5pt}
+% No heading alone at the bottom of a page.
+\let\origsection\section
+\let\origsubsection\subsection
+\makeatletter
+\@secpenalty=0
+\renewcommand{\section}{\Needspace{8\baselineskip}\origsection}
+\renewcommand{\subsection}{\if@nobreak\else\Needspace{5\baselineskip}\fi\origsubsection}
+\makeatother
+% Tables, figures and listings are numbered through the whole text (1, 2, 3 ...), in the appendices by letter (A.1).
+\counterwithout{table}{chapter}
+\counterwithout{figure}{chapter}
+\AtBeginDocument{\counterwithout{lstlisting}{chapter}}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\newcommand{\unchapter}[1]{\chapter*{#1}\phantomsection\addcontentsline{toc}{chapter}{#1}\markboth{#1}{#1}}
+
+% ---------------------------------------------------------------- page numbers: bottom centre, none on the title page
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}}
+
+% ---------------------------------------------------------------- tables, figures
+\usepackage{array,booktabs,tabularx,longtable,multirow}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{pdflscape}
+\usepackage[font=small,labelfont=bf,labelsep=period,justification=centering,skip=6pt]{caption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=\dimexpr\parindent+0.6cm\relax,topsep=3pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash\hspace{0pt}}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\tabfont}{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.12}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\LTcapwidth}{\textwidth}
+
+% ---------------------------------------------------------------- drawings and plots
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,shapes.misc,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\pgfdeclarelayer{farback}\pgfsetlayers{farback,background,main}
+\definecolor{ink}{HTML}{1F2937}
+\definecolor{boxfill}{HTML}{EEF2F8}
+\definecolor{boxline}{HTML}{3B5B8C}
+\definecolor{zone}{HTML}{F7F7F3}
+\definecolor{sysA}{HTML}{1F5FA8}
+\definecolor{sysB}{HTML}{D9822B}
+\definecolor{sysC}{HTML}{6B8E4E}
+\definecolor{sysD}{HTML}{9AA5B1}
+\tikzset{
+  every node/.style={font=\footnotesize},
+  bx/.style={draw=boxline,fill=boxfill,rounded corners=1.5pt,align=center,inner sep=4pt,minimum height=8mm},
+  ext/.style={bx,fill=white,draw=ink!70},
+  store/.style={cylinder,shape border rotate=90,aspect=0.18,draw=boxline,fill=white,align=center,inner sep=3pt,minimum height=10mm},
+  dec/.style={diamond,aspect=2.1,draw=boxline,fill=white,align=center,inner sep=1pt},
+  zonebox/.style={draw=ink!45,dashed,rounded corners=3pt,fill=zone,inner sep=7pt},
+  ar/.style={-{Stealth[length=2.2mm]},draw=ink!85,line width=0.5pt},
+  dar/.style={ar,dashed},
+  lab/.style={font=\scriptsize,fill=white,inner sep=1.2pt,align=center},
+}
+
+% ---------------------------------------------------------------- code
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{sysA},
+  commentstyle=\itshape\color{ink!65},
+  stringstyle=\color{sysC!80!black},
+  showstringspaces=false,breaklines=true,breakatwhitespace=true,
+  columns=fullflexible,keepspaces=true,
+  frame=single,rulecolor=\color{ink!35},framesep=4pt,xleftmargin=5pt,xrightmargin=5pt,
+  captionpos=t,aboveskip=8pt,belowskip=8pt,
+  numbers=none,language=Python,
+}
+\renewcommand{\lstlistingname}{Listing}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ---------------------------------------------------------------- bibliography (IEEE)
+\usepackage[backend=biber,style=ieee,doi=true,url=true,isbn=false,dashed=false,maxbibnames=6,minbibnames=1]{biblatex}
+\renewcommand{\mkonepagegrouped}[1]{#1} % 46595, not 46 595
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+\setcounter{biburlnumpenalty}{7000}
+
+% ---------------------------------------------------------------- notes for the author
+% \todoM{...}  a yellow box: text that only the author can write. Remove all of them before submission.
+% \todoMs{...} the short form for a table cell or a line.
+% Every note is written with its page into build/main.tdm.
+\definecolor{todofill}{HTML}{FFF200}
+\newcommand{\todoMrecord}[1]{\addtocontents{tdm}{\protect\todoentry{\thepage}{\detokenize{#1}}}}
+\newcommand{\todoM}[1]{\todoMrecord{#1}\par\smallskip\noindent
+  \colorbox{todofill}{\parbox{\dimexpr\linewidth-2\fboxsep}{\normalfont\small\begin{russian}\textbf{[МАДИЯР: #1]}\end{russian}}}\par\smallskip}
+\newcommand{\todoMs}[1]{\todoMrecord{#1}\colorbox{todofill}{\parbox{\dimexpr\linewidth-2\fboxsep}{\raggedright\normalfont\bfseries [МАДИЯР: #1]}}}
+\makeatletter
+\AtBeginDocument{\newwrite\tf@tdm\immediate\openout\tf@tdm=\jobname.tdm\relax}
+\makeatother
+
+% ---------------------------------------------------------------- links
+\usepackage[hidelinks,unicode,pdfusetitle]{hyperref}
+\usepackage{bookmark}
+\usepackage[nameinlink,noabbrev,capitalise]{cleveref}
+\crefname{listing}{Listing}{Listings}
+\newcommand{\PC}{TOO \enquote{RUKUS}}
+% One diagram: purpose, elements, reason, alternatives, limitations, link to the code (guidelines, section 2.5)
+\newcommand{\diagram}[6]{\par\textit{Purpose.} #1 \textit{Elements.} #2 \textit{Why this way.} #3 \textit{Alternatives.} #4 \textit{Limitations.} #5 \textit{Link to the code.} #6\par}

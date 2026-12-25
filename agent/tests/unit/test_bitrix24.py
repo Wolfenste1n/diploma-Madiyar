@@ -115,6 +115,7 @@ def deal_crm(entity: str = "deal") -> Bitrix24CRM:
 
 @respx.mock
 async def test_auto_mode_uses_deals_on_a_simple_portal() -> None:
+    respx.post(f"{HOOK}/crm.deal.userfield.list").mock(return_value=httpx.Response(200, json={"result": []}))
     respx.post(f"{HOOK}/crm.settings.mode.get").mock(return_value=httpx.Response(200, json={"result": 2}))
     respx.post(f"{HOOK}/crm.deal.list").mock(return_value=httpx.Response(200, json={"result": []}))
     respx.post(f"{HOOK}/crm.duplicate.findbycomm").mock(return_value=httpx.Response(200, json={"result": []}))
@@ -133,6 +134,7 @@ async def test_auto_mode_uses_deals_on_a_simple_portal() -> None:
 
 @respx.mock
 async def test_classic_portal_keeps_leads_in_auto_mode() -> None:
+    respx.post(f"{HOOK}/crm.deal.userfield.list").mock(return_value=httpx.Response(200, json={"result": []}))
     respx.post(f"{HOOK}/crm.settings.mode.get").mock(return_value=httpx.Response(200, json={"result": 1}))
     respx.post(f"{HOOK}/crm.lead.list").mock(return_value=httpx.Response(200, json={"result": []}))
     respx.post(f"{HOOK}/crm.lead.add").mock(return_value=httpx.Response(200, json={"result": 77}))
@@ -142,6 +144,7 @@ async def test_classic_portal_keeps_leads_in_auto_mode() -> None:
 
 @respx.mock
 async def test_deal_update_reuses_contact_and_respects_manager_stage() -> None:
+    respx.post(f"{HOOK}/crm.deal.userfield.list").mock(return_value=httpx.Response(200, json={"result": []}))
     respx.post(f"{HOOK}/crm.deal.get").mock(return_value=httpx.Response(
         200, json={"result": {"ID": "12", "CONTACT_ID": "31", "STAGE_ID": "EXECUTING"}}))
     respx.post(f"{HOOK}/crm.contact.get").mock(return_value=httpx.Response(
@@ -157,6 +160,7 @@ async def test_deal_update_reuses_contact_and_respects_manager_stage() -> None:
 
 @respx.mock
 async def test_existing_contact_is_found_by_phone() -> None:
+    respx.post(f"{HOOK}/crm.deal.userfield.list").mock(return_value=httpx.Response(200, json={"result": []}))
     respx.post(f"{HOOK}/crm.deal.list").mock(return_value=httpx.Response(200, json={"result": []}))
     respx.post(f"{HOOK}/crm.duplicate.findbycomm").mock(return_value=httpx.Response(
         200, json={"result": {"CONTACT": [44]}}))
@@ -216,6 +220,8 @@ class Portal:
 
     async def __call__(self, method: str, params: dict) -> object:
         from leadagent.crm.base import CRMAnswerLost
+        if method == "crm.deal.userfield.list":
+            return []  # a portal without `leadagent bitrix-setup`
         kind, action = method.split(".")[1:3]
         if method == "crm.duplicate.findbycomm":
             ids = [i for i, c in self.contacts.items() if any(p["VALUE"] == params["values"][0] for p in c.get("PHONE", []))]

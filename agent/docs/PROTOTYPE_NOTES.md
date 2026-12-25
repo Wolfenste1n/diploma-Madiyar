@@ -1,65 +1,47 @@
-# Заметки по прототипу: что проверено и какие ограничения остаются
+# Notes on the prototype: what was checked and which limitations remain
 
-Заметка описывает первую версию (начало декабря 2026). Нынешнее состояние — в README, docs/15 и docs/16.
+These notes describe the first version (beginning of December 2026). The present state is in the README, docs/15 and docs/16.
 
-## Как проверялся код
+## How the code was checked
 
-| Проверка | Результат |
+| Check | Result |
 |---|---|
-| Автотесты (`pytest`) | 163 теста проходят на SQLite (один тест — только для PostgreSQL); те же тесты проходят на PostgreSQL 16 и Redis 7 |
-| Миграции | Alembic upgrade → downgrade → upgrade на SQLite и PostgreSQL; схема после миграции совпадает с моделями (autogenerate не находит отличий) |
-| Статические проверки | `ruff` и `mypy` без замечаний |
-| Docker | образ собирается; `docker compose up` поднимает Postgres, Redis, Qdrant, migrate, api, worker, telegram; загрузка прайса, `/health`, `/chat`, подписанный вебхук WhatsApp → очередь → worker → ответ, Telegram-бот (против тестового сервера Telegram API) — всё работает |
-| Ollama | путь проверен с настоящей Ollama и `bge-m3` на CPU и маленькой моделью `qwen2.5:1.5b` (без GPU, только чтобы проверить весь путь); скрипт замеров `bench_ollama.py` работает |
-| Стенд оценки | «оракул» даёт 1.0 по всем метрикам полей на dev и test |
+| Automatic tests (`pytest`) | 163 tests pass on SQLite (one test is only for PostgreSQL); the same tests pass on PostgreSQL 16 and Redis 7 |
+| Migrations | Alembic upgrade → downgrade → upgrade on SQLite and PostgreSQL; the schema after the migration is equal to the models (autogenerate finds no difference) |
+| Static checks | `ruff` and `mypy` without remarks |
+| Docker | the image is built; `docker compose up` starts Postgres, Redis, Qdrant, migrate, api, worker, telegram; loading of the price list, `/health`, `/chat`, signed WhatsApp webhook → queue → worker → reply, Telegram bot (against a test server of the Telegram API): everything works |
+| Ollama | the path was checked with a real Ollama and `bge-m3` on the CPU and the small model `qwen2.5:1.5b` (without a GPU, only to check the whole path); the measuring script `bench_ollama.py` works |
+| Evaluation bench | the "oracle" gives 1.0 for all field metrics on dev and test |
 
-Битрикс24, WhatsApp Cloud API и Telegram проверены на подменных серверах (тесты с `respx` и тестовые
-сервисы). На настоящих аккаунтах их нужно проверить при подключении (RUNBOOK, разделы 7–9).
+Bitrix24, WhatsApp Cloud API and Telegram were checked on fake servers (tests with `respx` and test services). With real accounts they have to be checked when they are connected ([RUNBOOK](../RUNBOOK.md), sections 7–9).
 
-## Что показал прогон с маленькой моделью
+## What the run with a small model showed
 
-Прогон `qwen2.5:1.5b` на CPU (не целевая конфигурация, просто самая маленькая модель) показал типичные
-ошибки небольших моделей. Под каждую в коде есть отдельная защита:
+The run of `qwen2.5:1.5b` on the CPU (not the target configuration, just the smallest model) showed typical errors of small models. For each of them the code has a separate protection:
 
-| Что делала модель | Защита в коде |
+| What the model did | Protection in the code |
 |---|---|
-| Заполняла все поля наугад: срок «сегодня», «дом», количество «1», бюджет | значение срока, типа объекта, способа получения, города, количества и бюджета сохраняется, только если клиент сказал это своими словами (`grounding` в YAML); флаг `ungrounded:<поле>` |
-| Писала «not specified», «default», «отсутствует» вместо пустой строки | такие значения считаются пустыми |
-| Придумывала телефон («87777777777», «999 999 9999») | телефон принимается, только если его цифры есть в сообщениях клиента |
-| Город латиницей или с латинской «A» («Astana», «Aстана»), искажённый («Koshty») | город приводится к одному написанию; если модель его не поняла, код берёт город из текста по справочнику `cities` |
-| Не извлекала явный выбор («заберу сам», «сегодня») | такие простые выборы код берёт сам по ключевым словам, если ровно одно значение подходит; флаг `cue:<поле>` |
-| Меняла уже известное описание товара («10 секций» → «8 секций») | изменение описания с числами принимается, только если эти числа написал клиент |
-| Отвечала подписью «Консультант Altay Santeh Opt» или без вопроса | ответ дополняется или заменяется вопросом про следующее недостающее поле |
-| Повторяла старый вопрос (про город, когда город уже известен) | если вопрос модели не про нужное поле, он заменяется вопросом кода |
-| Называла цену «за шт.», умножив её на количество (72 000 тг за шт.) | цена должна быть в найденных фрагментах прайса или в уже отправленных ответах, иначе ответ заменяется |
-| Сама ставила себе `understood=false`, хотя всё поняла | «не понял» считается, только если за ход не добавилось ни одного поля |
-| Ollama иногда возвращала HTTP 500 при генерации JSON по схеме, и с тем же seed повтор падал так же | повтор после ошибки отправляется с короткой дополнительной инструкцией, чтобы запрос отличался; текст ошибки сохраняется в трассе |
+| Filled all fields at random: deadline "today", "house", amount "1", budget | the deadline, the type of object, the way of delivery, the city, the amount and the budget are stored only if the customer said it in his own words (`grounding` in YAML); flag `ungrounded:<field>` |
+| Wrote "not specified", "default", "отсутствует" ("missing") instead of an empty string | such values count as empty |
+| Invented a phone number ("87777777777", "999 999 9999") | a phone is accepted only if its digits are in the messages of the customer |
+| Wrote the city in Latin letters or with a Latin "A" ("Astana", "Aстана"), or distorted ("Koshty") | the city is brought to one spelling; if the model did not understand it, the code takes the city from the text by the list `cities` |
+| Did not extract a clear choice ("заберу сам", "I will pick it up"; "сегодня", "today") | the code takes such simple choices itself by keywords, if exactly one value fits; flag `cue:<field>` |
+| Changed a product description that was already known ("10 секций" → "8 секций", 10 sections → 8 sections) | a change of the description with numbers is accepted only if the customer wrote these numbers |
+| Answered with a signature "Консультант Altay Santeh Opt" ("consultant of …") or without a question | the reply is completed or replaced by the question about the next missing field |
+| Repeated an old question (about the city when the city was known) | if the question of the model is not about the needed field, it is replaced by the question of the code |
+| Named a price "per piece" multiplied by the amount (72,000 tenge per piece) | the price must be in the found fragments of the price list or in replies already sent, otherwise the reply is replaced |
+| Set `understood=false` itself although it had understood everything | "not understood" counts only if no field was added in the turn |
+| Ollama sometimes returned HTTP 500 when generating JSON by a schema, and with the same seed the repeat failed in the same way | the repeat after an error is sent with a short additional instruction, so that the request differs; the text of the error is stored in the trace |
 
-После этих правок первые диалоги dev-набора даже с моделью 1.5B на CPU доходят до подтверждённой заявки
-с правильными полями. Это и есть аргумент для диплома: инженерные слои (автомат, проверки, правила)
-делают небольшую локальную модель пригодной для задачи. Насколько именно — покажут B2 и абляции A1/A2
-на сервере.
+After these corrections the first dialogues of the dev set reach a confirmed request with correct fields even with a 1.5B model on the CPU. This is the argument for the diploma: the engineering layers (state machine, checks, rules) make a small local model fit for the task. How much exactly is measured by B2 and the ablations A1/A2 on the server.
 
-## Известные ограничения
+## Known limitations
 
-1. **Смысловые выдумки без чисел.** Проверки ловят цены, проценты, телефоны и слова-обещания
-   (бесплатно, скидка, акция, гарантия, рассрочка). Фразу вроде «привезём завтра» без чисел и этих слов
-   проверка не поймает. Частично это закрывает промпт и маленькая длина ответа; полностью — только
-   проверка менеджером. Это стоит указать в разделе об ограничениях.
-2. **Цены в ответе не пересчитываются.** Модель может сложить или умножить цены; такой ответ блокируется
-   как неподтверждённый, и клиенту приходит «точную цену уточнит менеджер». Расчёт итоговой суммы лучше
-   делать кодом (возможное развитие).
-3. **Ключевые слова правил.** Списки слов для передачи менеджеру, сроков, городов написаны вручную.
-   Неявные просьбы («наберите меня») и неявные жалобы оставлены модели (`needs_human`). На тестовом
-   наборе это нужно измерить отдельно.
-4. **Казахский язык.** Вопросы-подстановки на казахском написаны в `config/qualification.yaml`
-   (`fallback_questions_kk`) — их стоит проверить носителю языка. Качество ответов модели на казахском
-   у моделей 3–4B заметно ниже, чем на русском: это видно уже на 1.5B.
-5. **Одна модель на 4 GB.** На GTX 1650 Super помещается одна модель 3–4B и запросы обрабатываются по
-   одному. Для одного клиента этого хватает (ожидается до десятков диалогов в день), но при всплеске
-   сообщений ответы встают в очередь.
-6. **WhatsApp.** Свободный текст только в течение 24 часов после сообщения клиента; шаблонные
-   сообщения (для напоминаний позже 24 часов) не реализованы.
-7. **Медиа.** Фото и голосовые не распознаются: агент просит написать текстом. Подпись к фото читается.
-8. **Наборы для оценки синтетические** и написаны автором; реальные обезличенные диалоги (T1)
-   нужно добавить после согласия клиента.
+1. **Invented statements without numbers.** The checks catch prices, percentages, phone numbers and words of promise (free, discount, special offer, guarantee, instalments). A phrase like "привезём завтра" ("we will bring it tomorrow") without numbers and these words is not caught. The prompt and the short length of a reply close this partly; only a check by the manager closes it completely. This belongs in the section about limitations.
+2. **Prices in a reply are not calculated again.** The model may add or multiply prices; such a reply is blocked as unsupported, and the customer gets "точную цену уточнит менеджер" ("the manager will clarify the exact price"). It is better to calculate the total in code (possible development).
+3. **Keywords of the rules.** The lists of words for the handoff, deadlines and cities were written by hand. Indirect requests ("наберите меня", "give me a call") and indirect complaints are left to the model (`needs_human`). This has to be measured separately on the test set.
+4. **Kazakh.** The prepared questions in Kazakh are in `config/qualification.yaml` (`fallback_questions_kk`); a native speaker should check them. The quality of Kazakh replies of 3–4B models is clearly lower than in Russian: this can be seen already with 1.5B.
+5. **One model on 4 GB.** The GTX 1650 Super holds one 3–4B model, and requests are processed one after another. For one client this is enough (up to tens of dialogues a day are expected), but when many messages come at once the replies wait in the queue.
+6. **WhatsApp.** Free text only within 24 hours after the message of the customer; template messages (for reminders later than 24 hours) are not implemented.
+7. **Media.** Photos and voice messages are not recognised: the agent asks to write text. The caption of a photo is read.
+8. **The sets for the evaluation are synthetic** and written by the author; real anonymized dialogues (T1) have to be added after the client's consent.

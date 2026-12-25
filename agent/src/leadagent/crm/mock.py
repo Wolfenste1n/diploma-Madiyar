@@ -28,7 +28,7 @@ class MockCRM:
             return
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         with self.log_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"at": utcnow().isoformat(), "event": event, **payload}, ensure_ascii=False) + "\n")
+            fh.write(json.dumps({"at": utcnow().isoformat(), "event": event, **payload}, ensure_ascii=False, default=str) + "\n")
 
     async def upsert_lead(self, card: LeadCard, crm_lead_id: str | None = None) -> str:
         self.calls += 1

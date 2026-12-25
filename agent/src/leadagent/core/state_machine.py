@@ -33,6 +33,7 @@ class Event(StrEnum):
     FOLLOWUP_EXPIRED = "followup_expired"
     CALLED_AFTER_DONE = "called_after_done"
     BACK_TO_DONE = "back_to_done"
+    CANCELLED = "cancelled"
 
 
 TRANSITIONS: dict[tuple[State, Event], State] = {
@@ -46,6 +47,8 @@ TRANSITIONS: dict[tuple[State, Event], State] = {
     (State.CONFIRMING, Event.CORRECTED): State.COLLECTING,
     (State.CONFIRMING, Event.HANDOFF): State.HANDOFF,
     (State.CONFIRMING, Event.NO_REPLY): State.SILENT,
+    (State.COLLECTING, Event.CANCELLED): State.CLOSED,  # "Отмените, уже купил"
+    (State.CONFIRMING, Event.CANCELLED): State.CLOSED,
     (State.HANDOFF, Event.MANAGER_RELEASED): State.COLLECTING,
     (State.HANDOFF, Event.MANAGER_CLOSED): State.DONE,
     # The request is accepted, then the customer asks for a person: silent until the manager gives the chat back.

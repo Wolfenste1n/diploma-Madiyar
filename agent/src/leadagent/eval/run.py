@@ -45,11 +45,11 @@ from leadagent.channels.base import ChannelSender, CollectingSender, InboundMess
 from leadagent.config import Settings
 from leadagent.container import Container, build_container
 from leadagent.core import textutil
-from leadagent.core.engine import EngineOptions
 from leadagent.core.lead_schema import CLASSES, LEAD_FIELDS
 from leadagent.core.prompt import PROMPT_VERSION
 from leadagent.core.rules import Rules
 from leadagent.core.service import store_inbound
+from leadagent.core.turn import EngineOptions
 from leadagent.crm.mock import MockCRM
 from leadagent.db.models import Conversation, Handoff, Lead, LlmTrace
 from leadagent.db.session import create_all

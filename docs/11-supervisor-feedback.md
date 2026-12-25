@@ -4,25 +4,32 @@ The supervisor's feedback on the key deliverables and the decision on how each c
 
 ## 11.1 Feedback log
 
-<!-- widths: 15,24,24,22,15 -->
-| Deliverable | Question or topic for review | Supervisor feedback | Decision and action | Linked change |
-|---|---|---|---|---|
-| Proposal and scope (section 1) | Telegram, WhatsApp, Bitrix24, Russian first: acceptable? | | | DIP-12 |
-| Evidence (section 2) | Is a third expert discussion or a client agreement required? | | | DIP-12 |
-| Literature and systems (sections 3, 4) | Anything to add or change? | | | DIP-12 |
-| Technologies (section 5) | Hosted LLM only, or also fine-tuning or an own open model? | | | DIP-12 |
-| Requirements and evaluation (sections 6, 9) | Are the metrics and baselines sufficient? | | | DIP-12 |
-| Plan (section 10) | Official pre-defense dates; document language? | | | DIP-12 |
-
 ### Review of the first-stage materials (GitHub issue #1, 9 November 2026)
+
+The answer to this review was published in the same issue on 14 December 2026 with pull request #16 (DIP-12). The issue is open until the supervisor accepts the changes. State on 25 December 2026:
 
 | Comment | Decision and action | Linked change | Status |
 |---|---|---|---|
-| Agree HOT, WARM and COLD criteria with the client's manager; add borderline cases (for example, an urgent request without sizes) with the class and the moment of handoff | Accepted. Rules and eleven borderline cases for TOO «RUKUS» in section 18; the urgent case without a size and the specification file are implemented and tested; to be confirmed with the RUKUS manager | Section 18, DIP-12, DIP-26, DIP-31 | Agreed with the manager on 14.12 (questionnaire): four changes against the proposal, applied to the profile |
-| Show a working Telegram scenario: missing parameters asked, card sent to a test Bitrix24, no duplicate on repeated delivery, no automatic replies after handoff; separate the MVP from the WhatsApp iteration in the documentation | Accepted. Iteration table in section 1.6; script in section 20; rehearsal on 12.12 (20.3) with fixes in PR #4 | Sections 1.6, 20, PR #4, DIP-12 | Rehearsed; live demonstration at the next meeting |
-| Record the client's baseline: volume of inquiries, median time to first reply, share of inquiries without a CRM record | Accepted. Measurement protocol in section 19 (two weeks before the agent is switched on) | Section 19, DIP-12, DIP-28 | Manager's estimate recorded (19.5); count by chat history of the last 1–2 months agreed |
-| Compare the agent, a fixed-scenario bot and a single LLM prompt on the same dialogues; the same model version for both LLM variants; real and synthetic results reported separately | Accepted. Conditions added to section 9.6 | Section 9.6, DIP-12 | Updated |
-| Pilot client | Changed from Altay Santeh Opt to TOO «RUKUS» (Karaganda, technical insulation and waterproofing, B2B); the agent is adapted through a configuration profile | Sections 1.2, 9.2, 18, DIP-12, DIP-26 | Done |
+| Agree HOT, WARM and COLD criteria with the client's manager; add borderline cases (for example, an urgent request without sizes) with the class and the moment of handoff | Accepted. Rules and eleven borderline cases for TOO «RUKUS» in section 18; the urgent case without a size and the specification file are implemented and tested | Section 18, DIP-12, DIP-26, DIP-31, PR #16, #21, #26, #27 | One representative of the client answered on 14 December: four changes against the proposal, applied. The second one answered on 16 December and differs in a part of the cases (18.5); one common answer is still needed |
+| Show a working Telegram scenario: missing parameters asked, card sent to a test Bitrix24, no duplicate on repeated delivery, no automatic replies after handoff; separate the first version from the WhatsApp iteration in the documentation | Accepted. Iteration table in section 1.6; script in section 20; rehearsal on 12 December (20.3) with fixes in PR #4 | Sections 1.6, 20, PR #4, DIP-12 | Rehearsed; the live demonstration for the supervisor is still to be held |
+| Record the client's baseline: volume of inquiries, median time to first reply, share of inquiries without a CRM record | Accepted. Measurement protocol in section 19 | Section 19, DIP-12, DIP-28 | **Not measured yet.** Estimates of two representatives are recorded (19.5), and they differ; the chats of the last 1–2 months are to be counted |
+| Compare the agent, a fixed-scenario bot and a single LLM prompt on the same dialogues; the same model version for both LLM variants; real and synthetic results reported separately | Accepted. Conditions added to section 9.6 | Section 9.6, `agent/docs/EVALUATION.md`, DIP-12, DIP-18, DIP-39, PR #23, #47 | Done on synthetic dialogues (sets test3 and test4). There are no real dialogues, so there is no second table |
+| Pilot client (change reported to the supervisor in the answer of 14 December) | Changed from Altay Santeh Opt to TOO «RUKUS» (Karaganda, technical insulation and waterproofing, B2B); the agent is adapted through a configuration profile | Sections 1.2, 9.2, 18, DIP-12, DIP-26 | Done |
+
+### Questions prepared for the supervisor in October
+
+These questions stood in the log since October. **No separate answer to them is recorded.** The second column shows what was done in the meantime; it is not an opinion of the supervisor.
+
+| Question | What was done since |
+|---|---|
+| Telegram, WhatsApp, Bitrix24, Russian first: acceptable scope? | Telegram and Bitrix24 work, Kazakh was added, WhatsApp is the second iteration (section 1.6) |
+| Is a third expert discussion or a client agreement required? | Two written questionnaires of the pilot client were added (section 2.2) |
+| Anything to add or change in the literature and the systems? | Sources were checked again in December; pages of the systems were opened again and linked (section 4.2) |
+| Hosted LLM only, or also an own open model? | A local open-weight model was chosen (sections 5 and 25) |
+| Are the metrics and baselines sufficient? | The review of 9 November asks for the comparison of three variants; done |
+| Official pre-defense dates; document language? | Open |
+
+New comments are added to the first table with the date on the day they are received. After the answer of 14 December no new comment is recorded.
 
 ## 11.2 How feedback is processed
 

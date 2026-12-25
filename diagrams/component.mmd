@@ -1,52 +1,54 @@
-flowchart LR
-  subgraph CH["Channels"]
-    TGA["Telegram adapter"]
-    WAA["WhatsApp adapter"]
-    NORM["Message normalizer"]
+%%{init: {"flowchart": {"nodeSpacing": 18, "rankSpacing": 34, "padding": 8, "wrappingWidth": 170}}}%%
+flowchart TB
+  TG["Telegram Bot API"]
+  WA["WhatsApp Cloud API"]
+  subgraph IN["Entry points"]
+    POL["Telegram process<br/>channels/telegram.py"]
+    API["HTTP API, FastAPI<br/>api.py"]
+    CMD["Commands<br/>customer_commands.py<br/>manager_commands.py"]
+    SRV["Intake: deduplicate, store, enqueue<br/>core/service.py"]
   end
-  Q[("Job queue - Redis")]
-  subgraph CORE["Agent core"]
-    CM["Conversation manager - state machine"]
-    PB["Prompt builder"]
-    RET["Retriever - top-k search"]
-    LC["LLM client interface"]
-    GR["Guardrails - JSON schema and policy checks"]
-    TE["Tool executor - whitelist"]
-    HO["Handoff service"]
-  end
-  subgraph INF["Local inference and data"]
-    EMB["Embedding model - bge-m3"]
-    VS[("Qdrant - knowledge base vectors")]
-    OLL["Ollama - quantized open-weight model"]
-    DB[("PostgreSQL - dialogues, leads, traces")]
-  end
-  subgraph INT["Integrations"]
-    CA["CRM adapter interface"]
-    B24["Bitrix24 adapter"]
-    MOCK["Mock CRM for tests"]
-  end
-  subgraph EVAL["Evaluation (offline)"]
-    EH["Evaluation harness and metrics"]
-    REFC["Reference client - hosted API, synthetic sets only"]
-  end
-  TGA --> NORM
-  WAA --> NORM
-  NORM --> Q --> CM
-  CM --> PB
-  PB --> RET
-  RET --> EMB
+  Q[("Redis<br/>jobs, locks")]
+  WRK["Worker: jobs, repeats, periodic tasks<br/>worker.py, jobs/"]
+  EVA["Evaluation<br/>eval/, own database"]
+  ENG["Dialogue core<br/>core/engine.py"]
+  DB[("PostgreSQL")]
+  SYN["Card, retries<br/>core/crm_sync.py"]
+  NOT["Notes and files<br/>core/notify.py"]
+  CRM["CRMAdapter<br/>crm/bitrix24.py<br/>crm/mock.py"]
+  ING["Loading of price list and FAQ<br/>retrieval/ingest.py"]
+  RET["Search<br/>retrieval/retriever.py"]
+  LLM["LLM client<br/>llm/ollama.py"]
+  VS[("Qdrant<br/>kb_current")]
+  OLL["Ollama<br/>qwen3.5:4b, bge-m3"]
+  B24["Bitrix24 REST API"]
+  TGM["Messenger APIs<br/>customer, manager"]
+
+  TG <-->|"HTTPS, long polling"| POL
+  WA -->|"HTTPS webhook"| API
+  POL --> CMD
+  POL --> SRV
+  API --> SRV
+  API -->|"/chat, /handoff"| ENG
+  API -->|"/kb/reload"| ING
+  CMD -->|"reply, release, close"| ENG
+  SRV -->|"job"| Q
+  SRV -->|"SQL"| DB
+  Q -->|"job, ack after work"| WRK
+  WRK --> ENG
+  EVA -.->|"synthetic dialogues"| ENG
+  ENG --> SYN
+  ENG --> LLM
+  ENG --> RET
+  ENG <--> DB
+  ENG -->|"reply"| TGM
+  SYN --> NOT
+  SYN --> CRM
+  NOT --> CRM
+  NOT -->|"HTTPS"| TGM
+  CRM -->|"HTTPS REST"| B24
+  LLM -->|"/api/chat, JSON schema"| OLL
+  RET -->|"/api/embed"| OLL
+  ING -->|"/api/embed"| OLL
   RET --> VS
-  PB --> LC
-  LC --> OLL
-  LC --> GR
-  GR --> CM
-  CM --> TE
-  TE --> CA
-  CA --> B24
-  CA --> MOCK
-  CM --> HO
-  CM --> DB
-  CM -->|reply| NORM
-  DB --> EH
-  EH --> LC
-  EH -.-> REFC
+  ING --> VS

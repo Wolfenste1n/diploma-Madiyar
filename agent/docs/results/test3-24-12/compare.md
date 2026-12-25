@@ -1,3 +1,5 @@
+**Outdated for B2.** This comparison was made on 24 December 2026 with an error of the bench: the checks of the agent were applied to B2 too. The corrected B2 is in `rukus_b2_qwen35_corrected.md` (field F1 0.738, class 19 of 27, complete card 2 of 16; against the agent p = 0.219). The other columns are valid.
+
 | Metric | rukus_agent_qwen35 | rukus_b2_qwen35 | rukus_b1 | rukus_no_model |
 |---|---|---|---|---|
 | Field F1 | 0.907 | 0.864 | 0.769 | 0.808 |

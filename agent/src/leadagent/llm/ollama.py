@@ -6,6 +6,7 @@ Defaults are tuned for a 4 GB GPU (GTX 1650 Super): one request at a time, a
 
 from __future__ import annotations
 
+import contextlib
 import time
 from typing import Any
 
@@ -75,6 +76,9 @@ class OllamaClient:
         if resp.status_code != 200:
             return LLMResult(model=self.model, error=f"http {resp.status_code}: {resp.text[:200]}", latency_ms=latency)
         data = resp.json()
+        if self._digest is None:
+            with contextlib.suppress(Exception):  # every trace names the exact model, also before the first health check
+                await self.model_digest()
         return LLMResult(
             text=(data.get("message") or {}).get("content", ""),
             model=data.get("model", self.model),

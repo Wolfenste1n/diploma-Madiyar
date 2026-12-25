@@ -43,7 +43,8 @@ async def run_followups(c: Container, now: datetime | None = None) -> dict[str, 
             if conv.last_inbound_at is None or now - conv.last_inbound_at < timedelta(hours=hours):
                 continue
             lead = (await s.execute(select(Lead).where(Lead.conversation_id == conv.id))).scalar_one_or_none()
-            text = rules.followup_text.format(item=item_label(dict(lead.fields) if lead else {}, rules))
+            template = (rules.followup_text_kk if contact.language == "kk" else "") or rules.followup_text
+            text = template.format(item=item_label(dict(lead.fields) if lead else {}, rules))
             sender = c.senders.get(contact.channel)
             can_send = sender is not None and text and (
                 contact.channel != "whatsapp" or window_open(conv.last_inbound_at, now))

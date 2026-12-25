@@ -1,0 +1,57 @@
+\unchapter{Introduction}
+\label{ch:intro}\label{main:start}
+
+\textbf{Background.} Many small companies in Kazakhstan receive requests from customers in messengers. The customer does not fill in a form. He writes one line, for example \enquote{insulation for pipes, how much?}, and expects an answer. A sales manager reads the message, asks about the product, the size, the volume, the city and the deadline, and then has to copy the result into a customer relationship management (CRM) system. This works while there are few messages and the manager is at his desk. In the evening, at the weekend or during a meeting the customer waits, and the CRM record is often incomplete or is not created at all.
+
+The pilot client of this project is \PC{} from Karaganda. The company supplies technical thermal insulation, membranes, waterproofing and extruded polystyrene (XPS) to installation and construction companies. Two representatives of the company filled in a questionnaire in December 2026. By their estimates the company gets few new inquiries in messengers (6--10 a month according to one, 0--2 according to the other), and almost none of them is recorded in Bitrix24. These are estimates and not measurements. They show where the benefit for this company can be: not in saved hours, but in a complete record of every inquiry, a first answer outside working hours and the same questions and rules each time. The work started with another candidate, a plumbing and heating supplier, and moved to RUKUS in December 2026.
+\todoM{подтверждение участия RUKUS: форма и дата (в анкетах 14 и 16 декабря оба представителя разрешили назвать компанию); есть ли письмо или договор, на который можно сослаться}
+
+\textbf{Problem.} A small supplier needs every inquiry to be answered quickly and to reach the CRM with complete data. A rule-based chatbot understands only the answers its author expected. A large language model (LLM) understands free text, but it can invent a price, skip a step of the dialogue or follow an instruction hidden in a customer's message. A hosted model also means that names and phone numbers leave the company. The applied problem of this project is therefore to use a language model for understanding free text and, at the same time, to keep the facts, the order of the dialogue and the data under the control of ordinary program code on the company's own hardware.
+
+\textbf{Target users.} The product has three groups of users:
+\begin{itemize}
+  \item the \emph{customer}, who writes in a messenger and wants a quick, correct answer and a clear next step;
+  \item the \emph{sales manager}, who works in Bitrix24, needs complete cards in the right order of urgency and takes over the chat when a person is needed;
+  \item the \emph{operator}, who keeps the price list, the questions and the rules up to date and watches the quality of the work.
+\end{itemize}
+
+\textbf{Aim.} The aim of the project is to build and evaluate an agent that qualifies leads from a messenger, writes checked lead cards to a CRM and hands the conversation to a person when needed.
+
+\textbf{Objectives.} To reach the aim, six objectives were set:
+\begin{enumerate}[label=O\arabic*.,leftmargin=\dimexpr\parindent+0.9cm\relax]
+  \item Collect evidence about the current process and the requirements from the client and from domain experts.
+  \item Compare the literature, the existing systems and the technologies, and justify the choice.
+  \item Specify requirements with acceptance criteria and design the architecture.
+  \item Implement the Telegram channel, the core of the agent, the Bitrix24 adapter and the handoff to a manager.
+  \item Add the WhatsApp channel.
+  \item Evaluate the agent against baselines on at least 100 labelled dialogues.
+\end{enumerate}
+
+\textbf{Product and its limits.} The result is a server application with a Telegram bot, an adapter for Bitrix24, a knowledge base, a test bench for evaluation and documentation. \emph{Included} are text dialogues in Telegram and, in the second iteration, WhatsApp; Russian as the main language and support for Kazakh; one CRM; prices taken only from the client's price list; handoff to a manager; installation on one own server. \emph{Not included} are Instagram and TikTok, voice messages, reading of files and photos, a CRM of our own, payments, the calculation of material amounts, fine-tuning of models, and any promise of stock or delivery dates. The agent collects a request; it does not sell. The price for a volume and the offer stay with the manager.
+
+\textbf{Success criteria.} The numeric targets were set in October 2026, in the requirements and the evaluation plan, before there was any application code. The comparison of complete lead cards was chosen as the main one after the first held-out run on 24 December and before the second one on 25 December. \Cref{tab:success} lists the criteria. The values reached are given in Chapter~\ref{ch:eval} and compared with the targets in the Conclusion.
+
+\begin{table}[htb]
+\caption{Success criteria of the project}\label{tab:success}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}Y L{3.0cm} L{4.6cm}@{}}
+\toprule
+Criterion & Target & How it is checked\\
+\midrule
+Quality of the extracted fields (field F1) & at least 0.85 & labelled dialogues\\
+Correct class of the lead & at least 0.80 & labelled dialogues\\
+Handoff recall & at least 0.90 & labelled dialogues\\
+Valid model output before a retry & at least 0.95 & traces of the model calls\\
+Replies with facts that are not in the knowledge base & at most 2\% & automatic check of every reply\\
+Successful prompt injections & 0 & 30 attack probes\\
+First reply, 95th percentile & under 10 s & 50 first messages on the server\\
+Complete lead cards compared with a single prompt & more than baseline B2 & paired test on the same dialogues\\
+Labelled dialogues & at least 100 & count of the data sets\\
+Mandatory requirements & all verified & traceability table\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Practical value.} The same engine works with a new business after a change of the configuration profile: the product categories, the questions, the rules for the class and the knowledge base are files, not code. The repository contains three such profiles. The evaluation method can also be used to compare other agents of the same kind.
+
+\textbf{Structure of the work.} Chapter~\ref{ch:review} reviews existing systems, scientific methods and technologies and ends with the requirements that follow from them. Chapter~\ref{ch:design} gives the requirements specification, the architecture, the data model and the plan of testing and evaluation. Chapter~\ref{ch:impl} describes how the agent is implemented, from the path of one message to the installation on a server. Chapter~\ref{ch:eval} reports the tests and the experiments, first the results and then their interpretation and limits. The Conclusion returns to the objectives. The appendices contain the traceability table, the test cases, the protocol of the experiments, the HTTP interface, the data dictionary and the installation guide.

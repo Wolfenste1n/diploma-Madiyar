@@ -1,5 +1,5 @@
 # Second held-out test set for the profile technical_insulation, written on 14.12.2026 before the
-# changes of that day. Synthetic dialogues written by hand; no real customer data.
+# changes of that day. Synthetic dialogues; no real customer data.
 # Not used for tuning: run once per version to report the numbers.
 synthetic: true
 dialogues:

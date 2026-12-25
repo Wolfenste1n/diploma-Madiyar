@@ -1,5 +1,5 @@
 # Kazakh development set for the profile technical_insulation: customers write in Kazakh
-# (sometimes with Russian words, as people do in Karaganda). Synthetic dialogues written by hand;
+# (sometimes with Russian words, as people do in Karaganda). Synthetic dialogues;
 # no real customer data. Used for tuning; the held-out Kazakh set is insulation_kk_test.yaml.
 # 24.12.2026: k06: "next week" is relabelled this_week -> planning, the rule of docs/18 since 23.12.2026.
 synthetic: true

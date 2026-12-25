@@ -1,27 +1,39 @@
+%%{init: {"flowchart": {"nodeSpacing": 12, "rankSpacing": 55, "padding": 8, "wrappingWidth": 230}}}%%
 flowchart LR
-  Lead(["Lead"])
-  Manager(["Manager"])
-  Operator(["Operator"])
-  subgraph UCS["Agent system"]
-    UC1("Send message")
-    UC2("Answer qualification questions")
-    UC3("Ask FAQ")
-    UC4("Request human")
-    UC5("Qualify and extract lead data")
-    UC6("Create or update CRM lead")
-    UC7("Hand over to manager")
-    UC8("Review and correct lead")
-    UC9("Configure fields, rules, knowledge base")
-    UC10("View metrics and traces")
+  Lead(["Customer"])
+  subgraph UCS["Lead qualification agent"]
+    UC2("Answer a question,<br/>also with a button")
+    UC3("Ask about a product,<br/>price or terms")
+    UC1("Send a message")
+    UC5("Confirm, correct or<br/>cancel the request")
+    UC4("Ask for a person")
+    UC6("Send a file or photo")
+    UC7("Stop, continue, restart,<br/>delete own data")
+    UC8("Read and check the data,<br/>set the class")
+    UC9("Write the lead card")
+    UC10("Hand over the chat<br/>and notify")
+    UC11("Answer through the bot")
+    UC12("Release, pause or<br/>close a chat")
+    UC13("See chats and lead cards")
+    UC14("Log in, manage the list<br/>of managers")
+    UC15("Change rules, questions,<br/>buttons")
+    UC16("Load the price list and FAQ")
+    UC17("Read metrics and traces")
+    UC18("Install, back up,<br/>run the evaluation")
   end
-  Lead --> UC1
-  Lead --> UC2
-  Lead --> UC3
-  Lead --> UC4
-  UC1 -. include .-> UC5
-  UC5 -. include .-> UC6
-  UC4 -. triggers .-> UC7
-  Manager --> UC7
-  Manager --> UC8
-  Operator --> UC9
-  Operator --> UC10
+  CRM(["Bitrix24"])
+  Manager(["Sales manager"])
+  Operator(["Operator,<br/>administrator"])
+  Lead ---- UC1
+  Lead --- UC2 & UC3 & UC5 & UC4 & UC6 & UC7
+  UC2 -.->|"extend"| UC1
+  UC3 -.->|"extend"| UC1
+  UC4 -.->|"include"| UC10
+  UC6 -.->|"include"| UC10
+  UC1 -.->|"include"| UC8
+  UC9 -.->|"extend: it is<br/>an inquiry"| UC8
+  UC10 -.->|"extend: complaint, model<br/>failure, no answer"| UC8
+  Manager ---- UC10
+  Manager --- UC11 & UC12 & UC13 & UC14
+  UC9 --- CRM
+  Operator --- UC15 & UC16 & UC17 & UC18

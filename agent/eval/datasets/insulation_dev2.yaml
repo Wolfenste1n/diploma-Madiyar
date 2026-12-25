@@ -1,6 +1,6 @@
 # Second development set for the profile technical_insulation: harder wording (short forms of sizes,
 # typos, everything in one message, vague answers, mixed Russian and Kazakh, changes of mind).
-# Synthetic dialogues written by hand; no real customer data. Used for tuning together with
+# Synthetic dialogues; no real customer data. Used for tuning together with
 # insulation_dev.yaml. The held-out set is insulation_test.yaml and is not used for tuning.
 # 24.12.2026: h02, h05: "next week" is relabelled this_week -> planning, the rule of docs/18 since 23.12.2026.
 synthetic: true

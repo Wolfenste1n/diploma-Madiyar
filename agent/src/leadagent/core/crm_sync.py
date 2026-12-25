@@ -61,7 +61,7 @@ class CrmSyncService:
             contact = await s.get(Contact, conv.contact_id)
             assert contact is not None
             rows = (await s.execute(
-                select(Message.direction, Message.body).where(Message.conversation_id == conv.id)
+                select(Message.direction, Message.body).where(Message.conversation_id == conv.id, Message.kind != "joined")
                 .order_by(Message.created_at)
             )).all()
             sync = (await s.execute(select(CrmSync).where(CrmSync.lead_id == lead.id))).scalar_one_or_none()
@@ -84,6 +84,7 @@ class CrmSyncService:
                 messages=[(r.direction, r.body) for r in rows], stage="Done" if conv.state == "Handoff" and conv.closed_at is not None else conv.state,  # accepted already
             )
             card.track, card.fingerprint = True, sync.fingerprint
+            card.due = self.rules.work_hours.next_call(hot)
             if sync.status == "manager":
                 await s.commit()
                 await self._tell(s, sync, card, hot)

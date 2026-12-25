@@ -1,6 +1,6 @@
 # 18. Lead qualification rules (HOT, WARM, COLD)
 
-Status: **agreed with the sales manager of TOO «RUKUS» on 14 December 2026** (questionnaire, answers in 18.5; cases 8, 10 and 11 of 18.3 were not asked and keep the proposal). The same rules are kept in the client configuration (made from `agent/profiles/technical_insulation/qualification.yaml`, sections `classification` and `handoff`). The agent applies the rules in code, from top to bottom; the language model only extracts the fields.
+Status: **where the two representatives of TOO «RUKUS» differ, the bot of the client follows the second one** (questionnaire of 16 December 2026). The author decided this on 25 December; a written confirmation of the client is still open. The profile in this repository and the labels of the evaluation sets keep the rules of the first answer (14 December), because all published results were measured with them. Both sets of rules are described here: 18.2 to 18.4 the first one, section 18.6 the one that is in use for the client. Cases 8, 10 and 11 of 18.3 were not asked and keep the proposal. In this document "the manager" is the first representative, who works in sales, unless the second one is named. The rules are in YAML files, sections `classification` and `handoff`: the profile `agent/profiles/technical_insulation/qualification.yaml` and the configuration of the client made from it. The agent applies the rules in code, from top to bottom; the language model only extracts the fields.
 
 Pilot client: TOO «RUKUS», Karaganda. The company supplies technical thermal insulation Rokaflex (synthetic rubber, made by Rokacell), Technonikol membranes, films and waterproofing, and extruded polystyrene (XPS). Customers are mostly installation and construction companies, designers and industrial sites. Inquiries come through WhatsApp, phone, e-mail and the site form, which opens a WhatsApp chat. A typical inquiry ends with a commercial offer (КП) that the manager prepares within a working day. The pilot client changed from Altay Santeh Opt to RUKUS in December 2026 (see 11.1, DIP-12).
 
@@ -27,9 +27,11 @@ Required for a complete card: category, size, volume, city, deadline, phone. Nam
 
 Handoff (the agent stops answering and the manager continues the chat) is separate from the class: a HOT, WARM or COLD lead can be handed off.
 
+The time for the call in the table (15 minutes) is that of the first representative; the second one named up to 30 minutes.
+
 ## 18.3 Borderline cases
 
-The manager's decisions come from the questionnaire filled in by the RUKUS sales manager on 14.12.2026 (Google Form, 7 of the 11 cases asked; cases 8, 10 and 11 keep the proposal). Changes against the proposal are in bold.
+The decisions in the last column come from the questionnaire of the first representative of 14.12.2026 (Google Form). Seven of the eleven cases were asked directly (1–4, 6, 7, 9), case 5 through the question about the amount; cases 8, 10 and 11 keep the proposal. Changes against the proposal are in bold.
 
 The supervisor's example "the customer needs it today but does not know the size and the connection type" becomes, for this client, case 1.
 
@@ -51,7 +53,7 @@ The supervisor's example "the customer needs it today but does not know the size
 
 | Trigger | Detected by | Agent behaviour after handoff |
 |---|---|---|
-| Customer asks for a person ("позовите менеджера", "перезвоните") | Patterns in the profile | Sends one message that a manager will answer, then stays silent in this chat |
+| Customer asks for a person ("позовите менеджера", "перезвоните") | Patterns in the profile | Sends one message that a manager will answer, then stays silent in this chat; two exceptions: thanks for a missing phone number, and one answer to "when will you answer?" |
 | File or photo (specification, project) | Message type | Same; the lead is HOT |
 | Urgent lead with a phone where the customer does not know a size or the volume | Code, after the fields are merged | Same; the lead is HOT |
 | Complaint | Patterns in the profile and the model's flag | Same |
@@ -79,6 +81,19 @@ The agent returns to the chat when the manager gives it back (`/release`), close
 - "Да, но нужно 200 м2" is a correction, not a confirmation: the card is shown again.
 - After a confirmed request a correction or a cancellation goes to the manager, a request for a person or a complaint hands the chat over, a new product starts a new request.
 
+### Questions, terms and the course of the dialogue (25.12.2026)
+
+These rules are switched on in the client configuration (`handoff.model_needs_human: soft`); the general profile keeps the earlier behaviour.
+
+- **Contract, invoice, deferred payment:** the manager gets a note at once and, for the client, the class is HOT as for every inquiry about a product (18.6); in the profile it is not higher than WARM, as in the answer of 14.12. New: the agent does not stop, it says that the manager prepares the documents and collects the rest of the request. *To be confirmed by the client.*
+- **A question the agent cannot answer** (a guarantee, a payment method, a property of a product) goes to the manager as a note; the dialogue continues. A complaint, a request for a person or a file still hands the chat over.
+- **A product outside the price list:** the agent says that there is no fixed price, takes the request, the manager decides.
+- **Size and unit are asked:** "Пеноплекс" without a thickness or "200" without a unit is not a complete request. "Не знаю" is a valid answer: the manager chooses.
+- **A cancelled request** ("отмените, уже купил") is closed with the class COLD and the manager is told.
+- **"Да, 12 пачек"** with the values of the card is a confirmation; with another value it is a correction.
+- **Kazakh:** a question without a prepared Kazakh answer is passed to the manager; the model does not answer it freely.
+- The earlier rule stays: the agent does not calculate the amount of material. The calculation from the price list exists in the code and is switched off (`price_list.per_unit`).
+
 ## 18.5 Questions for the manager
 
 1. Do the three classes and their meaning match how inquiries are handled now?
@@ -88,7 +103,7 @@ The agent returns to the chat when the manager gives it back (`/release`), close
 5. Working hours for instant notifications and who receives them.
 6. Which Bitrix24 mode and stages are used (leads or deals only), and which stage the manager moves a lead to after the call (see DIP-25).
 
-### Answers of the manager (14.12.2026)
+### Answers of the first representative (14.12.2026)
 
 1. The three classes and their meaning: agreed.
 2. Cases 1–11: see the last column of 18.3.
@@ -99,3 +114,42 @@ The agent returns to the chat when the manager gives it back (`/release`), close
 7. Prices: the agent may give exact prices from the price list once the list is provided; until then it names no prices.
 8. Delivery: in Karaganda, to other cities of Kazakhstan, by a transport company.
 9. The manager sends the catalog to the customer and rounds the volume to whole packages.
+
+### Answers of the second representative (16.12.2026)
+
+He is responsible for the whole cycle from purchasing to sales. The questions were the same. His main point: every inquiry is hot, because a quick answer decides who gets the order.
+
+| Question | First representative (14.12), used in the profile and in the evaluation | Second representative (16.12), used for the client | Same? |
+|---|---|---|---|
+| Three classes and their meaning | Agreed | No decision; he asked how the sorting would look | Open |
+| Case 1, urgent, size unknown, phone given | HOT | HOT | Yes |
+| Case 2, the same without a phone | WARM | HOT | **No** |
+| Case 3, specification or photo of a project | HOT | HOT | Yes |
+| Case 4, volume not known yet | HOT | HOT | Yes |
+| Case 6, only the price is asked | WARM | HOT | **No** |
+| Case 7, contract, invoice, deferred payment | WARM | HOT | **No** |
+| Case 9, small order of a private person | WARM | HOT | **No** |
+| Amount from which a lead is always HOT | 100 000 ₸ | Any amount | **No** |
+| Call back on a HOT lead | Up to 15 minutes | Up to 30 minutes | **No** |
+| Notes at night and on weekends | HOT at once, the others in the morning | All at once | **No** |
+| Prices | Exact prices from the price list | Rather approximate prices, the exact offer from the manager; fixed prices are possible for some positions | **No** |
+| Delivery | Karaganda, other cities, transport company | The same | Yes |
+
+What this means for the project:
+
+- Since 25 December the second answer has priority for the client (18.6). It was a change of the YAML file and of one new setting, `hot_call_minutes`.
+- The evaluation is not changed: its labels follow the first answer, and new labels for the second one do not exist. The results describe how well the agent applies given rules, not which rules are better.
+- Prices stay as they are: the agent names the exact price of the price list and says that the manager gives the final sum in the offer. This is a decision of the author; the second representative would rather give approximate prices.
+- To be asked once more: a written confirmation of these rules.
+
+## 18.6 Rules in use for the client since 25 December 2026
+
+| Class | Rule | Call |
+|---|---|---|
+| HOT | Every inquiry about a product: wants to buy, asks for a price, for availability or for advice. A phone, an amount or a deadline is not needed; a contract, an invoice, a small order and a product outside the price list are HOT too. Also a file with a specification | Within 30 minutes in working hours |
+| WARM | Wants something, but the product is not named yet | Within two hours |
+| COLD | No interest in a purchase: a supplier, a job seeker, an unclear message; also a cancelled request | — |
+
+The managers get a note about every request at once, also at night and on weekends.
+
+**Consequence.** Almost every request is HOT, so the class no longer says whom to call first. The order of the calls follows from the deadline, the amount and the time of the message, which are in the card.

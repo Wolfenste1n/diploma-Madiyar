@@ -7,8 +7,8 @@ from sqlalchemy import func, select
 
 from leadagent.channels.base import InboundMessage
 from leadagent.container import Container
-from leadagent.core.engine import EngineOptions
 from leadagent.core.service import store_inbound
+from leadagent.core.turn import EngineOptions
 from leadagent.crm.mock import MockCRM
 from leadagent.db.models import Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
 from leadagent.llm.base import LLMResult

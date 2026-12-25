@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run docker compose for one client stack:  bash deploy/client.sh <name> <compose args...>
-#   bash deploy/client.sh brother up -d --build
-#   bash deploy/client.sh brother --profile telegram up -d
-#   bash deploy/client.sh brother logs -f worker
-#   bash deploy/client.sh brother run --rm api leadagent check
+#   bash deploy/client.sh demo up -d --build
+#   bash deploy/client.sh demo --profile telegram up -d
+#   bash deploy/client.sh demo logs -f worker
+#   bash deploy/client.sh demo run --rm api leadagent check
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME=${1:?usage: client.sh <name> <compose args...>}

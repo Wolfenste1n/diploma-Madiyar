@@ -1,22 +1,23 @@
+%%{init: {"flowchart": {"nodeSpacing": 25, "rankSpacing": 60, "padding": 10, "wrappingWidth": 230}}}%%
 flowchart TB
-  Lead(["Lead / customer"])
-  subgraph CHN["Messengers"]
-    TG["Telegram Bot API"]
-    WA["WhatsApp Cloud API"]
-  end
-  subgraph OWN["Own infrastructure (home server and GPU node)"]
-    Core["Lead Qualification Agent"]
-    LLM["Local LLM inference (open-weight model)"]
-  end
+  Lead(["Customer (lead)"])
   Manager(["Sales manager"])
-  Operator(["Operator / LeadUp admin"])
-  CRM[("CRM - Bitrix24")]
-  REF["Hosted LLM API: reference model, evaluation only, synthetic data"]
-  Lead <-->|messages and replies| CHN
-  CHN <-->|updates, webhook, replies| Core
-  Core <-->|prompt and schema / JSON answer| LLM
-  Core -->|create or update lead| CRM
-  Core -->|handoff notification| Manager
-  Manager -->|takes over chat, corrects labels| Core
-  Operator -->|config, knowledge base, metrics| Core
-  Core -.->|evaluation runs only| REF
+  Operator(["Operator / administrator"])
+  subgraph CHN["Messengers (external)"]
+    TG["Telegram Bot API"]
+    WA["WhatsApp Cloud API<br/>(no real number yet)"]
+  end
+  CRM[("Bitrix24 (external)")]
+  REF["Hosted LLM API (planned): evaluation only, synthetic data"]
+  subgraph OWN["Own home server: system boundary"]
+    Core["Lead Qualification Agent"]
+    LLM["Local LLM and embeddings (Ollama)"]
+  end
+  Lead <-->|"messages, files / replies"| CHN
+  CHN <-->|"updates, webhook / replies"| Core
+  Core <-->|"prompt and schema / JSON"| LLM
+  Core <-->|"card, task, note /<br/>card state"| CRM
+  Manager <-->|"notes, files /<br/>commands, answers"| CHN
+  Manager <-->|"works with the deal"| CRM
+  Operator <-->|"rules, price list /<br/>metrics, traces"| Core
+  Core -.->|"evaluation"| REF

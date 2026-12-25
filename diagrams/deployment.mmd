@@ -1,30 +1,41 @@
-flowchart LR
-  subgraph EXT["External services"]
-    TGS["Telegram servers"]
+%%{init: {"flowchart": {"nodeSpacing": 18, "rankSpacing": 42, "padding": 8, "wrappingWidth": 170}}}%%
+flowchart TB
+  subgraph EXT["Internet"]
+    TGS["Telegram Bot API"]
+    B24S["Bitrix24 cloud portal"]
     WAS["Meta WhatsApp Cloud API"]
-    B24S["Bitrix24 cloud"]
+    CF["Cloudflare edge"]
   end
-  subgraph HOME["Home server - Ubuntu, Ryzen 5 2600, 16 GB RAM, GTX 1650 Super 4 GB"]
-    API["FastAPI app and workers (Docker)"]
-    RED[("Redis")]
-    PG[("PostgreSQL")]
-    QD[("Qdrant")]
-    EMBN["Ollama - qwen3.5:4b (GPU), bge-m3 (CPU)"]
-    BK["Daily database backup"]
+  ADM["Administrator<br/>Tailscale, SSH"]
+  subgraph HOME["Home server: Ubuntu, Ryzen 5 2600, 16 GB RAM, GTX 1650 Super 4 GB"]
+    subgraph DC["Docker Compose, one stack per client; only api has a port on the server"]
+        TEL["telegram<br/>poller, profile telegram"]
+        WRK["worker<br/>engine, periodic jobs"]
+        API["api<br/>127.0.0.1:8000"]
+        MIG["migrate<br/>Alembic, runs once"]
+      TUN["tunnel<br/>cloudflared, profile tunnel"]
+      RED[("redis:7, port 6379<br/>volume redisdata")]
+      PG[("postgres:16, port 5432<br/>volume pgdata")]
+      QD[("qdrant v1.20.3, port 6333<br/>volume qdrantdata")]
+    end
+    OLL["Ollama on the host, port 11434<br/>qwen3.5:4b on the GPU<br/>bge-m3 on the CPU"]
+    BK["cron: backup.sh<br/>pg_dump, 14 days"]
+    EV["Evaluation run"]
   end
-  subgraph GPU["Gaming PC, RTX 3070 8 GB (comparison runs only)"]
-    OLLG["Ollama - LLM 7-9B, 4-bit"]
-  end
-  subgraph CLOUD["Rented GPU (experiments only)"]
-    RG["Ollama - larger candidates, synthetic data only"]
-  end
-  TGS <-->|"long polling / HTTPS"| API
-  WAS -->|"webhook via tunnel"| API
-  API -->|"REST"| B24S
-  API --- RED
-  API --- PG
-  API --- QD
-  API --- EMBN
+  GPU["Planned, comparison runs only:<br/>gaming PC with RTX 3070,<br/>rented GPU"]
+  TGS <-->|"HTTPS long polling"| TEL
+  TGS <-->|"HTTPS"| WRK
+  B24S <-->|"HTTPS REST"| WRK
+  WAS -->|"HTTPS"| CF
+  CF <-->|"tunnel opened from inside"| TUN
+  TUN -->|"HTTP"| API
+  ADM -->|"HTTP on the server"| API
+  TEL --> RED & PG
+  WRK --> RED & PG & QD
+  MIG --> PG
+  API --> RED & PG & QD
+  WRK -->|"HTTP 11434"| OLL
+  API --> OLL
   PG --> BK
-  EV["Evaluation harness"] -.-> RG
-  EV -.->|"LAN"| OLLG
+  EV --> OLL
+  EV -.-> GPU

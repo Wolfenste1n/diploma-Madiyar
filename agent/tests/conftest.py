@@ -10,8 +10,8 @@ import pytest
 from leadagent.channels.base import CollectingSender, InboundMessage
 from leadagent.config import Settings
 from leadagent.container import Container, build_container
-from leadagent.core.engine import EngineOptions, TurnResult
 from leadagent.core.service import store_inbound
+from leadagent.core.turn import EngineOptions, TurnResult
 from leadagent.crm.mock import MockCRM
 from leadagent.db.models import Base
 from leadagent.db.session import create_all

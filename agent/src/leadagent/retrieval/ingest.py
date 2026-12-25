@@ -184,7 +184,7 @@ def parse_price_list(path: Path, categories: dict[str, str], report: IngestRepor
         if row.get("description"):
             parts.append(str(row["description"]).strip())
         sku = str(row.get("sku") or "").strip()
-        doc_id = f"product:{sku or hashlib.sha1(key.encode()).hexdigest()[:12]}"
+        doc_id = f"product:{sku or hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:12]}"
         docs.append(Doc(
             id=doc_id, kind="product", text=" ".join(parts),
             payload={"kind": "product", "name": name, "category": category, "price": price,
@@ -203,7 +203,7 @@ def parse_faq(path: Path, report: IngestReport) -> list[Doc]:
         if not title or not body:
             report.warnings.append(f"{path.name}: empty section '{title[:40]}'")
             continue
-        doc_id = "faq:" + hashlib.sha1(title.lower().encode()).hexdigest()[:12]
+        doc_id = "faq:" + hashlib.sha1(title.lower().encode(), usedforsecurity=False).hexdigest()[:12]
         docs.append(Doc(id=doc_id, kind="faq", text=f"Вопрос: {title}\nОтвет: {body}",
                         payload={"kind": "faq", "title": title, "source": path.name}))
     if not docs:

@@ -1,5 +1,5 @@
 # Development set for the B2B profile technical_insulation (pilot client: technical insulation,
-# membranes, waterproofing, XPS). Synthetic dialogues written by hand from the company site, the
+# membranes, waterproofing, XPS). Synthetic dialogues made from the company site, the
 # Rokaflex 2026 catalog and the borderline cases in docs/18; no real customer data.
 # Format: see eval/datasets/dev.yaml. Run with eval/configs/rukus_*.yaml.
 # 24.12.2026: i04: "next week" is relabelled this_week -> planning, the rule of docs/18 since 23.12.2026.

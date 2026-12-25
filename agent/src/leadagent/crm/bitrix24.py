@@ -25,6 +25,7 @@ from typing import Any
 import httpx
 
 from leadagent.crm.base import CRMAnswerLost, CRMError, CRMTakenByManager, LeadCard
+from leadagent.crm.bitrix24_setup import FIELDS
 
 log = logging.getLogger(__name__)
 
@@ -45,13 +46,13 @@ DEFAULT_STATUS_MAP = {
 
 # Stages of the default deal pipeline. The agent keeps a new deal in NEW while it collects
 # the data and moves it to PREPARATION ("Подготовка документов": the offer can be prepared)
-# when the customer has confirmed the card.
+# when the customer has confirmed the card or a person must answer him.
 DEFAULT_DEAL_STAGE_MAP = {
     "New": "NEW",
     "Collecting": "NEW",
     "Confirming": "NEW",
     "Silent": "NEW",
-    "Handoff": "NEW",
+    "Handoff": "PREPARATION",
     "Done": "PREPARATION",
 }
 
@@ -80,6 +81,7 @@ class Bitrix24CRM:
             raise ValueError("BITRIX24_ENTITY must be lead, deal or auto")
         self.entity = entity
         self.deal_stage_map = dict(DEFAULT_DEAL_STAGE_MAP if deal_stage_map is None else deal_stage_map)
+        self.own_fields: set[str] | None = None  # which of bitrix24_setup.FIELDS the portal has
         self.max_retries = max_retries
         self.backoff_s = backoff_s
         self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0))
@@ -258,7 +260,8 @@ class Bitrix24CRM:
         parts = [str(current.get(k) or "") for k in
                  ("TITLE", "STATUS_ID", "STAGE_ID", "ASSIGNED_BY_ID", "OPPORTUNITY", "COMMENTS")]
         if not exact:
-            parts[-1] = "".join(html.unescape(re.sub(r"<[^>]*>|\[/?\w+\]", " ", parts[-1])).split())
+            parts += [str(current[k]) for k in FIELDS if current.get(k) and k not in ("UF_CRM_LA_CLASS", "UF_CRM_LA_MISSING")]
+            parts[5] = "".join(html.unescape(re.sub(r"<[^>]*>|\[/?\w+\]", " ", parts[5])).split())
         return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
 
     def _check_not_taken(self, card: LeadCard, current: dict[str, Any], crm_id: str) -> None:
@@ -345,15 +348,43 @@ class Bitrix24CRM:
             await self.call("crm.contact.update", {"id": contact_id, "fields": fields})
         return contact_id
 
+    async def _portal_fields(self) -> set[str]:
+        """The fields made by `leadagent bitrix-setup`; without them everything goes into the comment, as before."""
+        if self.own_fields is None:
+            try:
+                rows = await self.call("crm.deal.userfield.list", {}) or []
+                self.own_fields = {r["FIELD_NAME"] for r in rows if isinstance(r, dict) and r.get("FIELD_NAME") in FIELDS}
+            except CRMError as exc:
+                log.warning("could not read the deal fields: %s", exc)
+                return set()
+        return self.own_fields
+
+    def _own_values(self, card: LeadCard) -> dict[str, str]:
+        f = card.fields
+        labels = {"HOT": "Горячая", "WARM": "Тёплая", "COLD": "Холодная"}
+        values = {
+            "UF_CRM_LA_CLASS": labels.get(card.qualification, card.qualification), "UF_CRM_LA_PRODUCT": f.get("product_details") or "",
+            "UF_CRM_LA_QUANTITY": f.get("quantity") or "", "UF_CRM_LA_CITY": card.city or "",
+            "UF_CRM_LA_DEADLINE": f.get("deadline_text") or {"today": "сегодня", "this_week": "на этой неделе", "planning": "позже"}.get(
+                str(f.get("urgency")), ""),
+            "UF_CRM_LA_COMPANY": f.get("company") or "", "UF_CRM_LA_TERMS": "; ".join(str(f[k]) for k in ("asks_terms", "wishes") if f.get(k)), "UF_CRM_LA_MISSING": ", ".join(card.missing),
+            "UF_CRM_LA_CHANNEL": {"telegram": "Telegram", "whatsapp": "WhatsApp"}.get(card.source, card.source)}
+        return {k: str(v) for k, v in values.items() if k in (self.own_fields or set())}
+
     def _deal_fields(self, card: LeadCard) -> dict[str, Any]:
-        comments = self._comments(card)
-        if card.city:
-            comments = f"<b>Город:</b> {html.escape(card.city)}<br>" + comments
-        if card.fields.get("company"):
-            comments = f"<b>Компания:</b> {html.escape(str(card.fields['company']))}<br>" + comments
+        own = self._own_values(card)
+        if own:  # the request is in the fields, the comment keeps the conversation only
+            comments = "<b>Переписка:</b><br>" + html.escape(card.transcript).replace("\n", "<br>")
+        else:
+            comments = self._comments(card)
+            if card.city:
+                comments = f"<b>Город:</b> {html.escape(card.city)}<br>" + comments
+            if card.fields.get("company"):
+                comments = f"<b>Компания:</b> {html.escape(str(card.fields['company']))}<br>" + comments
         fields: dict[str, Any] = {
-            "TITLE": card.title,
+            "TITLE": (("ГОРЯЧАЯ: " if card.qualification == "HOT" else "") + card.short) if own and card.short else card.title,
             "COMMENTS": comments,
+            **own,
             "SOURCE_DESCRIPTION": f"LeadAgent: {card.source}",
             "ORIGINATOR_ID": self.originator_id,
             "ORIGIN_ID": card.key,
@@ -369,6 +400,7 @@ class Bitrix24CRM:
         return fields
 
     async def upsert_deal(self, card: LeadCard, crm_deal_id: str | None = None) -> str:
+        await self._portal_fields()
         deal_id = crm_deal_id or await self.find_deal(card.key)
         stage = self.deal_stage_map.get(card.stage) if card.stage else None
         fields = self._deal_fields(card)
@@ -380,6 +412,7 @@ class Bitrix24CRM:
                 fields["STAGE_ID"] = stage
             result = await self._add("crm.deal.add", {"fields": fields, "params": {"REGISTER_SONET_EVENT": "Y"}}, card.key)
             log.info("bitrix24 deal %s created for %s", result, card.key)
+            await self._call_task(card, str(result), stage, before="")
             await self._remember(card, "crm.deal.get", str(result))
             return str(result)
         current = await self._get("crm.deal.get", deal_id)
@@ -394,8 +427,23 @@ class Bitrix24CRM:
             card.fingerprint = f"?{self._fingerprint(current)[:31]}{self._fingerprint({**current, **fields})[:31]}"
         await self.call("crm.deal.update", {"id": deal_id, "fields": fields})
         log.info("bitrix24 deal %s updated for %s", deal_id, card.key)
+        await self._call_task(card, deal_id, fields.get("STAGE_ID"), before=str(current.get("STAGE_ID") or ""))
         await self._remember(card, "crm.deal.get", deal_id)
         return deal_id
+
+    async def _call_task(self, card: LeadCard, deal_id: str, stage: str | None, before: str) -> None:
+        """A task with a deadline when the request becomes ready, once: the deal has just moved to that stage."""
+        if not self.own_fields or card.stage not in ("Done", "Handoff") or not stage or stage == before or card.due is None:
+            return
+        phone = f" {card.phone}" if card.phone else ""
+        try:
+            await self.call("crm.activity.todo.add", {
+                "ownerTypeId": 2, "ownerId": int(deal_id), "deadline": card.due.isoformat(timespec="seconds"),
+                "title": f"Позвонить клиенту{phone}" if phone or card.stage == "Done" else "Ответить клиенту в чате",
+                "description": f"{card.short}\n{'Подготовить КП.' if card.stage == 'Done' else 'Клиент ждёт ответа менеджера.'}".strip(),
+                **({"responsibleId": self.manager_user_id} if self.manager_user_id else {})})
+        except CRMError as exc:
+            log.warning("no task for deal %s: %s", deal_id, exc)  # the deal itself is written, that is what matters
 
     async def notify_manager(self, text: str, crm_lead_id: str | None = None) -> None:
         if not self.manager_user_id:

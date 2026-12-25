@@ -1,0 +1,38 @@
+\begin{tikzpicture}[b/.style={bx,text width=27mm,font=\scriptsize,minimum height=8.5mm,inner sep=2.5pt}]
+% channels
+\node[b] (tg) at (0,0) {Telegram adapter\\(long polling)};
+\node[b] (wa) at (0,-1.4) {HTTP API: WhatsApp\\webhook, test chat};
+\node[b] (svc) at (0,-2.9) {Intake: store,\\remove duplicates};
+\node[store,font=\scriptsize] (q) at (0,-4.9) {Redis queue};
+% core
+\node[b] (wk) at (4.7,-4.9) {Worker};
+\node[b,minimum height=11mm] (eng) at (4.7,-2.9) {Engine\\(one dialogue turn)};
+\node[b] (sm) at (4.7,-1.4) {State machine};
+\node[b] (rul) at (4.7,0) {Rules of the client\\profile};
+\node[b] (pb) at (8.6,0) {Knowledge search,\\prompt};
+\node[b] (llmc) at (8.6,-1.4) {LLM client\\interface};
+\node[b] (gr) at (8.6,-2.9) {Schema and field\\checks, class,\\reply filter};
+\node[b] (sync) at (8.6,-4.9) {CRM sync, notes\\to the manager};
+\begin{scope}[on background layer]
+\node[zonebox,fit=(tg)(svc),label={[font=\scriptsize\itshape]above:channels}] {};
+\node[zonebox,fit=(rul)(pb)(sync)(wk),label={[font=\scriptsize\itshape]above:agent core}] {};
+\end{scope}
+% right
+\node[b] (oll) at (13,-1.4) {Ollama:\\LLM, bge-m3};
+\node[b] (ret) at (13,0) {Retriever};
+\node[store,font=\scriptsize] (qd) at (13,1.75) {Qdrant};
+\node[b] (crm) at (13,-4.9) {CRM interface:\\Bitrix24, mock};
+\node[store,font=\scriptsize] (pg) at (4.7,-7) {PostgreSQL};
+\node[b] (ev) at (13,-2.95) {Test bench,\\baselines};
+\draw[ar] (tg.west) -- ++(-0.35,0) |- (svc.west);
+\draw[ar] (wa) -- (svc); \draw[ar] (svc) -- (q); \draw[ar] (q) -- (wk); \draw[ar] (wk) -- (eng);
+\draw[ar] (eng) -- node[lab,above]{reply} (svc);
+\draw[ar,{Stealth}-{Stealth}] (eng) -- (sm);
+\draw[ar] (eng.north east) -- (pb.south west);
+\draw[ar] (sm) -- (rul);
+\draw[ar] (pb) -- (llmc); \draw[ar,{Stealth}-{Stealth}] (llmc) -- node[lab,above]{HTTP} (oll); \draw[ar] (llmc) -- (gr); \draw[ar] (gr) -- (eng);
+\draw[ar] (pb) -- (ret); \draw[ar] (ret) -- node[lab,right]{HTTP} (qd); \draw[ar] (ret) -- (oll);
+\draw[ar] (wk) -- (sync); \draw[ar] (sync) -- node[lab,above]{REST} (crm);
+\draw[ar,{Stealth}-{Stealth}] (wk) -- node[lab,right]{SQL} (pg);
+\draw[dar] (ev.south) -- ++(0,-0.35) -| node[lab,pos=0.25]{plays dialogues} ([xshift=8mm]eng.south);
+\end{tikzpicture}

@@ -5,17 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LeadAgent — тестовый чат</title>
 <style>
-  :root { --bg:#f6f6f3; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2; --me:#e6efe6; --bot:#ffffff; --accent:#2f5d50; }
+  :root { --bg:#f6f6f3; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2; --me:#e6efe6; --bot:#ffffff; --accent:#2f5d50; --edge:#82817b; }
   * { box-sizing: border-box; }
   body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
   header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  header b { margin-right:auto; }
+  header h1 { margin:0 auto 0 0; font-size:inherit; }
   input, button, textarea { font:inherit; }
-  input { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  input { padding:6px 8px; border:1px solid var(--edge); border-radius:6px; background:#fff; }
   button { padding:6px 12px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; cursor:pointer; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   button.secondary { background:#fff; color:var(--accent); }
-  main { display:grid; grid-template-columns: 1fr 320px; gap:0; height:calc(100vh - 58px); }
-  #log { overflow-y:auto; padding:16px; }
+  main { display:grid; grid-template-columns: 1fr 320px; gap:0; height:calc(100vh - 61px); }
+  #log { flex:1; overflow-y:auto; padding:16px; }
   .msg { max-width:70%; margin:6px 0; padding:8px 12px; border-radius:10px; white-space:pre-wrap; border:1px solid var(--line); }
   .in { background:var(--me); margin-left:auto; }
   .out { background:var(--bot); }
@@ -23,31 +25,32 @@
   form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); }
   form input { flex:1; }
   aside { border-left:1px solid var(--line); padding:16px; overflow-y:auto; background:#fff; }
-  aside h3 { margin:0 0 8px; font-size:14px; }
+  aside h2 { margin:0 0 8px; font-size:14px; }
   pre { font-size:12px; background:var(--bg); padding:8px; border-radius:6px; white-space:pre-wrap; }
   .chatcol { display:flex; flex-direction:column; min-height:0; }
-  @media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { display:none; } }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; height:auto; } #log { min-height:50vh; } aside { border-left:0; border-top:1px solid var(--line); } }
 </style>
 </head>
 <body>
 <header>
-  <b>LeadAgent — тестовый чат</b>
-  <input id="token" placeholder="ADMIN_TOKEN" type="password" size="14">
-  <input id="chat" placeholder="chat id" value="demo-1" size="10">
+  <h1>LeadAgent — тестовый чат</h1>
+  <label class="sr" for="token">Токен администратора</label><input id="token" placeholder="ADMIN_TOKEN" type="password" size="14">
+  <label class="sr" for="chat">Номер чата</label><input id="chat" placeholder="chat id" value="demo-1" size="10">
   <button class="secondary" id="newchat" type="button">Новый чат</button>
 </header>
 <main>
   <div class="chatcol">
-    <div id="log"></div>
-    <form id="f"><input id="t" placeholder="Сообщение клиента…" autocomplete="off"><button>Отправить</button></form>
+    <div id="log" role="log" aria-live="polite" aria-label="Переписка" tabindex="0"></div>
+    <form id="f"><label class="sr" for="t">Сообщение клиента</label><input id="t" placeholder="Сообщение клиента…" autocomplete="off"><button>Отправить</button></form>
   </div>
-  <aside><h3>Карточка лида</h3><pre id="lead">—</pre><h3>Служебное</h3><pre id="info">—</pre></aside>
+  <aside aria-label="Карточка лида"><h2>Карточка лида</h2><pre id="lead">—</pre><h2>Служебное</h2><pre id="info">—</pre></aside>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-try { $("token").value = localStorage.getItem("la_token") || ""; } catch (e) {}
+try { $("token").value = sessionStorage.getItem("la_token") || ""; } catch (e) {}
 function add(text, cls, meta) {
-  const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; $("log").appendChild(d);
+  const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text;
+  const who = document.createElement("span"); who.className = "sr"; who.textContent = cls === "in" ? "Клиент: " : "Агент: "; d.prepend(who); $("log").appendChild(d);
   if (meta) { const m = document.createElement("div"); m.className = "meta"; m.textContent = meta; m.style.textAlign = cls === "in" ? "right" : "left"; $("log").appendChild(m); }
   $("log").scrollTop = $("log").scrollHeight;
 }
@@ -55,7 +58,7 @@ $("newchat").onclick = () => { $("chat").value = "demo-" + Math.random().toStrin
 $("f").onsubmit = async (e) => {
   e.preventDefault();
   const text = $("t").value.trim(); if (!text) return;
-  try { localStorage.setItem("la_token", $("token").value); } catch (e) {}
+  try { sessionStorage.setItem("la_token", $("token").value); } catch (e) {}
   add(text, "in"); $("t").value = "";
   const started = performance.now();
   try {

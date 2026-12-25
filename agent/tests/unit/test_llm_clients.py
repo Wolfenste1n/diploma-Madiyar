@@ -33,6 +33,15 @@ async def test_ollama_chat_request_and_result() -> None:
 
 
 @respx.mock
+async def test_every_answer_names_the_exact_model() -> None:
+    respx.post("http://gpu:11434/api/chat").mock(return_value=httpx.Response(200, json={"model": "m", "message": {"content": "{}"}}))
+    tags = respx.get("http://gpu:11434/api/tags").mock(side_effect=[httpx.ConnectError("busy"), httpx.Response(200, json={"models": [
+        {"name": "m", "digest": "sha-9"}]})])
+    client = OllamaClient("http://gpu:11434", "m")
+    assert [(await client.generate([], None, 1)).digest for _ in range(3)] == [None, "sha-9", "sha-9"] and tags.call_count == 2
+
+
+@respx.mock
 async def test_ollama_timeout_and_http_error() -> None:
     respx.post("http://gpu:11434/api/chat").mock(side_effect=[httpx.ReadTimeout("slow"),
                                                              httpx.Response(500, text="out of memory")])

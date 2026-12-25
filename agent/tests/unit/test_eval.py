@@ -9,7 +9,7 @@ from leadagent.core.rules import Rules
 from leadagent.eval import metrics as M
 from leadagent.eval.dataset import DatasetError, load_dataset
 from leadagent.eval.rule_bot import RuleBot
-from leadagent.eval.run import compare, run, summarize
+from leadagent.eval.run import build_system, compare, run, summarize
 from leadagent.llm.scripted import ScriptedLLM, make_output
 from tests.conftest import ROOT
 
@@ -259,3 +259,16 @@ async def test_reference_refuses_real_data(tmp_path: Path) -> None:
                                "reference": {"model": "x"}}), encoding="utf-8")
     with pytest.raises(SystemExit, match="synthetic"):
         await run(cfg)
+
+
+async def test_baseline_without_checks_keeps_what_the_model_wrote(tmp_path: Path) -> None:
+    """docs/09: B2 has no field checks. A value our rules cannot confirm ("когда достроим дом") is not taken away from it."""
+    from tests.conftest import say as send
+    for name in ("b2", "agent"):
+        (tmp_path / name).mkdir()
+    for system, kept in (("b2", "planning"), ("agent", "")):
+        c = await build_system({"embed": {"kind": "hash"}, "min_score": 0.05, "llm": {"model": "none"}}, system, tmp_path / system, True)
+        c.engine.llm = ScriptedLLM([make_output("Принял.", intent="buy", product_category="radiators", urgency="planning", city="Караганда")])
+        r = await send(c, "Радиатор, когда достроим дом, в город К.")
+        assert (r.fields.get("urgency", ""), r.fields.get("city", "")) == ((kept, "Караганда") if system == "b2" else ("", "")), system
+        await c.close()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import uuid
 from collections.abc import AsyncIterator
@@ -74,10 +75,12 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         return request.app.state.c
 
     def admin(x_admin_token: str | None = Header(default=None)) -> None:
-        if not x_admin_token or x_admin_token != settings.admin_token:
+        # Compared in constant time: the time of the answer must not tell how much of the token is right.
+        if not x_admin_token or not hmac.compare_digest(x_admin_token.encode(), settings.admin_token.encode()):
             raise HTTPException(status_code=401, detail="admin token required")
 
     # ------------------------------------------------------------------ health
+    @app.head("/health", include_in_schema=False)
     @app.get("/health")
     async def health(c: Container = Depends(get_c), deep: bool = Query(default=False)) -> dict[str, Any]:
         parts: dict[str, Any] = {}

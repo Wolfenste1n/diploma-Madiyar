@@ -16,7 +16,7 @@ from leadagent.config import Settings
 from leadagent.container import Container
 from leadagent.core.manager_commands import handle_command, short
 from leadagent.crm.mock import MockCRM
-from leadagent.db.models import Conversation, Message
+from leadagent.db.models import Conversation, Lead, Message
 from leadagent.jobs.followup import run_followups
 from leadagent.jobs.retention import run_retention
 from leadagent.llm.scripted import ScriptedLLM, make_output
@@ -169,6 +169,20 @@ async def _age(container: Container, cid: uuid.UUID, hours: float) -> None:
         assert conv is not None
         conv.last_inbound_at = utcnow() - timedelta(hours=hours)
         await s.commit()
+
+
+async def test_reminder_in_the_language_of_the_customer(container: Container, llm: ScriptedLLM) -> None:
+    container.rules.followup_text_kk = "Сіз {item} сұраған едіңіз. Керек пе?"
+    llm.answers = [make_output("Түсіндім.", intent="buy", product_category="radiators", product_details="радиатор, размер уточнит менеджер")]
+    await say(container, "Сәлеметсіз бе, радиатор керек")
+    async with container.sessionmaker() as s:
+        conv = (await s.execute(select(Conversation))).scalar_one()
+        lead = (await s.execute(select(Lead))).scalar_one()
+        lead.fields = {**lead.fields, "product_details": "радиатор, размер уточнит менеджер"}
+        conv.last_inbound_at = utcnow() - timedelta(hours=30)
+        await s.commit()
+    assert (await run_followups(container))["reminded"] == 1
+    assert sent(container)[-1] == "Сіз радиатор сұраған едіңіз. Керек пе?"
 
 
 async def test_followup_then_close(container: Container, llm: ScriptedLLM, crm: MockCRM) -> None:

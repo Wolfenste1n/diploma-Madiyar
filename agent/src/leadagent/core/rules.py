@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import time
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,13 @@ def amount_in(text: str) -> float | None:
     return number
 
 
+def amounts_said(text: str) -> set[float]:
+    """Every sum the customer could mean: "45 тысяч тенге" -> 45000, "3,5 млн" -> 3500000."""
+    low = text.lower().replace("мың", "тыс").replace("\u00a0", " ")
+    parts = re.findall(r"\d[\d ]*(?:[.,]\d+)?\s*(?:млн|миллион\w*|тыс\w*|к\b|k\b)?", low)
+    return {a for a in (amount_in(p) for p in parts) if a}
+
+
 @dataclass
 class ClassRule:
     label: str
@@ -63,11 +71,19 @@ class ClassRule:
 QTY_RE = re.compile(
     r"(?<![\w/×x*.,-])(\d+(?:[.,]\d+)?)\s*(мешк\w*|штук\w*|шт\b|куб\w*|м³|м3\b|м²|м2\b|кв\.?\s?м\b|тонн\w*|т\b"
     r"|лист\w*|упаков\w*|поддон\w*|рулон\w*|метр\w*|дана\b|қап\w*|пач\w*|банк\w*|шелек\w*|коробк\w*"
-    r"|орам\w*|шаршы\s+метр\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*|м\b)"
+    r"|орам\w*|шаршы\s+метр\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*|пара[қғ]\w*|тақта\w*|текше\s+метр\w*|м\b)"
 )
 # Units the customer may write after an amount; used to put the unit back next to a bare number.
-UNIT_RE = (r"(шаршы\s+метр\w*|квадрат\w*|кв\.?\s?м\b|м²|м2\b|м³|м3\b|метр\w*|м\b|рулон\w*|орам\w*|штук\w*|шт\b"
+UNIT_RE = (r"(шаршы\s+метр\w*|текше\s+метр\w*|пара[қғ]\w*|тақта\w*|квадрат\w*|кв\.?\s?м\b|м²|м2\b|м³|м3\b|метр\w*|м\b|рулон\w*|орам\w*|штук\w*|шт\b"
            r"|дана\b|куб\w*|пач\w*|банк\w*|шелек\w*|упаков\w*|қаптама\w*|қап\w*|коробк\w*|лист\w*|мешк\w*|поддон\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*)")
+
+
+_PLAIN = str.maketrans("қғәөұүіңһ", "кгаоууинх")
+
+
+def _plain(text: str) -> str:
+    """Kazakh letters replaced by the nearest Russian ones: "қарағанды" and "караганды" are one city."""
+    return text.translate(_PLAIN)
 
 
 def _has_cue(text: str, cue: str) -> bool:
@@ -113,6 +129,8 @@ class PriceList:
     # Strict mode: the agent sells only what is in the price list; these words name products that are not.
     strict: bool = False
     off_list: list[re.Pattern[str]] = field(default_factory=list)
+    # "Почём лист?" when the price is per m³: the price of a sheet and a pack is counted from the same line.
+    per_unit: bool = False
 
 
 @dataclass
@@ -155,13 +173,26 @@ class Rules:
     unknown_fields: list[str] = field(default_factory=list)  # fields the customer may not know
     unknown_value: str = "не знает, уточнит менеджер"
     urgent_unknown_handoff: bool = False     # HOT lead with an unknown parameter goes to the manager at once
+    followup_text_kk: str = ""  # the reminder for a customer who wrote in Kazakh
+    # Answers offered as buttons in Telegram: for a field ("urgency", "city"), "confirm", "unit"; sizes are kept with details_need.
+    buttons: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    size_buttons: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    categories_kk: dict[str, str] = field(default_factory=dict)  # names for the card shown to a Kazakh customer
     # Replies: when the customer only gives data, the agent answers with a short acknowledgement and the
     # fixed question for the next field (the model's free text is used when the customer asks something).
     routine_replies: bool = False
+    # false: a Kazakh question without a prepared answer goes to the manager; a small model writes poor Kazakh.
+    kazakh_free_text: bool = True
     acks: dict[str, list[str]] = field(default_factory=dict)          # language -> acknowledgements
     bot_question: list[re.Pattern[str]] = field(default_factory=list)  # "ты бот?"
     # Fixed answers to common questions (working hours, address, delivery), by language.
-    quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str], bool]] = field(default_factory=list)
+    # The last item says when it is used: "" for questions, "always" also without a question while no product is
+    # chosen, "any" for any message ("дорого", "я подумаю").
+    quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str], str]] = field(default_factory=list)
+    # Answers after which nothing more is asked ("next: false").
+    last_words: set[str] = field(default_factory=set)
+    # Advice about a product ("when: always"): said once per conversation, not again word for word.
+    consultations: set[str] = field(default_factory=set)
     work_hours: WorkHours = field(default_factory=WorkHours)
     # Classes the lead cannot go above for a handoff reason ("договор, счёт — WARM").
     handoff_class_cap: dict[str, str] = field(default_factory=dict)
@@ -186,6 +217,23 @@ class Rules:
     first_note: bool = False
     # True: the name in the messenger may be anything, so the customer is asked how to address him.
     ask_name: bool = False
+    # category -> {"pattern", "ru", "kk"}: what a description of this product must contain ("Пеноплекс" without
+    # a thickness cannot be priced), and the question that asks for it.
+    details_need: dict[str, dict[str, str]] = field(default_factory=dict)
+    # "200" says nothing without a unit: the question that asks for it, with {n} for the number.
+    unit_question: dict[str, str] = field(default_factory=dict)
+    # Categories where "5ка" and "5 см" mean 50 мм.
+    size_slang: list[str] = field(default_factory=list)
+    # "soft": a question the model cannot answer goes to the manager as a note and the dialogue goes on;
+    # "hard": the whole chat is handed over.
+    model_handoff: str = "hard"
+    # True: an answer that is only a phone, a city, an amount, a date or a name is read by code, without the model
+    # (an instant reply instead of 6-8 seconds).
+    fast_answers: bool = False
+    # An upset customer who still orders: the agent apologises, tells the manager and goes on (messages.grievance).
+    grievance_patterns: list[re.Pattern[str]] = field(default_factory=list)
+    # The same question asked again is shorter.
+    questions_again: dict[str, dict[str, str]] = field(default_factory=dict)
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -219,6 +267,7 @@ class Rules:
             classification=rules,
             handoff_request=pats(handoff.get("request_patterns")),
             handoff_complaint=pats(handoff.get("complaint_patterns")),
+            grievance_patterns=pats(handoff.get("grievance_patterns")),
             out_of_scope=pats(handoff.get("out_of_scope_patterns")),
             min_confidence=float(handoff.get("min_confidence", 0.35)),
             max_misunderstandings=int(handoff.get("max_misunderstandings", 2)),
@@ -228,6 +277,7 @@ class Rules:
             silent_after_hours=float(follow.get("silent_after_hours", 24)),
             close_after_hours=float(follow.get("close_after_hours", 72)),
             followup_text=follow.get("text", ""),
+            followup_text_kk=follow.get("text_kk", ""),
             messages=data.get("messages", {}),
             fallback_questions=data.get("fallback_questions", {}),
             grounding={f: {v: [c.lower() for c in cues] for v, cues in values.items()}
@@ -246,7 +296,9 @@ class Rules:
             unknown_fields=list(handoff.get("unknown_fields") or []),
             unknown_value=str(handoff.get("unknown_value") or "не знает, уточнит менеджер"),
             urgent_unknown_handoff=bool(handoff.get("urgent_unknown_handoff", False)),
+            categories_kk={str(k): str(v) for k, v in (data.get("categories_kk") or {}).items()},
             routine_replies=bool((data.get("replies") or {}).get("routine", False)),
+            kazakh_free_text=bool((data.get("replies") or {}).get("kazakh_free_text", True)),
             acks={str(lang): [str(a) for a in items] for lang, items in ((data.get("replies") or {}).get("ack") or {}).items()},
             bot_question=pats((data.get("replies") or {}).get("bot_question_patterns")),
             work_hours=_work_hours(data.get("notifications") or {}),
@@ -254,9 +306,13 @@ class Rules:
             session_restart_hours=float((data.get("session") or {}).get("restart_after_hours", 0)),
             handoff_release_hours=float((data.get("session") or {}).get("release_handoff_after_hours", 0)),
             price_list=_price_list(data.get("price_list") or {}),
+            consultations={str(item[k]) for item in (data.get("replies") or {}).get("quick_answers") or []
+                           if item.get("always") or item.get("when") == "always" for k in ("ru", "kk") if k in item},
+            last_words={str(item[k]) for item in (data.get("replies") or {}).get("quick_answers") or []
+                        if item.get("next") is False for k in ("ru", "kk") if item.get(k)},
             quick_answers=[(pats(item.get("patterns")),
-                            {str(k): str(v) for k, v in item.items() if k not in ("patterns", "always")},
-                            bool(item.get("always", False)))
+                            {str(k): str(v) for k, v in item.items() if k not in ("patterns", "always", "when", "next")},
+                            str(item.get("when") or ("always" if item.get("always") else "")))
                            for item in (data.get("replies") or {}).get("quick_answers") or []],
             typo_vocab=_typo_vocab(data),
             off_list_info=[(pats(item.get("patterns")),
@@ -266,6 +322,14 @@ class Rules:
                       for p in pats(item.get("patterns"))],
             model_prices=bool((data.get("price_list") or {}).get("model_prices", True)),
             ask_name=bool(data.get("ask_name", False)),
+            details_need={str(k): {str(a): str(b) for a, b in v.items() if a != "buttons"} for k, v in (data.get("details_need") or {}).items()},
+            unit_question={str(k): str(v) for k, v in (data.get("unit_question") or {}).items()},
+            buttons={str(name): _choices(v) for name, v in (data.get("buttons") or {}).items()},
+            size_buttons={str(k): _choices(v["buttons"]) for k, v in (data.get("details_need") or {}).items() if v.get("buttons")},
+            size_slang=[str(c) for c in data.get("size_slang") or []],
+            fast_answers=bool(data.get("fast_answers", False)),
+            model_handoff=str((data.get("handoff") or {}).get("model_needs_human", "hard")),
+            questions_again={"ru": data.get("fallback_questions_again") or {}, "kk": data.get("fallback_questions_again_kk") or {}},
             first_note=bool((data.get("notifications") or {}).get("first_note", False)),
         )
 
@@ -277,7 +341,54 @@ class Rules:
         return "COLD"
 
     def missing_fields(self, fields: dict[str, Any]) -> list[str]:
-        return [f for f in self.required_fields if fields.get(f) in (None, "") and not self._not_needed(f, fields)]
+        return [f for f in self.required_fields if (fields.get(f) in (None, "") and not self._not_needed(f, fields))
+                or (f == "product_details" and self.size_missing(fields)) or (f == "quantity" and self.unit_missing(fields))]
+
+    def size_missing(self, fields: dict[str, Any]) -> bool:
+        """True for "Пеноплекс" without a thickness: the product is known, its size is not."""
+        need = self.details_need.get(str(fields.get("product_category") or ""))
+        details = str(fields.get("product_details") or "")
+        goods = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", details)  # "на склад 1200 м2" has no thickness
+        return bool(need and details and "уточнит менеджер" not in details and not re.search(need["pattern"], goods, re.IGNORECASE))
+
+    def unit_missing(self, fields: dict[str, Any]) -> bool:
+        return bool(self.unit_question and re.fullmatch(r"\s*\d+(?:[.,]\d+)?\s*", str(fields.get("quantity") or "")))
+
+    def _special_question(self, name: str, lang: str, fields: dict[str, Any]) -> str:
+        if name == "product_details" and self.size_missing(fields):
+            need = self.details_need[str(fields["product_category"])]
+            return need.get(lang) or need["ru"]
+        if name == "quantity" and self.unit_missing(fields):
+            return (self.unit_question.get(lang) or self.unit_question["ru"]).replace("{n}", str(fields["quantity"]).strip())
+        return ""
+
+    def ask_text(self, name: str, language: str, fields: dict[str, Any], sent: list[str]) -> str:
+        """The question for the field: about the size when only the size is missing, shorter when asked before."""
+        lang = "kk" if language == "kk" else "ru"
+        special = self._special_question(name, lang, fields)
+        if special:
+            return special
+        question = self.question(name, language)
+        again = self.questions_again.get(lang, {}).get(name)
+        return again if again and any(question in body for body in sent) else question
+
+    def choices(self, name: str, language: str, fields: dict[str, Any]) -> list[str]:
+        """The buttons for a question about this field, or none."""
+        if name == "product_details":
+            offered = self.size_buttons.get(str(fields.get("product_category") or ""), {}) if self.size_missing(fields) else {}
+        elif name == "quantity":
+            offered = self.buttons.get("unit", {}) if self.unit_missing(fields) else {}
+        else:
+            offered = self.buttons.get(name, {})
+        return offered.get("kk" if language == "kk" else "ru") or offered.get("ru", [])
+
+    def was_asked(self, name: str, language: str, fields: dict[str, Any], body: str) -> bool:
+        """True if the message asked for this field, in any wording."""
+        lang = "kk" if language == "kk" else "ru"
+        special = self._special_question(name, lang, fields)
+        if special:
+            return special in body
+        return any(q and q in body for q in (self.question(name, language), self.questions_again.get(lang, {}).get(name)))
 
     def _not_needed(self, name: str, fields: dict[str, Any]) -> bool:
         cond = self.not_required_when.get(name) or {}
@@ -298,6 +409,16 @@ class Rules:
         if any(p.search(text) for p in self.out_of_scope):
             return "out_of_scope"
         return None
+
+    @cached_property
+    def latin_brands(self) -> frozenset[str]:
+        """Latin words of the price list ("carbon", "logicroof"): they stay when a message is put into Cyrillic letters."""
+        names = [it.name for it in self.price_list.items] + list(self.categories.values()) + list(self.company.values())
+        return frozenset(re.findall(r"[a-z]{2,}", " ".join(map(str, names)).lower())) | {"xps", "eps", "penoplex", "pvc", "tpo"}
+
+    def grievance(self, text: str) -> bool:
+        """"В прошлый раз привезли не то, а никто не извинился": the customer is upset, but the request goes on."""
+        return any(p.search(text) for p in self.grievance_patterns)
 
     def says_unknown(self, text: str) -> bool:
         """The customer answers that he does not know ("не знаю", "без понятия")."""
@@ -333,7 +454,7 @@ class Rules:
                 or (len(words) > 1 and any(w[0].islower() for w in words))  # "скиньте прайс"; "иван петров" is left to the model
                 or any(len(w) < 2 for w in words) or self.category_hits(part) or self.is_greeting(part)):
             return ""
-        return " ".join(w[:1].upper() + w[1:] for w in words)
+        return " ".join(w[:1].upper() + (w[1:].lower() if w.isupper() and len(w) > 2 else w[1:]) for w in words)
 
     def leans_yes(self, text: str) -> bool:
         """"Да, пусть позвонит Марат": begins with yes and names nothing that the rules know as data or as an
@@ -353,6 +474,8 @@ class Rules:
 
     def only_denies(self, text: str) -> bool:
         words = re.findall(r"[a-zа-яәғқңөұүһі]+", text.lower().replace("ё", "е"))
+        if words and all(w in _FIX_WORDS for w in words):
+            return True  # the button "Исправить"
         return self.confirmation(text) is False and all(w in _DENY_WORDS for w in words) and not re.search(r"\d", text)
 
     def grounded(self, name: str, value: str, customer_text: str) -> bool:
@@ -370,6 +493,8 @@ class Rules:
             words = [w for w in re.findall(r"[\w-]+", value.lower().replace("ё", "е")) if len(w) >= 4]
             if any(w[:4] in text for w in words):
                 return True
+            if re.fullmatch(r"\w{2,3}", value.strip()) and re.search(rf"(?<!\w){re.escape(value.strip().lower())}(?!\w)", text):
+                return True  # "Шу", "Аса": short, but written by the customer as a word
             aliases = self.cities.get(value) or CITY_ALIASES.get(value.lower(), [])
             return any(_has_cue(text, a) for a in aliases)
         cues = self.grounding.get(name, {}).get(value)
@@ -409,19 +534,20 @@ class Rules:
         items = self.acks.get(language) or self.acks.get("ru") or []
         return items[turn % len(items)] if items else ""
 
-    def quick_answer(self, text: str, language: str, question: bool = True) -> str:
+    def quick_answer(self, text: str, language: str, question: bool = True, advice: bool = True) -> str:
         """The fixed answer to a common question in the text, or "" (one answer per message).
 
         With question=False only the answers marked `always` are used ("не знаю, что у вас есть" is a
-        request for the range even without a question mark)."""
-        for patterns, texts, always in self.quick_answers:
-            if (question or always) and any(p.search(text) for p in patterns):
+        request for the range even without a question mark). advice=False: the product is chosen already and the
+        customer only gives data, so nothing is explained ("40 рулонов ЭКП и 40 ЭПП" asks for no comparison)."""
+        for patterns, texts, when in self.quick_answers:
+            if (question or when == "any" or (when == "always" and advice)) and any(p.search(text) for p in patterns):
                 return texts.get(language) or texts.get("ru", "")
         return ""
 
     def always_answer(self, text: str) -> bool:
         """True if one of the answers marked `always` fits the text."""
-        return any(always and any(p.search(text) for p in patterns) for patterns, _, always in self.quick_answers)
+        return any(when == "always" and any(p.search(text) for p in patterns) for patterns, _, when in self.quick_answers)
 
     def is_thanks(self, text: str) -> bool:
         """True if the message only thanks ("Спасибо!", "Рахмет", "спс")."""
@@ -510,11 +636,21 @@ class Rules:
         if asked_mm and by_density and not sized:
             note = f"{'Плитаның қалыңдығын менеджер растайды.' if kk else 'Толщину плиты подтвердит менеджер.'} {note}".strip()
         if missing_size:
-            head = (f"{missing_size} мм өлшемі прайста жоқ. Прайс бойынша бар (бағалар ҚҚС-пен):" if kk
+            head = (f"{missing_size} мм өлшемі прайста жоқ. Прайста мыналар бар (бағалар ҚҚС-пен):" if kk
                     else f"Размера {missing_size} мм в прайсе нет. По прайсу есть (цены с НДС):")
             note = ("Басқа өлшем керек болса, менеджер жеткізу мүмкіндігін нақтылайды." if kk
                     else "Если нужен именно такой размер, менеджер уточнит возможность поставки.")
+        if pl.per_unit and asks_price and len(found) == 1 and _PER_UNIT_RE.search(low):
+            lines += per_unit_prices(found[0], kk)
         return "\n".join([head, *lines] + ([note] if note else []))
+
+    def packs_answer(self, text: str, product: str, language: str) -> str:
+        """The number of packs for the area in the question; product: what the dialogue is about ("Пеноплекс 50 мм")."""
+        if not self.price_list.per_unit or not _HOW_MANY_RE.search(text) or not _AREA_RE.search(text):
+            return ""
+        lines = [ln for ln in self.price_answer(f"{product} {_AREA_RE.sub(' ', text)}", language, named_only=True).splitlines() if ln.startswith("— ")]
+        items = [it for it in self.price_list.items if len(lines) == 1 and lines[0].startswith((f"— {it.name} (", f"— {it.name}:"))]
+        return packs_for_area(items[0], text, language == "kk") if len(items) == 1 else ""
 
     def fix_typos(self, text: str) -> str:
         """The text with misspelt or cut-short product words replaced by the known words.
@@ -581,16 +717,28 @@ class Rules:
     def city_in(self, text: str) -> str:
         """The only known city named in the text, or ""."""
         low = text.lower().replace("ё", "е")
-        found = [city for city, aliases in self.cities.items() if any(_has_cue(low, a) for a in aliases)]
+        found = [city for city, aliases in self.cities.items() if any(_has_cue(low, a) or _has_cue(_plain(low), _plain(a)) for a in aliases)]
         return found[0] if len(found) == 1 else ""
 
-    def quantity_in(self, text: str) -> str:
-        """An amount with a unit written by the customer ("40 мешков", "2 куба", "5 дана"), or ""."""
+    def city_answer(self, text: str) -> str:
+        """The city in the answer to "В какой город?": there "Абай" is a town, not a name."""
+        words = set(re.findall(r"[^\W\d_]+", text.lower().replace("ё", "е")))
+        return self.city_in(text) or next((c for c in self.cities if c.lower().replace("ё", "е") in words), "")
+
+    def quantity_in(self, text: str, asked: bool = False) -> str:
+        """An amount with a unit written by the customer ("40 мешков", "2 куба", "5 дана"), or "".
+
+        asked=True: it answers our question, so squares count too ("дом 60 квадратов" alone is not an order)."""
         low = textutil.join_thousands(textutil.words_to_digits(text.lower().replace("ё", "е"), NUMBER_WORDS))
+        if asked:
+            low = re.sub(r"(?<=\d)\s*квадрат\w*", " м2", low)
+        later = re.search(r"(?:точнее|вернее|дәлірек)\W+(\d+(?:[.,]\d+)?)(?!\s*(?:мм|см|\d))", low)
         found = [m.groups() for m in QTY_RE.finditer(low) if not re.search(r"\d\s*на\s*$", low[:m.start()])]
         if len(found) != 1:
             return ""  # none, or several amounts: leave it to the model and the manager
         number, unit = found[0]
+        if later and later.start() > low.find(number):
+            number = later.group(1)  # "сорок рулонов... точнее сорок два"
         if number == "1" and any(p.search(text) for p in self.price_list.ask):
             return ""  # "Бір метрі қанша тұрады?" asks for the price of a metre
         return f"{number.replace(',', '.')} {unit}"
@@ -624,11 +772,16 @@ class Rules:
 
 
 _NOTHING_ELSE_RE = re.compile(r"\b(?:больше\s+)?ничего\s+(?:больше\s+)?(?:менять\s+)?не\s+(?:нужно|надо|меня\w+)\b|\bпока\s+все\b")
-_NOT_A_PERSON = {"менеджер", "клиент", "бот", "вы", "ты", "важно", "неважно", "имени", "имя", "секрет", "никак", "зачем", "любое", "как", "угодно",
-                 "маңызды", "номер", "телефон", "заказ", "срочно", "без", "разницы", "равно", "аноним", "цена", "прайс", "скажу", "напишу", "звоните", "пишите"}
+_NOT_A_PERSON = {"доставка", "доставку", "доставкой", "самовывоз", "самовывозом", "адрес", "счет", "договор", "скидка", "скидку",
+                 "количество", "объем", "цена", "срок", "город", "ладно", "ну", "ой", "опечатка", "наличными", "наличка", "каспи",
+                 "kaspi", "завтра", "послезавтра", "сегодня", "срочно", "жеткізу", "ертең", "бүгін", "мекенжай", "квадратов", "листов",
+                 "рулонов", "пачек", "штук", "менеджер", "клиент", "бот", "вы", "ты", "важно", "неважно", "имени", "имя", "секрет",
+                 "никак", "зачем", "любое", "как", "угодно", "маңызды", "номер", "телефон", "заказ", "без", "разницы", "равно", "аноним",
+                 "прайс", "скажу", "напишу", "звоните", "пишите", "вместо", "того", "точнее", "извините", "ошибка", "мой", "моя",
+                 "новый", "другой", "этот", "сюда", "ватсап", "whatsapp", "телеграм"}
 _ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
 # "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
-_AGREE_WORDS = {"да", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
+_AGREE_WORDS = {"да", "договорились", "ренжиме", "ренжімеңіз", "верна", "верны", "верное", "записали", "записал", "записано", "бари", "дурыс", "дурус", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
                 "конечно", "давайте", "отлично", "супер", "спасибо", "благодарю", "жду", "ждем", "пожалуйста", "точно", "именно",
                 "согласен", "согласна", "норм", "нормально", "оформляйте", "отправляйте", "передавайте", "устраивает", "подходит",
                 "заявку", "менеджеру", "иә", "ия", "дұрыс", "бәрі", "болады", "рахмет", "жарайды", "мақұл", "жақсы", "растаймын", "күтемін", "и", "можно", "отправляй", "отправьте", "отправить", "отправлять", "отправляем", "передайте", "передавай",
@@ -638,13 +791,15 @@ _POLITE_WORDS = {"понял", "поняла", "понятно", "ясно", "б
 _OBJECTION_WORDS = {"забудьте", "забудь", "отбой", "уточнить", "уточню", "ошибка", "ошибся", "ошиблась", "подумаю", "подумаем", "подумать", "дорого", "дороговато", "позже", "потом", "пока", "и", "тоже", "нет", "отмените", "отмена", "отменить", "передумал", "передумала", "подождите", "стоп", "но", "только", "лучше", "вместо", "кроме", "исправьте", "измените", "поменяйте", "замените", "не", "еще", "также",
                     "плюс", "добавьте", "уберите", "другой", "другая", "другое", "бірақ", "тек", "емес", "тағы", "қосыңыз", "өзгертіңіз"}
 
+_FIX_WORDS = {"исправить", "исправьте", "изменить", "поменять", "түзету", "өзгерту"}
 _DENY_WORDS = {"нет", "не", "так", "да", "верно", "неверно", "неправильно", "правильно", "исправить", "исправьте", "жоқ", "no", "дұрыс",
                "емес", "все"}
 
 _GREETING_WORDS = ("привет", "приветствую", "здравствуйте", "здравствуй", "здрасте", "добрый", "доброе", "салем",
                    "сәлем", "сәлеметсіз", "салеметсиз", "ассалаумағалейкум", "ассаламуалейкум", "салам", "hello", "hi",
-                   "хай", "қайырлы", "алло", "ау")
-_GREETING_FILLERS = {"день", "вечер", "утро", "бе", "ба", "всем", "таң", "кеш", "күн", "күніңіз", "кешіңіз", "ребята", "и", "вам"}
+                   "хай", "қайырлы", "алло", "ау", "алейкум", "уалейкум", "валейкум", "ассалам", "ассаламу", "ассалом", "уағалейкум", "ағалейкум", "здарова",
+                   "здорово", "доброго")
+_GREETING_FILLERS = {"день", "вечер", "утро", "бе", "ба", "всем", "таң", "кеш", "күн", "күніңіз", "кешіңіз", "ребята", "и", "вам", "времени", "суток", "уа", "дня", "утра", "вечера", "уважаемые", "друзья"}
 
 
 _THANKS_WORDS = {"спасибо", "спс", "благодарю", "рахмет", "рақмет", "thanks", "thank", "спасиб", "пасиба", "сұрағаныңызға"}
@@ -652,7 +807,7 @@ _THANKS_FILLERS = {"большое", "огромное", "вам", "you", "кө�
 
 
 # Ordinary words that are one letter away from a product word: "труба", "крышка", "примерно".
-_NOT_TYPOS = ("труба", "трубы", "трубе", "трубу", "трубой", "крышк", "тепло", "плотно", "примерно", "крыш", "фасовк", "плит", "пленум")
+_NOT_TYPOS = ("него", "монтаж", "прочн", "труба", "трубы", "трубе", "трубу", "трубой", "крышк", "тепло", "плотно", "примерно", "крыш", "фасовк", "плит", "пленум")
 
 
 def _typo_vocab(data: dict[str, Any]) -> list[str]:
@@ -714,6 +869,56 @@ def _close(word: str, target: str) -> bool:
     return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
 
 
+_PER_UNIT_RE = re.compile(r"(?i)лист|плит|штук|\bшт\b|пач|упаков|рулон|квадрат|кв\.?\s?м|м2|м²|пара[қғ]|дана|қапта|орам|шаршы")
+
+
+def per_unit_prices(item: PriceItem, kk: bool = False) -> list[str]:
+    """"10 плит, 0,3 м³, 6 м²" at 40 000 ₸/м³ -> the price of a sheet, a pack and a square metre. Nothing is
+    assumed: without the numbers in the price list there is no line."""
+    def number(pattern: str) -> float:
+        m = re.search(pattern, item.pack)
+        return float(m.group(1).replace(",", ".")) if m else 0.0
+
+    sheets, volume, area = number(r"(\d+)\s*плит"), number(r"(\d+(?:[.,]\d+)?)\s*м³"), number(r"(\d+(?:[.,]\d+)?)\s*м²")
+    if item.price is None or item.unit not in ("м³", "м²") or not (volume if item.unit == "м³" else area):
+        return []
+    pack = item.price * (volume if item.unit == "м³" else area)
+    pack_name = ("орам" if kk else "рулон") if "рулон" in item.pack else ("қаптама" if kk else "упаковка")
+    parts = [("бір тақта" if kk else "плита", pack / sheets if sheets else 0), (pack_name, pack),
+             ("1 м²", pack / area if area and item.unit == "м³" else 0)]
+    said = ", ".join(f"{name} ≈ {round(cost):,} ₸".replace(",", " ") for name, cost in parts if cost)
+    return [f"Осы баға бойынша: {said}." if kk else f"По этой цене: {said}."]
+
+
+_HOW_MANY_RE = re.compile(r"(?i)(?:сколько|скока|қанша|неше)\s+(?:\w+\s+){0,2}?(?:пач|упаков|лист|плит|рулон|қапта|пара[қғ]|орам|тақта)")
+_AREA_RE = re.compile(r"(?i)(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:м2|м²|кв\.?\s?м|квадрат|шаршы)")
+
+
+def packs_for_area(item: PriceItem, text: str, kk: bool = False) -> str:
+    """"Сколько упаковок на 75 квадратов?": counted from the area of a pack in the price list, rounded up."""
+    asked, per_pack = _AREA_RE.search(text), re.search(r"(\d+(?:[.,]\d+)?)\s*м²", item.pack)
+    if not (_HOW_MANY_RE.search(text) and asked and per_pack):
+        return ""
+    area, one = float(asked.group(1).replace(",", ".")), float(per_pack.group(1).replace(",", "."))
+    packs = -int(-area // one)
+    sheets = re.search(r"(\d+)\s*плит", item.pack)
+    roll = "рулон" in item.pack
+    if kk:
+        tail = f" ({packs * int(sheets.group(1))} тақта)" if sheets else ""
+        return (f"{item.name}: бір {'орамда' if roll else 'қаптамада'} {per_pack.group(1)} м², сондықтан {asked.group(1)} м² үшін {packs} "
+                f"{'орам' if roll else 'қаптама'} шығады{tail}, кесуге арналған қорсыз. Нақты санын менеджер есептейді.")
+    tail = f" ({packs * int(sheets.group(1))} плит)" if sheets else ""
+    return (f"{item.name}: в {'рулоне' if roll else 'упаковке'} {per_pack.group(1)} м², на {asked.group(1)} м² выходит {'рулонов' if roll else 'упаковок'}: "
+            f"{packs}{tail}, без запаса на подрезку. Точное количество посчитает менеджер.")
+
+
+def _choices(value: Any) -> dict[str, list[str]]:
+    """A list for both languages, or {ru: [...], kk: [...]}."""
+    if isinstance(value, dict):
+        return {str(lang): [str(x) for x in items or []] for lang, items in value.items()}
+    return {"ru": [str(x) for x in value or []]}
+
+
 def _price_list(cfg: dict[str, Any]) -> PriceList:
     """The price_list block: groups of items sharing patterns and a unit."""
     items = []
@@ -732,7 +937,8 @@ def _price_list(cfg: dict[str, Any]) -> PriceList:
                      avail=[re.compile(p, re.IGNORECASE) for p in cfg.get("availability_patterns") or []],
                      notes={str(k): str(v) for k, v in (cfg.get("note") or {}).items()},
                      max_lines=int(cfg.get("max_lines", 5)), strict=bool(cfg.get("strict", False)),
-                     off_list=[re.compile(p, re.IGNORECASE) for p in cfg.get("off_list_patterns") or []])
+                     off_list=[re.compile(p, re.IGNORECASE) for p in cfg.get("off_list_patterns") or []],
+                     per_unit=bool(cfg.get("per_unit", False)))
 
 
 def _work_hours(cfg: dict[str, Any]) -> WorkHours:
@@ -744,4 +950,5 @@ def _work_hours(cfg: dict[str, Any]) -> WorkHours:
             return default
     return WorkHours(days=frozenset(int(d) for d in cfg.get("work_days", [0, 1, 2, 3, 4])),
                      start=hm(cfg.get("work_start", "09:00"), time(9, 0)), end=hm(cfg.get("work_end", "18:00"), time(18, 0)),
-                     tz=str(cfg.get("timezone", "Asia/Almaty")), defer_outside=bool(cfg.get("defer_outside_hours", False)))
+                     tz=str(cfg.get("timezone", "Asia/Almaty")), defer_outside=bool(cfg.get("defer_outside_hours", False)),
+                     hot_call_min=int(cfg.get("hot_call_minutes", 15)))

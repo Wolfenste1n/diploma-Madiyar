@@ -11,8 +11,8 @@ from sqlalchemy import select
 from leadagent.channels.base import CollectingSender, InboundMessage, OutboundMessage
 from leadagent.channels.telegram import TelegramError, _is_outage
 from leadagent.container import Container
-from leadagent.core.engine import GAVE_UP
 from leadagent.core.notify import WorkHours
+from leadagent.core.phrases import GAVE_UP
 from leadagent.core.service import store_inbound
 from leadagent.core.textutil import bare_prices, deadline_in, money_amounts, without_dates
 from leadagent.crm.base import CRMError
@@ -59,8 +59,8 @@ async def test_two_messages_after_done_make_one_new_request(shop: Shop) -> None:
 
 def test_amounts_do_not_cross_lines() -> None:
     assert money_amounts("Толщина 50\n15 тысяч тенге") == ["15000"]
-    assert money_amounts("всего 1 450 000 тг") == ["1450000"] and money_amounts("36 500 тенге") == ["36500"]
-    assert bare_prices("Пеноплекс стоит 36500") and not bare_prices("Размер по 1200 мм")
+    assert money_amounts("всего 1 450 000 тг") == ["1450000"] and money_amounts("41 000 тенге") == ["41000"]
+    assert bare_prices("Пеноплекс стоит 41000") and not bare_prices("Размер по 1200 мм")
 
 
 async def test_short_correction_after_no_is_used(shop: Shop) -> None:  # noqa: F811

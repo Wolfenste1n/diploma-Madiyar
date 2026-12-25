@@ -1,99 +1,111 @@
+%%{init: {"er": {"entityPadding": 6, "nodeSpacing": 30, "rankSpacing": 50, "layoutDirection": "TB"}}}%%
 erDiagram
   CONTACT ||--o{ CONVERSATION : has
   CONVERSATION ||--o{ MESSAGE : contains
+  CONVERSATION ||--o{ LLM_TRACE : logs
   CONVERSATION ||--o| LEAD : produces
   CONVERSATION ||--o{ HANDOFF : has
-  CONVERSATION ||--o{ LLM_TRACE : logs
-  MESSAGE ||--o{ LLM_TRACE : triggers
-  LEAD ||--o| CRM_SYNC : synced_by
+  MESSAGE |o--o{ LLM_TRACE : triggers
+  LEAD ||--o| CRM_SYNC : "synced by"
 
   CONTACT {
     uuid id PK
-    string channel "telegram | whatsapp"
-    string external_chat_id "UNIQUE with channel"
-    string phone "normalized E.164, nullable"
-    string name "nullable"
-    string language "ru | kk | en"
+    string channel UK "unique pair"
+    string external_chat_id UK "unique pair"
+    string phone "null"
+    string name "null"
+    string language "ru, kk, en"
     timestamp created_at
   }
   CONVERSATION {
     uuid id PK
-    uuid contact_id FK
-    string state "New | Collecting | Confirming | Handoff | Silent | Done | Closed"
+    uuid contact_id FK "cascade"
+    string state "7 states"
     int state_version "optimistic lock"
-    bool auto_reply "false during handoff"
+    bool auto_reply
+    int misunderstandings
+    int invalid_outputs
+    timestamp last_inbound_at "null"
+    timestamp followup_sent_at "null"
     timestamp started_at
     timestamp updated_at
+    timestamp closed_at "null"
   }
   MESSAGE {
     uuid id PK
-    uuid conversation_id FK
-    string direction "in | out"
-    string channel_message_id "UNIQUE per channel, dedup"
+    uuid conversation_id FK "cascade"
+    string channel UK "unique pair"
+    string channel_message_id UK "unique pair, null"
+    string direction "in, out"
+    string kind
     text body
     timestamp created_at
+    timestamp processed_at "null"
   }
   LEAD {
     uuid id PK
-    uuid conversation_id FK "UNIQUE"
-    jsonb fields "intent, category, details, quantity, city, phone, ..."
-    string qualification "HOT | WARM | COLD, by the rules"
-    string llm_qualification "class proposed by the model"
+    uuid conversation_id FK, UK "cascade"
+    json fields
+    string qualification
+    string llm_qualification "null"
     float confidence
-    jsonb missing_fields
+    json missing_fields
     text summary
     int schema_version
     timestamp updated_at
   }
   HANDOFF {
     uuid id PK
-    uuid conversation_id FK
+    uuid conversation_id FK "cascade"
     string reason
     timestamp created_at
-    timestamp released_at "nullable"
+    timestamp released_at "null"
   }
   CRM_SYNC {
     uuid id PK
-    uuid lead_id FK "UNIQUE"
-    string crm "bitrix24 | mock"
-    string crm_lead_id "nullable"
-    string status "pending | ok | failed | manager"
+    uuid lead_id FK, UK "cascade"
+    string crm
+    string crm_lead_id "null"
+    string status
     int attempts
-    text last_error
-    string fingerprint "state of the card after our last write"
-    string note "notification still to be sent, nullable"
-    timestamp next_try_at "nullable"
-    timestamp synced_at
+    text last_error "null"
+    string fingerprint "null"
+    string note "null"
+    timestamp next_try_at "null"
+    timestamp synced_at "null"
+  }
+  LLM_TRACE {
+    uuid id PK
+    uuid conversation_id FK "cascade"
+    uuid message_id FK "null, set null"
+    string model_name
+    string model_digest "null"
+    string prompt_version
+    json retrieved_chunk_ids
+    text raw_output
+    bool schema_valid
+    int attempts
+    json flags
+    int latency_ms
+    int tokens_in
+    int tokens_out
+    text error "null"
+    timestamp created_at
   }
   MANAGER_NOTE {
     uuid id PK
     text text
-    bool working_hours "wait for working hours"
+    bool working_hours
     int attempts
     timestamp next_try_at
     timestamp created_at
   }
-  LLM_TRACE {
-    uuid id PK
-    uuid conversation_id FK
-    uuid message_id FK
-    string model_name
-    string model_digest
-    string prompt_version
-    jsonb retrieved_chunk_ids
-    jsonb raw_output
-    bool schema_valid
-    int latency_ms
-    int tokens_in
-    int tokens_out
-    timestamp created_at
-  }
   KB_DOCUMENT {
     uuid id PK
-    string source "price list, FAQ, terms"
+    string source "file"
     string version
     string checksum
-    string collection "Qdrant collection"
+    string collection
     int chunks
     timestamp loaded_at
   }

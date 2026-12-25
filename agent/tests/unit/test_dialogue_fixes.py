@@ -11,10 +11,10 @@ import pytest
 from leadagent.channels.base import CollectingSender
 from leadagent.channels.telegram import parse_update
 from leadagent.container import Container, build_container
-from leadagent.core.engine import EngineOptions
 from leadagent.core.guardrails import check_reply
 from leadagent.core.rules import Rules
 from leadagent.core.textutil import deadline_in, without_dates
+from leadagent.core.turn import EngineOptions
 from leadagent.crm.mock import MockCRM
 from leadagent.db.models import Conversation
 from leadagent.db.session import create_all
@@ -226,7 +226,7 @@ async def test_answer_to_a_reminder_continues_the_same_request(shop: tuple[Conta
                                    "Да, 700 тг за метр, всё верно.", "Скидка 15 процентов.", "Да, отгрузим сегодня.",
                                    "Всё есть, доставим завтра.", "Да, хватит 10 пачек.", "Иә, бар. Ертең жеткіземіз."])
 def test_model_may_not_name_prices_or_promise(reply: str) -> None:
-    res = check_reply(reply, ["Пеноплекс: 36 500 тенге"], customer_texts=["Трубка по 700 тг, верно?"], safe_reply="safe",
+    res = check_reply(reply, ["Пеноплекс: 41 000 тенге"], customer_texts=["Трубка по 700 тг, верно?"], safe_reply="safe",
                       claim_terms=RULES.claim_terms, model_prices=RULES.model_prices)
     assert res.reply == "safe", reply
 

@@ -1,4 +1,4 @@
-# Held-out Kazakh test set for the profile technical_insulation. Synthetic dialogues written by hand;
+# Held-out Kazakh test set for the profile technical_insulation. Synthetic dialogues;
 # no real customer data. Not used for tuning.
 synthetic: true
 dialogues:

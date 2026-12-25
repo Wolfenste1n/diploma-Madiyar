@@ -1,4 +1,4 @@
-# Development set: synthetic dialogues written by hand, no real customer data.
+# Development set: synthetic dialogues, no real customer data.
 # Used to tune prompts and rules. The test set (eval/datasets/test.yaml) is kept
 # separate and is not looked at while tuning.
 #

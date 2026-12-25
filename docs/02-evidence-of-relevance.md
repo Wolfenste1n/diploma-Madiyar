@@ -1,33 +1,59 @@
 # 2. Evidence of relevance
 
+State on 25 December 2026. In October the pilot candidate was Altay Santeh Opt; since December the pilot client is TOO «RUKUS» (docs/11).
+
 ## 2.1 Approach
 
-Evidence was collected through discussions with domain experts, including the pilot client, and through observation of an existing process (the client's content brief). The target is 3 to 5 discussions with user representatives or a substantive agreement with the actual client. Current status: 2 expert discussions held; requirements were approved by the clients.
+Evidence comes from discussions with domain experts, from written answers of the pilot client and from documents of both companies. The target was 3 to 5 discussions with user representatives or a substantive agreement with the actual client.
 
-## 2.2 Expert discussions
+Current status: **four sources from people** (two discussions in October, two written questionnaires in December) and documents. What the pilot client confirmed:
 
-| Expert | Role | Company | What the discussion confirmed |
-|---|---|---|---|
-| Altay | Founder | Altay Santeh Opt (pilot client, Astana) | Manager overloaded: many requests, slow replies |
-| Nikolai Salo | Founder | Salo Marketing (US home-services marketing) | The same overload at US home-services clients |
+- One of its two representatives accepted the three classes and decided 7 of the 11 borderline cases on 14 December (docs/18).
+- The second representative answered on 16 December. He gave the same class in 3 of the 7 cases that both were asked about and another class in 4 (docs/18, section 18.5).
+- Both allowed the name of the company to be used in the diploma project and at the defence.
 
-## 2.3 Observed process and available data
+**Not confirmed:** the requirements in docs/06 as a whole were not presented to the client for approval, and nobody at the client has yet used the agent with real customers.
 
-The client's content brief (shooting checklist for nine Reels) shows how leads reach the business: each Reel ends with a call to write a keyword in Direct or WhatsApp (ПОДБОР, КОМПЛЕКТ, КАРТРИДЖ, ФИТИНГ, РАДИАТОР, ПОДКЛЮЧЕНИЕ) and to send a photo and sizes. Inbound chats are therefore expected to be short, free-text and to miss technical details, which the agent must ask for.
+## 2.2 Discussions and questionnaires
+
+| Source | Role | Company | Form and date | What it gave |
+|---|---|---|---|---|
+| Altay | Founder | Altay Santeh Opt, Astana (former candidate for the pilot) | Discussion, October 2026 | Manager overloaded: many requests, slow replies |
+| Nikolai Salo | Founder | Salo Marketing (US home-services marketing) | Discussion, October 2026 | The same overload at US home-services clients |
+| First representative | Sales and work with customers | TOO «RUKUS», Karaganda (pilot client) | Questionnaire, 14 December 2026 | Rules for the classes and the handoff, estimate of the volume and the reply time |
+| Second representative | From purchasing to sales | TOO «RUKUS», Karaganda (pilot client) | Questionnaire, 16 December 2026 | Other answers on a part of the rules, a lower estimate of the volume |
+
+Two persons of one company are not two independent companies: for the current process of the pilot they count as one case.
+
+## 2.3 Documents and observed process
+
+- **RUKUS, commercial offer with a price list** (received on 15 December): product groups, sizes, units and prices. The list is the only source of prices for the agent. It is not published in this repository.
+- **RUKUS, related product groups** (named by the second representative on 23 December): groups that are not in the price list. How they are supplied is not confirmed in writing, so the agent promises neither stock nor an order: it collects the request and leaves the answer to the manager.
+- **RUKUS, web site:** the request form opens a WhatsApp chat, so a site visitor also becomes a chat.
+- **Altay Santeh Opt, content brief** (October): each Reel ends with a call to write a keyword in Direct or WhatsApp and to send a photo and sizes. Inbound chats are therefore short, in free text and without technical details.
 
 ## 2.4 Findings and their status
 
-| Finding | Status | Informs requirement |
-|---|---|---|
-| Reels ask for a keyword, photo and sizes in Direct | Verified (client content brief) | FR-04, FR-13 |
-| One manager, many requests, not all answered in time | Reported by Altay | FR-07, FR-08, NFR-01 |
-| The same overload at US home-services clients | Reported by Nikolai Salo | NFR-08 |
-| A faster first reply raises conversion | Assumption | Measured against the human baseline (section 9) |
+| Finding | Source | Status | Informs requirement |
+|---|---|---|---|
+| Few new chats: 6–10 per month by one estimate, 0–2 by the other | Both representatives of RUKUS | Reported, the two estimates differ | Value is a complete record, not saved hours |
+| Almost no inquiry is written into Bitrix24; the second representative does not use it | Both representatives of RUKUS | Reported | FR-07 |
+| First reply: up to one hour in working hours by the first answer; at once if possible, later if not urgent, by the second | Both representatives of RUKUS | Reported | FR-01, NFR-01 |
+| A quick answer is a key to the sale | Second representative of RUKUS | Reported (opinion) | FR-01, NFR-01 |
+| Rules for HOT, WARM and COLD | Both representatives of RUKUS | Written answers; they agree only in part | FR-06, FR-08 |
+| Prices may be given by the price list | First representative and the document of 15 December; the second one prefers approximate prices | Written answers | FR-09, FR-18 |
+| One manager, many requests, not all answered in time | Altay | Reported, former candidate | FR-07, FR-08, NFR-01 |
+| The same overload at US home-services clients | Nikolai Salo | Reported | NFR-08 |
+| Customers write a keyword, a photo and sizes in Direct | Content brief of the former candidate | Verified (document) | FR-04, FR-13 |
+| A faster first reply raises conversion | — | Assumption | To be compared with the human baseline (section 9) |
 
-Status legend: **Verified** means confirmed by a document or data; **Reported** means stated in a discussion and not yet measured; **Assumption** means to be tested in the evaluation.
+Status legend: **Verified** means confirmed by a document or data; **Reported** means stated by a person and not measured; **Assumption** means to be tested.
+
+**Limit.** There is no measurement of the current process at any of the companies. The relevance for a client with many messages rests on two reports; for the pilot client it rests on the estimates of two people.
 
 ## 2.5 Evidence still to collect
 
-- Metrics from the client: inbound chats per day, median first-reply time, share of chats without a CRM record.
-- An additional discussion with a sales manager (a direct user of the lead cards).
-- Anonymized real dialogues for the test set, with written consent (section 9).
+- Count of real chats at RUKUS: volume, time to the first reply, share without a record in the CRM (docs/19).
+- A written confirmation of the rules: where the two representatives differ, the second one has priority since 25 December (docs/18, section 18.6).
+- Labels of a part of the dialogues by a sales manager.
+- Anonymised real dialogues, only with written consent (docs/19, docs/28). There is no such consent now.

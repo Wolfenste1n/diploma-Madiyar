@@ -1,0 +1,4 @@
+..............                                                           [100%]
+805 passed, 1 skipped in 89.06s (0:01:29)
+All checks passed!
+Success: no issues found in 60 source files

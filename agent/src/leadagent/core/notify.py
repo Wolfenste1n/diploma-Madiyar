@@ -25,10 +25,24 @@ class WorkHours:
     end: time = time(18, 0)
     tz: str = "Asia/Almaty"
     defer_outside: bool = False
+    hot_call_min: int = 15   # the manager calls back on a hot request within so many minutes
 
     def is_open(self, now: datetime | None = None) -> bool:
         local = (now or datetime.now(ZoneInfo(self.tz))).astimezone(ZoneInfo(self.tz))
         return local.weekday() in self.days and self.start <= local.time() < self.end
+
+    def next_call(self, urgent: bool, now: datetime | None = None) -> datetime:
+        """When the manager should call back: a hot request within `hot_call_min` minutes, another one within two hours,
+        both counted in working hours."""
+        due = (now or datetime.now(ZoneInfo(self.tz))).astimezone(ZoneInfo(self.tz)) + timedelta(minutes=self.hot_call_min if urgent else 120)
+        for _ in range(8):
+            if self.days and (due.weekday() not in self.days or due.time() >= self.end):
+                due = datetime.combine(due.date() + timedelta(days=1), self.start, tzinfo=due.tzinfo) + timedelta(minutes=15)
+            elif due.time() < self.start:
+                due = datetime.combine(due.date(), self.start, tzinfo=due.tzinfo) + timedelta(minutes=15)
+            else:
+                break
+        return due.replace(second=0, microsecond=0)
 
 
 @dataclass

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Protocol
 
 
@@ -23,6 +24,8 @@ class LeadCard:
     stage: str = ""               # dialogue state (New, Collecting, Handoff, Done, ...) for CRM status mapping
     track: bool = False           # compare the CRM card with `fingerprint` before writing and refresh it after
     fingerprint: str | None = None
+    short: str = ""               # "Пеноплекс 50 мм, 20 листов, Караганда"
+    due: datetime | None = None   # when the manager should call, for a task in the CRM
     retry: bool = False           # an earlier attempt failed: look for what it may have created
 
 

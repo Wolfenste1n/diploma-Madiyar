@@ -8,9 +8,9 @@ import httpx
 import respx
 
 from leadagent.container import Container
-from leadagent.core.engine import EngineOptions
 from leadagent.core.lead_schema import output_schema, parse_model_output
 from leadagent.core.prompt import trim_history
+from leadagent.core.turn import EngineOptions
 from leadagent.llm.ollama import OllamaClient
 from leadagent.llm.scripted import ScriptedLLM, make_output
 from tests.conftest import say

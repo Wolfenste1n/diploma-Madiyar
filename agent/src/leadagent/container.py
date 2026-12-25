@@ -11,9 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from leadagent.channels.base import ChannelSender, CollectingSender
 from leadagent.config import Settings
 from leadagent.core.crm_sync import CrmSyncService
-from leadagent.core.engine import Engine, EngineOptions
+from leadagent.core.engine import Engine
 from leadagent.core.notify import ManagerNotifier
 from leadagent.core.rules import Rules
+from leadagent.core.turn import EngineOptions
 from leadagent.crm.base import CRMAdapter
 from leadagent.crm.mock import MockCRM
 from leadagent.db.session import make_engine, make_sessionmaker

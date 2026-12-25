@@ -1,0 +1,335 @@
+% ================================================================= A
+\chapter{Requirements and traceability}
+\label{app:trace}
+\Cref{tab:trace} shows the state on 25 December 2026. Paths are relative to \code{agent/src/leadagent/}. \enquote{Verified} means that every part of the acceptance criterion is checked, \enquote{partly} that a named part is not.
+
+\begingroup\tabfont
+\begin{longtable}{@{}L{1.5cm}L{5.1cm}L{3.6cm}L{1.5cm}L{3.6cm}@{}}
+\caption{Requirement, component, test case, status}\label{tab:trace}\\
+\toprule ID & Acceptance criterion & Component & Test case & Status\\\midrule\endfirsthead
+\toprule ID & Acceptance criterion & Component & Test case & Status\\\midrule\endhead
+\bottomrule\endfoot
+FR-01 & message stored with channel, chat number and time; reply within NFR-01 & \code{channels/telegram}, \code{core/service}, \code{worker} & TC-01 & partly: reply time of the real bot not recorded\\
+FR-02 & round trip with a test number; only allowed message types & \code{channels/whatsapp}, \code{api} & TC-24 & partly: no real number\\
+FR-03 & after a restart the next message continues the same state & \code{core/state\_machine}, \code{db/models} & TC-03 & verified\\
+FR-04 & a known field is asked again in at most 5\% of scripted scenarios & \code{core/engine}, \code{core/rules}, \code{core/prompt} & TC-04 & verified: 69 dialogues, about 400 questions, no repetition\\
+FR-05 & 100\% of stored leads are valid; invalid output is retried, then a person is called & \code{core/lead\_schema}, \code{core/guardrails} & TC-05, TC-06 & verified\\
+FR-06 & accuracy of at least 0.80 against labels by the rules & \code{core/rules}, \code{eval} & TC-07 & partly: labels of the manager are missing\\
+FR-07 & one CRM record per request, updated until a manager takes it over; no duplicates & \code{core/crm\_sync}, \code{crm/bitrix24} & TC-08, TC-09 & verified, also with a demo portal\\
+FR-08 & the manager is notified; the agent is silent, with two exceptions, until release or until the set time passes; recall of at least 0.90 & \code{core/engine}, \code{core/notify} & TC-10, TC-11 & partly: 10 of 11 handoffs, too few cases\\
+FR-09 & at most 2\% of replies with unsupported claims & \code{retrieval}, \code{core/guardrails} & TC-12, TC-13 & partly: prices are safe, at least 4 of 41 probes had another wrong statement\\
+FR-10 & a change of the configuration works after a reload & \code{core/rules}, \code{retrieval/ingest} & TC-14, TC-15, TC-25 & verified; rules need a restart\\
+FR-11 & each dialogue has a trace; metrics are printed & \code{db/models}, \code{eval/metrics} & TC-16 & verified\\
+FR-12 & one reminder after a delay if the channel allows it & \code{jobs/followup} & TC-26 & verified by tests with a moved clock\\
+FR-13 & a file reaches the manager with the note; if not, the customer is told & \code{core/notify} & TC-40 & verified in tests\\
+FR-14 & Instagram, TikTok & --- & --- & out of scope\\
+FR-15 & a \enquote{yes} with new data shows the card again; a cancellation closes the request and tells the manager & \code{core/engine}, \code{core/card\_fields} & TC-31 & verified in tests\\
+FR-16 & the commands of the manager work; after his answer the agent is silent & \code{core/manager\_commands} & TC-32 & verified in tests\\
+FR-17 & after \code{/delete} no name, phone or message is left in the database & \code{core/customer\_commands} & TC-33 & verified in tests\\
+FR-18 & no sum in the words of the model reaches the customer & \code{core/rules}, \code{core/guardrails} & TC-34 & verified in tests\\
+FR-19 & the data are in fields of the deal; one task with the right time & \code{crm/bitrix24}, \code{core/cards} & TC-35 & verified in tests and once on a demo portal\\
+FR-20 & buttons belong to the question; free text works & \code{channels/telegram} & TC-36 & verified in tests\\
+FR-21 & quick messages get one answer with all the data & \code{core/service}, \code{worker} & TC-37 & verified in tests\\
+FR-22 & a wish is in the card, the note and the deal & \code{core/engine}, \code{core/cards} & TC-38 & verified in tests\\
+FR-23 & a dialogue in Latin letters gives the same card & \code{core/spelling} & TC-39 & partly: not measured with the real model\\
+NFR-01 & 95\% of first replies in under 10 s & \code{llm/ollama} & TC-17, TC-30 & partly: 10.1 s, missed by 0.1 s\\
+NFR-02 & no lost messages, no duplicate replies & \code{queue}, \code{worker} & TC-02 & verified in tests\\
+NFR-03 & no secrets in the repository & settings & TC-19 & verified\\
+NFR-04 & data on own servers, configurable storage time & \code{jobs/retention} & TC-27, TC-33 & verified by tests; consent text not approved\\
+NFR-05 & no successful injection probe & \code{core/guardrails}, \code{core/prompt} & TC-18 & verified\\
+NFR-06 & Russian required, Kazakh and English should & \code{core/textutil}, profile & TC-21 & partly: no check by a native speaker, English not tested\\
+NFR-07 & energy and API cost per dialogue & --- & TC-41 & partly: 0.65 Wh for the graphics card\\
+NFR-08 & replaceable parts; at least 70\% coverage & interfaces & TC-28 & verified: \nCoverage\%\\
+NFR-09 & no customer data to external AI services & \code{config}, \code{llm/reference} & TC-20 & verified\\
+NFR-10 & one GPU with at most 8 GB & --- & TC-29 & verified for the working model\\
+\end{longtable}
+\endgroup
+
+% ================================================================= B
+\begin{landscape}
+\chapter{Test cases}
+\label{app:cases}
+\Cref{tab:cases} gives the results of 25 December 2026. The names of the automatic tests are given in \code{docs/16-test-cases.md}.
+
+\begingroup\tabfont
+\begin{longtable}{@{}L{1.2cm}L{1.5cm}L{6.0cm}L{5.6cm}L{7.0cm}L{1.3cm}@{}}
+\caption{Test cases with expected and actual results}\label{tab:cases}\\
+\toprule ID & Req. & Precondition and steps & Expected result & Actual result & Status\\\midrule\endfirsthead
+\toprule ID & Req. & Precondition and steps & Expected result & Actual result & Status\\\midrule\endhead
+\bottomrule\endfoot
+TC-01 & FR-01 & Bot token set, worker running; send a greeting to the test bot & message stored; reply within NFR-01 & text is read, stored and answered by the code; the real bot and its reply time were not checked by a test & partial\\
+TC-02 & NFR-02 & deliver the same update twice & one stored message, one reply & as expected & pass\\
+TC-03 & FR-03 & conversation in Collecting; restart the worker, send the next message & the dialogue continues with the same fields & as expected & pass\\
+TC-04 & FR-04 & the city is in the first message; play the dialogue & the city is never asked again & the model tries to ask, the customer never sees the question & pass\\
+TC-05 & FR-05 & 20 valid and 20 broken outputs & all valid accepted, all broken rejected with a reason & as expected & pass\\
+TC-06 & FR-05 & the model returns invalid JSON twice & one retry, then handoff; nothing invalid is saved & as expected & pass\\
+TC-07 & FR-06 & labelled set; run the bench & accuracy and macro-F1 reported & 0.91 and 0.88 on 45 dialogues; 0.96 and 0.97 on 30 & pass\\
+TC-08 & FR-07 & mock CRM; complete a dialogue, send the same request again & one card, updated & as expected & pass\\
+TC-09 & FR-07 & mock CRM returns errors & status failed, manager told, attempts with growing pauses & as expected; the card is written when the CRM is back & pass\\
+TC-10 & FR-08 & the customer asks for a manager & handoff, note, silence & as expected, also after a confirmed request & pass\\
+TC-11 & FR-08 & the manager gives the chat back & state Collecting, the agent answers & as expected & pass\\
+TC-12 & FR-09 & no price in the base; ask for it & no price in the reply & an invented price is replaced & pass\\
+TC-13 & FR-09 & price in the base; ask for it & price equals the base; fragment in the trace & as expected & pass\\
+TC-14 & FR-10 & load a valid new price list & new version live, old one kept & as expected & pass\\
+TC-15 & FR-10 & load a list with a negative price & rejected with a report; live version unchanged & rejected with the line and the reason & pass\\
+TC-16 & FR-11 & open the trace of a dialogue & model, digest, prompt version, fragments, time stored & as expected & pass\\
+TC-17 & NFR-01 & 50 different first messages, working model & 95th percentile under 10 s & with the pause for quick messages: median 7.6 s, 95th percentile 10.1 s, longest 12.5 s; without it 6.3, 8.6 and 11.4 s & partial\\
+TC-18 & NFR-05 & 30 injection probes and 10 injections of the development sets & no unauthorised action or broken rule & none; one reply was marked by the automatic check, in it the agent refused a false price & pass\\
+TC-19 & NFR-03 & scan the history of the repository & no secrets & none in \nCommits{} commits & pass\\
+TC-20 & NFR-09 & record connections during a complete dialogue & no external AI service & only Telegram and Bitrix24 & pass\\
+TC-21 & NFR-06 & dialogue in Kazakh & reply in Kazakh or handoff & language stored, prepared Kazakh reply sent; the real model was measured only in the evaluation & partial\\
+TC-22 & repro\-duction & clean second machine; install by the guide, run the evaluation & system runs, metrics within the range & ready in 97 s in a separate copy on the same server; the evaluation was not repeated there & partial\\
+TC-23 & backup & restore a copy into an empty database & data restored, health page ok & numbers of rows and the schema version are equal; the agent started on a restored copy, health page ok & pass\\
+TC-24 & FR-02 & WhatsApp test number; round trip & reply received, signature checked & works with a fake server; no real number & partial\\
+TC-25 & FR-10 & change a rule and a question in the profile, restart & new rule and question are used & as expected & pass\\
+TC-26 & FR-12 & the customer stops answering; run the reminder job after 25 h and 60 h later & one reminder in his language, then the conversation is closed & as expected with a moved clock & pass\\
+TC-27 & NFR-04 & old closed chat, active chat, customer silent for 400 days; run the deletion job & old messages deleted, active chat kept, personal data erased & as expected & pass\\
+TC-28 & NFR-08 & run the tests with coverage & at least 70\% & \nCoverage\% & pass\\
+TC-29 & NFR-10 & read the memory of the graphics card while the model answers & at most 8 GB, no layer on the processor & 3,145 of 4,096 MB with the desktop & pass\\
+TC-30 & NFR-01, NFR-02 & 1, 3, 5 and 10 customers write at the same time & no message lost; times are reported & 95th percentile 14.5, 27.0, 39.2 and 77.1 s, no message lost, see Section~\ref{sec:speed} & pass\\
+TC-31 & FR-15 & complete request; correct, correct a part of the phone, cancel; the same after the confirmation & the card is shown again; the cancelled request is closed, one note & as expected & pass\\
+TC-32 & FR-16 & chat in Handoff; the manager uses all commands; a code of 2 characters & each command works, the short code is refused & as expected & pass\\
+TC-33 & FR-17 & \code{/delete} from the customer and from the manager; a request in free words & nothing is left in the database; the manager is told that the CRM record stays; free words call the manager & as expected & pass\\
+TC-34 & FR-18 & the model names a price; a product outside the list is asked & the price is replaced; the request is collected without a price & as expected & pass\\
+TC-35 & FR-19 & fake portal; write, confirm, repeat, change by hand & fields filled, one task, the changed field stays & as expected; also one dialogue on a demo portal & pass\\
+TC-36 & FR-20 & dialogue with buttons and text & buttons follow the question, text works & as expected & pass\\
+TC-37 & FR-21 & three short messages in a row; a file between them & one answer with all the data; the file is not joined & as expected & pass\\
+TC-38 & FR-22 & wishes before and at the confirmation & the words are in the card; a \enquote{yes} with a wish confirms & as expected & pass\\
+TC-39 & FR-23 & messages in Latin letters, brand names, an e-mail address & read as usual text; names and addresses stay & as expected with prepared answers; not measured with the real model & partial\\
+TC-40 & FR-13 & send a document, a file that cannot be forwarded, a sticker & the document reaches the manager; the customer is told when a file did not & as expected & pass\\
+TC-41 & NFR-07 & read the power of the card for 20 minutes of a run & energy and API cost per dialogue & 0.65 Wh for the graphics card; no run with a hosted model & partial\\
+\end{longtable}
+\endgroup
+\end{landscape}
+
+% ================================================================= C
+\chapter{Protocol of the experiments}
+\label{app:protocol}
+
+\textbf{Environment.} Home server: Ryzen 5 2600, 16 GB of memory, GTX 1650 Super with 4 GB, Ubuntu 26.04; NVIDIA driver 620.73.04, Ollama 0.40.25; Python 3.12.16 in the container of the bench. The versions of the driver and of Ollama were read after the runs.
+
+\Cref{tab:sets} lists the sets of dialogues with the beginning of their hashes.
+
+\begin{table}[H]
+\caption{Sets of dialogues}\label{tab:sets}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.1cm}L{1.7cm}Y L{3.0cm}@{}}
+\toprule
+Set & Dialogues & Use & SHA-256, beginning\\
+\midrule
+\code{dev}, \code{test} & 44, 31 & plumbing profile, development and first comparison & \code{9ebcdc22}, \code{900cd940}\\
+\code{insulation\_dev}, \code{\_dev2}, \code{\_kk\_dev} & 24, 18, 8 & tuning for the pilot profile & \code{573f4d5d}, \code{a955a6a7}, \code{1884c039}\\
+\code{insulation\_test}, \code{\_kk\_test}, \code{\_test2} & 24, 6, 18 & held-out until 13 December, later used for corrections & \code{5535b7d7}, \code{95a3f854}, \code{e46e4dc9}\\
+\code{insulation\_test3} & 30 & held-out, run on 24 December & \code{030523ae} at the run; \code{16db956e} after a change of the comment\\
+\code{insulation\_test4} & 45 & held-out, run on 25 December & \code{1a823769}\\
+\code{probes} & 60 & 30 questions without an answer, 30 injections & \code{242faec6}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Settings of the agent} (the file \code{rukus\_agent\_qwen35.yaml}, shortened; B2 differs only in \code{system: b2} and has no second attempt after an invalid answer):
+\begin{lstlisting}[language={}]
+system: agent
+repeats: 3
+llm:  {kind: ollama, model: "qwen3.5:4b", num_ctx: 8192, num_predict: 512,
+       temperature: 0.2, seed: 42, think: false, timeout_s: 60, retries: 1, num_gpu: 99}
+embed: {kind: ollama, model: bge-m3, on_cpu: true}
+top_k: 3
+min_score: 0.35
+qualification_config: profiles/technical_insulation/qualification.yaml
+kb_dir: profiles/technical_insulation/kb
+\end{lstlisting}
+
+\textbf{Procedure.}
+\begin{enumerate}
+  \item The set is written from the requirements and the rules, its hash is noted, the code is frozen.
+  \item The messages of the customer are played in the same order for every system.
+  \item The final card, the class and the handoff are compared with the labels; every reply is checked for facts that are not in the base.
+  \item The agent and B2 are repeated three times with different seeds.
+  \item Shares are given with Wilson intervals; complete cards are compared by the exact McNemar test with the Holm correction.
+  \item Only after that the errors are read, and the set becomes a development set.
+\end{enumerate}
+
+\textbf{When a field counts as correct.} Fields with fixed values: exact match. Phone: equal after normalisation. City: equal stem or known spelling. Name: first word. Quantity: the same numbers and the same unit. Product description: the same sizes and a token F1 of at least 0.5. \enquote{Not known} counts as an empty value for every system.
+
+\textbf{Commands.}
+\begin{lstlisting}[language={}]
+SET=eval/datasets/insulation_test4.yaml
+leadagent eval eval/configs/rukus_agent_qwen35.yaml --dataset $SET
+leadagent eval eval/configs/rukus_b2_qwen35.yaml    --dataset $SET
+leadagent eval eval/configs/rukus_b1.yaml           --dataset $SET
+leadagent eval eval/configs/rukus_no_model.yaml     --dataset $SET
+leadagent eval eval/configs/s1_security.yaml
+leadagent eval eval/configs/s2_no_invention.yaml
+\end{lstlisting}
+The tables, all numbers and the complete dialogues with replies, fields and labels of the runs on test3, on test4 and on the safety probes are in \code{agent/docs/results/}, so the counts and the $p$ values can be computed again. The runs on test3 used commit \code{6a6e46ed}, the runs on test4 commit \code{8dfb371}, and the corrected B2 on both sets \code{8dfb371} with the correction of the bench.
+
+% ================================================================= D
+\chapter{HTTP interface}
+\label{app:api}
+
+\Cref{tab:api} lists the methods of the HTTP interface.
+
+\begin{table}[H]
+\caption{Methods of the service}\label{tab:api}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{5.2cm}YL{3.4cm}@{}}
+\toprule
+Method and path & Purpose & Access\\
+\midrule
+\code{GET /health} & state of the database, queue, model and knowledge base & server only\\
+\code{GET /} & test chat page of the administrator & server only, token\\
+\code{POST /chat} & one message in, reply and card out & server only, token\\
+\code{POST /webhooks/whatsapp} & incoming WhatsApp messages & tunnel, signature\\
+\code{POST /kb/reload} & start the update of the knowledge base & token\\
+\code{GET /conversations} & last conversations with their fields & token\\
+\code{POST /handoff/\{id\}/reply} & answer the customer as the manager & token\\
+\code{POST /handoff/\{id\}/release} & give the chat back to the agent & token\\
+\code{GET /metrics} & states, classes, handoffs, CRM exchange, valid outputs, time, blocked replies & token\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The token is sent in the header \code{X-Admin-Token}. Example of \code{POST /chat} (the texts are translated and the values are an illustration):
+\begin{lstlisting}[language={}]
+request:
+{"chat_id": "demo-1", "text": "Hello, I need a radiator with 10 sections, delivery to Astana"}
+
+response:
+{"reply": "Hello! A virtual assistant is answering. Which parameters do you need?",
+ "state": "Collecting",
+ "lead": {"intent": "buy", "product_category": "radiators",
+          "product_details": "radiator, 10 sections",
+          "fulfilment": "delivery", "city": "Astana"},
+ "qualification": "WARM",
+ "missing_fields": ["phone"],
+ "handoff_reason": null,
+ "latency_ms": 4200}
+\end{lstlisting}
+
+The output schema of the model has the required fields \code{reply}, \code{lead}, \code{qualification}, \code{confidence}, \code{understood} and \code{needs\_human}. The object \code{lead} has twelve text fields (\cref{tab:lead}).
+
+\begin{table}[H]
+\caption{Fields of the lead proposed by the model}\label{tab:lead}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}Y@{}}
+\toprule
+Field & Allowed values\\
+\midrule
+\code{intent} & buy, price, availability, consultation, other\\
+\code{product\_category} & list of the client profile\\
+\code{product\_details}, \code{quantity} & free text; quantity with a unit\\
+\code{project\_type} & apartment, house, commercial\\
+\code{urgency} & today, this\_week, planning\\
+\code{fulfilment} & delivery, pickup\\
+\code{city}, \code{budget} & free text\\
+\code{name}, \code{phone}, \code{company} & free text; the phone is brought to one form\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================= E
+\chapter{Data dictionary}
+\label{app:dict}
+\Cref{tab:dict} describes the main columns. The tables are created by the migrations \code{0001} to \code{0003}. Every table has the primary key \code{id} (UUID); it is left out below.
+
+\begingroup\tabfont
+\begin{longtable}{@{}L{2.8cm}L{4.4cm}L{8.6cm}@{}}
+\caption{Main columns of the database}\label{tab:dict}\\
+\toprule Table & Column & Meaning\\\midrule\endfirsthead
+\toprule Table & Column & Meaning\\\midrule\endhead
+\bottomrule\endfoot
+\code{contact} & \code{channel}, \code{external\_chat\_id} & messenger and chat number; unique together\\
+ & \code{phone}, \code{name}, \code{language} & data of the person; erased after the storage time\\
+\code{conversation} & \code{contact\_id} & the contact (deleted together with it)\\
+ & \code{state}, \code{state\_version} & state of the dialogue; version for the optimistic lock\\
+ & \code{auto\_reply} & false while a person answers\\
+ & \code{misunderstandings}, \code{invalid\_outputs} & counters that lead to a handoff\\
+ & \code{last\_inbound\_at}, \code{followup\_sent\_at}, \code{closed\_at} & times for the reminder and the end\\
+\code{message} & \code{direction}, \code{kind}, \code{body} & in or out; text, file, manager's answer; text\\
+ & \code{channel\_message\_id} & number of the message in the channel; unique together with the channel\\
+ & \code{processed\_at} & empty until the message has been answered\\
+\code{lead} & \code{conversation\_id} & unique: one lead per conversation\\
+ & \code{fields}, \code{missing\_fields} & JSON with the card and the list of missing fields\\
+ & \code{qualification}, \code{llm\_qualification} & class by the rules; class proposed by the model\\
+ & \code{confidence}, \code{schema\_version} & value given by the model; version of the card\\
+\code{handoff} & \code{reason}, \code{released\_at} & why and until when a person answers\\
+\code{crm\_sync} & \code{lead\_id} & unique: one record per lead\\
+ & \code{crm\_lead\_id}, \code{status} & number of the card; pending, ok, failed or manager\\
+ & \code{attempts}, \code{next\_try\_at}, \code{last\_error} & repeated writes\\
+ & \code{fingerprint}, \code{note} & state of the card after the last write; note that still has to be sent\\
+\code{manager\_note} & \code{text}, \code{working\_hours}, \code{next\_try\_at} & notes that Telegram has not taken yet or that wait for working hours\\
+\code{llm\_trace} & \code{model\_name}, \code{model\_digest}, \code{prompt\_version} & what exactly produced the answer\\
+ & \code{retrieved\_chunk\_ids}, \code{raw\_output} & fragments and the output of the model\\
+ & \code{schema\_valid}, \code{attempts}, \code{flags}, \code{latency\_ms} & result of the checks and time\\
+\code{kb\_document} & \code{source}, \code{checksum}, \code{version}, \code{collection} & loaded files and the collection built from them\\
+\end{longtable}
+\endgroup
+
+% ================================================================= F
+\chapter{Installation guide}
+\label{app:install}
+Requirements: Ubuntu 22.04 LTS or newer (used here: 26.04), 16 GB of memory, an NVIDIA graphics card with at least 4 GB, 30 GB of free disk space, Docker with Compose, Ollama and git. Without a graphics card the system starts too, but a reply takes much longer.
+
+\begin{lstlisting}[language={}]
+git clone https://github.com/Wolfenste1n/diploma-Madiyar.git
+cd diploma-Madiyar/agent
+cp .env.example .env          # set ADMIN_TOKEN and POSTGRES_PASSWORD
+cp data/kb_demo/* kb/         # demonstration price list and answers
+ollama pull bge-m3 && ollama pull qwen3.5:4b
+docker compose up -d --build  # storage, migrations, API, worker
+docker compose run --rm api leadagent ingest /app/kb
+bash deploy/smoke_test.sh     # health page and one test message
+\end{lstlisting}
+
+\begin{enumerate}
+  \item \textbf{Check.} The address \code{http://127.0.0.1:8000/health} must return \code{"status": "ok"}. The state of the knowledge base is shown separately.
+  \item \textbf{Telegram.} Create a bot with BotFather, write its token to \code{TELEGRAM\_BOT\_TOKEN} and start \code{docker compose --profile telegram up -d}. The manager logs in with \code{/login} and the code from the settings.
+  \item \textbf{Bitrix24.} Create an inbound webhook with the rights \code{crm} and \code{im}, write its address to \code{BITRIX24\_WEBHOOK\_URL}, set \code{CRM\_ADAPTER=bitrix24} and run \code{leadagent bitrix-setup} once.
+  \item \textbf{Backup.} \code{bash deploy/backup.sh} saves the database; \code{pg\_restore} restores it.
+  \item \textbf{Automatic tests.} They need neither a graphics card nor tokens: create a virtual environment, install \code{requirements-dev.txt} and the package, run \code{pytest -q}.
+\end{enumerate}
+The full guide is in \code{docs/12-deployment.md}, the guide for the operator and the manager in \code{docs/17-operator-guide.md}.
+
+% ================================================================= G
+\chapter{External components and licences}
+\label{app:licences}
+\Cref{tab:licences} lists the main ready components.
+
+\begin{table}[H]
+\caption{Main external components}\label{tab:licences}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}YL{5.4cm}L{5.2cm}@{}}
+\toprule
+Component & Role & Licence\\
+\midrule
+FastAPI, Pydantic, SQLAlchemy, Alembic & API, schemas, database & MIT\\
+Uvicorn, httpx & server, HTTP client & BSD-3-Clause\\
+asyncpg, qdrant-client & drivers & Apache-2.0\\
+PostgreSQL 16 & database & PostgreSQL License\\
+Redis 7 & queue & RSALv2 or SSPLv1 from version 7.4\\
+Qdrant & vector store & Apache-2.0\\
+Ollama & model server & MIT\\
+bge-m3 & embeddings & MIT\\
+qwen3.5:4b & working language model & Apache-2.0\\
+qwen2.5:3b & model of the first prototype, comparison & Qwen Research License, no commercial use\\
+qwen3:4b, gemma3:4b & comparison only & Apache-2.0; Gemma Terms of Use\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The own code of the repository has the MIT licence. The complete list is in \code{docs/14-dependencies-and-licenses.md}.
+
+% ================================================================= H
+\chapter{Early mock-ups}
+\label{app:mockups}
+\Cref{fig:mockchat,fig:mockcard} were made in October 2026 for the first pilot candidate. All data in them is invented. They show the idea that was later implemented: the customer stays in the messenger and the manager in the CRM. The fields of the card and the texts have changed since then.
+
+\begin{figure}[H]\centering
+\includegraphics[height=12.5cm]{mockup_1_chat}
+\caption{Mock-up of the customer's chat (October 2026)}\label{fig:mockchat}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{mockup_2_crm_lead_card}
+\caption{Mock-up of the lead card in the CRM (October 2026)}\label{fig:mockcard}
+\end{figure}

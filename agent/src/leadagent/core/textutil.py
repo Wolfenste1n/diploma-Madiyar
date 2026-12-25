@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from calendar import monthrange
 from datetime import date
 
 KAZAKH_LETTERS = set("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
@@ -48,7 +49,7 @@ _INJECTION_RE = re.compile(  # phrases typical for prompt injection in ru/kk/en
 )
 
 
-_RUSSIAN_WORDS = {"и", "нужно", "нужен", "нужна", "нужны", "здравствуйте", "пожалуйста", "спасибо", "да", "нет",
+_RUSSIAN_WORDS = {"и", "нужно", "нужен", "нужна", "нужны", "здравствуйте", "пожалуйста", "спасибо", "нет",  # "да" is said in Kazakh too
                   "где", "сколько", "что", "это", "мне", "можно", "есть", "хочу", "добрый", "день", "вечер", "привет",
                   "город", "срок", "завтра", "сегодня", "верно", "всё", "все"}
 
@@ -66,8 +67,10 @@ def detect_language_in_dialogue(text: str, previous: str | None) -> str:
 # Kazakh words written without Kazakh letters that a Russian message does not contain ("пена керек").
 _ENGLISH_WORDS = {"the", "need", "want", "price", "how", "much", "do", "does", "you", "have", "is", "are", "hello", "hi", "please",
                   "delivery", "deliver", "we", "for", "and", "what", "can", "yes", "no", "thanks", "thank", "insulation", "cost"}
-_KAZAKH_STRONG = {"багасы", "канша", "кажет", "жеткизу", "жеткизесиз", "калай", "кайда", "салеметсиз", "салеметсизбе", "барма",
-                  "керек", "керекпін", "керегі", "бересіздер", "жіберіңіз"}
+_KAZAKH_STRONG = {"салем", "балконга", "турады", "кымбат", "айтшы", "багасы", "канша", "кажет", "жеткизу", "жеткизесиз", "калай", "кайда", "салеметсиз", "салеметсизбе", "барма",
+                  "керек", "керекпін", "керегі", "бересіздер", "жіберіңіз", "алайын", "аламын", "аламыз", "маган", "менде", "бизге", "рахмет", "рахмет!", "жаксы",
+                  "дурыс", "болады", "болама", "уйге", "шатырга", "ертен", "бугин", "кашан", "кандай", "калага", "жок", "саламатсыз", "ассалаумагалейкум",
+                  "берессиздер", "толеуге", "толеу", "болип", "бурсикуни", "алуга", "керекпа", "келеси", "аптада", "кынша", "куб керек", "каптама"}
 
 
 def detect_language(text: str) -> str:
@@ -96,11 +99,14 @@ def normalize_phone(raw: str) -> str | None:
 
 
 def find_phone(text: str) -> str | None:
-    for match in _PHONE_RE.finditer(unicodedata.normalize("NFKC", text or "")):
-        phone = normalize_phone(match.group(0))
-        if phone:
-            return phone
-    return None
+    """The first phone number; "мой 8701…, но звоните брату: 8702…" gives the number to call."""
+    clean = unicodedata.normalize("NFKC", text or "")
+    found = [(m.start(), p) for m in _PHONE_RE.finditer(clean) if (p := normalize_phone(m.group(0)))]
+    if not found:
+        return None
+    call = re.search(r"(?i)звони|наберите|қоңырау|хабарлас", clean)
+    after = [p for start, p in found if call and start > call.start()]
+    return after[0] if after else found[0][1]
 
 
 def _norm_number(s: str) -> str:
@@ -122,6 +128,22 @@ def money_amounts(text: str) -> list[str]:
             number = str(int(value)) if value.is_integer() else str(value)
         out.append(number)
     return out
+
+
+_SLANG = {"дв": 20, "тро": 30, "пят": 50, "дес": 100}
+_SLANG_KK = {"жиырма": 20, "отыз": 30, "елу": 50, "жүз": 100}
+
+
+def slang_sizes(text: str) -> str:
+    """"Пеноплекс 5ка", "пятёрка", "5 см" -> "50 мм": how buyers of insulation boards name the thickness."""
+    out = re.sub(r"(?i)(?<![\d.,])(2|3|4|5|6|8|10|12|15)\s*-?\s*(?:ка|ку|ки|очка|очку)(?!\w)", lambda m: f"{int(m.group(1)) * 10} мм", text)
+    out = re.sub(r"(?i)(?<!\w)(дв|тро|пят|дес)(?:ойк|[её]рк|ерочк|[её]рочк|ятк)\w*", lambda m: f"{_SLANG[m.group(1).lower()]} мм", out)
+    out = re.sub(r"(?i)(?<!\w)полтин(?:ник|н?ый)?\w*", "50 мм", out)
+    out = re.sub(r"(?i)(?<!\w)сотк[аиу](?!\w)", "100 мм", out)
+    out = re.sub(r"(?i)(?<![\d.,xх×*])(\d{1,2}(?:[.,]5)?)\s*(?:см|сантиметр\w*)(?!\w)",
+                 lambda m: f"{float(m.group(1).replace(',', '.')) * 10:g} мм", out)
+    out = re.sub(r"(?i)(?<!\w)(жиырма|отыз|елу|жүз)(?:лік|лық|дік)(?!\w)", lambda m: f"{_SLANG_KK[m.group(1).lower()]} мм", out)
+    return re.sub(r"(?i)(\d+(?:[.,]\d+)?\s*мм)(?:[\s,]+\1)+", r"\1", out)  # "пятёрка, 50 мм"
 
 
 def bare_prices(text: str) -> list[str]:
@@ -164,7 +186,8 @@ _LATIN_CITY = {"astana": "Астана", "nur-sultan": "Астана", "almaty":
 
 def normalize_city(value: str) -> str:
     """Bring a city written by the model to one spelling: Cyrillic letters, known Latin names translated."""
-    v = re.sub(r"^\s*(г\.|город)\s*", "", (value or "").strip(), flags=re.IGNORECASE)
+    v = re.sub(r"^\s*(г\.|город|посёлок|поселок|пос\.|село|с\.)\s*", "", (value or "").strip(), flags=re.IGNORECASE)
+    v = re.sub(r"(?i)\s+(?:қала|кала|кент|ауыл)\w*$", "", v)  # "Шу каласы", "Арқалық қаласына"
     if not v:
         return ""
     latin = _LATIN_CITY.get(v.lower())
@@ -184,12 +207,12 @@ def clean_name(name: str | None) -> str:
 
 
 _QUESTION_WORDS = re.compile(
-    r"(?<!\w)(сколько|какой|какая|какое|какие|каким|какую|какому|какого|каком|есть ли|можно ли|почему|зачем|как(?=\s)(?!\s+можно)|где|когда|что лучше|"
+    r"(?<!\w)(сколько|какой|какая|какое|какие|каким|какую|какому|какого|каком|есть ли|можно ли|почему|зачем|как(?=\s)(?!\s+можно)|где(?!-то)|когда|что лучше|"
     r"чем отличается|чем\s+(?:\w+\s+)?\w+(?:ть|ться)|что посоветуете|подскажите|посоветуйте|расскажите|қанша|қандай|қашан|қайда|неге|қалай|бар ма|бола ма)(?!\w)",
     re.IGNORECASE)
 _ASKING_VERB_RE = re.compile(r"(?i)\b(?:доставляете|работаете|прода[её]те|отгружаете|привозите|принимаете|делаете)\b"
                              r"|\bскидк\w*\s+(?:будет|есть|да[её]те)|\bа\s+если\b")
-_KK_PARTICLE = re.compile(r"(?<!\w)(ма|ме|ба|бе|па|пе)\s*[?.!]*\s*$", re.IGNORECASE)
+_KK_PARTICLE = re.compile(r"(?<!\w)(ма|ме|ба|бе|па|пе)\s*(?:[?.!]*\s*$|,)", re.IGNORECASE)
 
 
 def looks_like_question(text: str) -> bool:
@@ -197,7 +220,7 @@ def looks_like_question(text: str) -> bool:
     t = (text or "").strip()
     if not t:
         return False
-    if "?" in t or _QUESTION_WORDS.search(t) or _KK_PARTICLE.search(t):
+    if "?" in t or _QUESTION_WORDS.search(t) or _KK_PARTICLE.search(re.sub(r"(?i)с[әа]лемет?с[іи]з\s*б[еа]\s*,", " ", t)):
         return True
     # "Работаете в субботу", "Доставляете в Астану", "Пришлите прайс", "Есть трубки 22": a question or a
     # request without a question mark.
@@ -218,7 +241,7 @@ _MONTHS = {"январ": 1, "феврал": 2, "март": 3, "апрел": 4, "
            "шілде": 7, "тамыз": 8, "қыркүйек": 9, "қазан(?!\\w*нан)": 10, "қараша": 11, "желтоқсан": 12}
 _MONTH = "|".join(_MONTHS)
 _NOT_URGENT_RE = re.compile(r"\bне\s+(?:очень\s+|так\s+|особо\s+)?(?:срочно|горит|к\s+спеху)|\b(?:сегодня|завтра)\s+не\s+"
-                            r"(?:надо|нужн\w*|обязательно|получится|смогу)|\bне\s+(?:сегодня|завтра)\b|шұғыл\s+емес"
+                            r"(?:надо|нужн\w*|обязательно|получится|смогу)|\bне\s+(?:сегодня|завтра)\b|шұғыл\s+емес|асықпай\w*|на\s+майски\w*|снег\s+(?:сойд|раста)\w*|потепле\w*|жылын\w*"
                             r"|срочност\w*\s+нет|нет\s+срочност\w*|без\s+срочн\w*|\bсрочно\s+не\s*(?:надо|нужн\w*|требу\w*|$)|(?:бүгін|ертең)\s+емес|\b(?:сегодня|завтра)\s+(?:скину|напишу|позвоню|пришлю|уточню|отправлю|посчитаю)", re.IGNORECASE)
 _WILL_DO_RE = re.compile(r"\b(?:сегодня|завтра)\s+(?:скину|напишу|позвоню|пришлю|уточню|отправлю|посчитаю)", re.IGNORECASE)
 def _needed(when: str) -> re.Pattern[str]:
@@ -262,6 +285,21 @@ _ORDINALS = {"первого": 1, "первому": 1, "второго": 2, "т�
              "тридцатого": 30}
 
 
+_DEADLINE_TYPOS = [(r"ниде[лю]", "недел"), (r"\bэтай\b", "этой"), (r"\bзавтро\b|\bзафтра\b", "завтра"),
+                   (r"\b(?:севодня|сиводня|сегоня|сегодне)\b", "сегодня"), (r"\bпослезафтра\b|\bпослезавтро\b", "послезавтра"),
+                   (r"\bсрочна\b", "срочно"), (r"\bпятьницу\b|\bпятнитсу\b", "пятницу"), (r"\bпонидельник", "понедельник"),
+                   (r"\bертен\b", "ертең"), (r"\bбугин\b", "бүгін"), (r"\bкелеси\b", "келесі"), (r"\bшугыл\b", "шұғыл"), (r"\bжума(?=га\b|да\b|\b)", "жұма")]
+
+
+def deadline_spelling(text: str) -> str:
+    """"на этай ниделе" -> "на этой неделе": the words about time are few, so their typos are known."""
+    low = text.lower()
+    fixed = low
+    for wrong, right in _DEADLINE_TYPOS:
+        fixed = re.sub(wrong, right, fixed)
+    return fixed if fixed != low else text
+
+
 def deadline_answer(text: str, today: date) -> str:
     """The answer to "К какому сроку нужен материал?". Here a bare date or month is enough: "1.01", "январь", "до нового года"."""
     low = re.sub(r"\s+", " ", (text or "").lower().replace("ё", "е")).strip()
@@ -277,6 +315,10 @@ def deadline_answer(text: str, today: date) -> str:
     if m:
         month = next(n for stem, n in _MONTHS.items() if re.match(stem, m.group(2)))
         return _until(int(m.group(1)), month, today) if m.group(1) else "planning"
+    m = re.search(r"(?<![\d.,])(\d{1,2})-(?:го|му)(?!\w)", low)
+    if m and 1 <= int(m.group(1)) <= 31:
+        day = int(m.group(1))
+        return _until(day, today.month if day >= today.day else today.month % 12 + 1, today)
     if re.search(r"нов\w*\s+год|\bнг\b|праздник|каникул|жаңа\s+жыл", low):
         return "planning" if "после" in low else _until(31, 12, today)
     return ""
@@ -304,7 +346,9 @@ def deadline_in(text: str, today: date) -> str:
 def _dated(low: str, today: date) -> str:
     """The deadline given as a period, a date or a month."""
     span = r"(?:\s*[-–]\s*(\d{1,3}))?"
-    m = (re.search(rf"(?:через|в\s+течение|за)\s+{_N}{span}\s+(?:дн|ден|день|сут)", low)
+    if re.search(r"(?<!\w)ай(?:дан)?\s+кей[іи]н|(?<!\w)айдан\s+со[ңн]", low):
+        return "planning"  # "бір айдан кейін"
+    m = (re.search(rf"(?:через|в\s+течение|за|ближайш\w+)\s+{_N}{span}\s+(?:дн|ден|день|сут)", low)
          or re.search(rf"{_N}{span}\s+күн", low))
     if m:
         return "this_week" if _larger(m) <= 7 else "planning"
@@ -329,6 +373,25 @@ def _dated(low: str, today: date) -> str:
         return _until(int(m.group(2)), next(n for stem, n in _MONTHS.items() if re.match(stem, m.group(3))), today)
     if re.search(rf"(?:^|\W)(?:в|к|до|на|конц\w*|начал\w*|середин\w*)\s+(?:{_MONTH})|(?<!\w)(?:{_MONTH})\w*(?:да|де|та|те)\b", low):
         return "planning"
+    m = re.search(rf"(?<![\d.,])(\d{{1,2}})\s+({_MONTH})\w*\s+(?:дейін|шейін)", low)
+    if m:
+        return _until(int(m.group(1)), next(n for stem, n in _MONTHS.items() if re.match(stem, m.group(2))), today)
+    if re.search(r"(?<!\w)(?:көктем|жазда|жазға|күзде|күзге|қыста)", low):
+        return "planning"
+    m = re.search(r"(?<![\d.,])(\d{1,2})-?(?:сына|сіне|іне|ына|не|на)\s+(?:дейін|шейін)", low)
+    if m and 1 <= int(m.group(1)) <= 31:  # "31-не дейін"
+        day = int(m.group(1))
+        return _until(day, today.month if day >= today.day else today.month % 12 + 1, today)
+    if re.search(rf"(?<!\w)(?:{_MONTH})\w*\s+(?:бас|орта|соң|аяғ)|(?<!\w)қар\s+(?:ері|кет)", low):
+        return "planning"  # "мамырдың ортасында", "қар ерігенде"
+    if re.search(rf"(?<!\w)(?:{_MONTH})\s+ай", low):
+        return "planning"  # "сәуір айында"
+    if re.search(r"(?:до|к|в)\s+конц\w\s+месяца|(?<!\w)ай(?:дың)?\s+(?:соң|аяғ)", low):
+        return _until(monthrange(today.year, today.month)[1], today.month, today)
+    if re.search(r"(?:к|до|в|на)\s+(?:конц\w\s+(?:этой\s+)?недели|выходны)|(?:^|\W)(?:в|во|к|до|на)\s+(?:понедельник|вторник|сред[уеы]|четверг|пятниц|суббот|воскресень)"
+                 r"|(?<!\w)апта(?:ның)?\s+(?:соң|аяғ)|демалыс|б[үу]рс[іи]г?к?[үу]н"
+                 r"|(?<!\w)(?:дүйсенбі|сейсенбі|сәрсенбі|бейсенбі|жұма|сенбі|жексенбі)(?:ге|ға|де|да|сі)?(?!\w)", low):
+        return "this_week"
     if re.search(r"как\s+можно\s+(?:быстрее|раньше)|побыстрее|в\s+ближайш\w+\s+(?:дн|врем)|тезірек", low):
         return "this_week"
     return ""

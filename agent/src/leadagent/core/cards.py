@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from leadagent.core.lead_schema import FIELD_LABELS_RU, LEAD_FIELDS, describe_value
@@ -10,22 +11,31 @@ from leadagent.crm.base import LeadCard
 
 CHANNEL_LABELS = {"telegram": "Telegram", "whatsapp": "WhatsApp", "test": "Тест"}
 SUMMARY_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "budget"]
+_LEFT_TO_MANAGER_RE = re.compile(r",?\s*(?:размер|единицу)\s+уточнит менеджер")
+CLASS_LABELS = {"HOT": "горячая", "WARM": "тёплая", "COLD": "холодная"}
 CONFIRM_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "name", "company",
                   "phone"]
 
 
+def deadline_value(fields: dict[str, Any], value: str) -> str:
+    """The deadline in the customer's own words ("к 1 января"), not only its kind ("планирует")."""
+    said = str(fields.get("deadline_text") or "").strip()
+    return said or value
+
+
 def summary_line(fields: dict[str, Any], rules: Rules) -> str:
-    parts = [describe_value(f, fields[f], rules.categories) for f in SUMMARY_FIELDS if fields.get(f)]
+    parts = [deadline_value(fields, describe_value(f, fields[f], rules.categories)) if f == "urgency"
+             else describe_value(f, fields[f], rules.categories) for f in SUMMARY_FIELDS if fields.get(f)]
     return "; ".join(parts)
 
 
-FIELD_LABELS_KK = {"product_category": "Санаты", "product_details": "Не керек", "quantity": "Көлемі",
+FIELD_LABELS_KK = {"product_category": "Материал түрі", "product_details": "Материал", "quantity": "Көлемі",
                    "fulfilment": "Алу тәсілі", "city": "Қала", "urgency": "Мерзімі", "name": "Аты",
                    "company": "Компания", "phone": "Телефон"}
 
 
 VALUE_LABELS_KK = {"today": "бүгін", "this_week": "осы аптада", "planning": "кейінірек", "delivery": "жеткізу",
-                   "pickup": "өзі алып кетеді"}
+                   "pickup": "өзіңіз алып кетесіз"}
 
 
 def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru") -> str:
@@ -33,17 +43,33 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
     lines = [rules.msg("confirm_intro", language)]
     for f in CONFIRM_FIELDS:
         if fields.get(f):
-            value = describe_value(f, fields[f], rules.categories)
+            value = describe_value(f, fields[f], {**rules.categories, **rules.categories_kk} if language == "kk" else rules.categories)
             if language == "kk" and f in ("urgency", "fulfilment"):
                 value = VALUE_LABELS_KK.get(str(fields[f]), value)
+            if f == "urgency":
+                value = deadline_value(fields, value)
+            if language == "kk":
+                value = value.replace("размер уточнит менеджер", "өлшемін менеджер нақтылайды").replace("единицу уточнит менеджер", "өлшем бірлігін менеджер нақтылайды").replace(
+                    "не знает, уточнит менеджер", "менеджер нақтылайды").replace("уточнит менеджер", "менеджер нақтылайды")
             lines.append(f"{labels.get(f, FIELD_LABELS_RU[f])}: {value}")
+    if fields.get("wishes"):
+        lines.append(f"{'Тілегіңіз' if language == 'kk' else 'Пожелания'}: {fields['wishes']}")
     lines.append(rules.msg("confirm_question", language))
     return "\n".join(lines)
 
 
+def short_line(fields: dict[str, Any], rules: Rules) -> str:
+    """What the manager reads first: "Пеноплекс 50 мм, 20 листов, Караганда"."""
+    what = str(fields.get("product_details") or "") or rules.categories.get(fields.get("product_category") or "", "").split(":")[0]
+    what = _LEFT_TO_MANAGER_RE.sub("", what)  # "Пеноплекс, размер уточнит менеджер": the product stays
+    parts = [what[:70], str(fields.get("quantity") or "")[:40], str(fields.get("city") or "")]
+    return ", ".join(p for p in parts if p and "уточнит менеджер" not in p)
+
+
 def item_label(fields: dict[str, Any], rules: Rules) -> str:
-    if fields.get("product_details"):
-        return str(fields["product_details"])
+    named = _LEFT_TO_MANAGER_RE.sub("", str(fields.get("product_details") or "")).strip()
+    if named and "уточнит менеджер" not in named:
+        return named
     if fields.get("product_category"):
         return rules.categories.get(fields["product_category"], "товар").lower()
     return "наш товар"
@@ -74,7 +100,8 @@ def lead_card(*, key: str, channel: str, fields: dict[str, Any], qualification: 
         source=channel,
         chat_link=chat_link,
         transcript=transcript(messages),
-        fields={k: fields.get(k) for k in LEAD_FIELDS if fields.get(k)},
+        short=short_line(fields, rules),
+        fields={k: fields.get(k) for k in [*LEAD_FIELDS, "deadline_text", "asks_terms", "wishes"] if fields.get(k)},
         stage=stage,
     )
 
@@ -98,6 +125,10 @@ def manager_note(card: LeadCard, reason: str | None = None) -> str:
         parts.append(f"Телефон: {card.phone}")
     if card.summary:
         parts.append(f"Кратко: {card.summary}")
+    if card.fields.get("asks_terms"):
+        parts.append(f"Условия: {card.fields['asks_terms']}")
+    if card.fields.get("wishes"):
+        parts.append(f"Пожелания: {card.fields['wishes']}")
     if card.missing:
         parts.append(f"Не хватает: {', '.join(card.missing)}")
     if card.key.count(":") >= 2:

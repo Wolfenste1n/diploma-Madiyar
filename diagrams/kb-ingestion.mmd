@@ -1,12 +1,20 @@
+%%{init: {"flowchart": {"nodeSpacing": 25, "rankSpacing": 32, "padding": 8, "wrappingWidth": 420}}}%%
 flowchart TB
-  A["Operator uploads price list or FAQ (xlsx, csv, md)"] --> B["Parse rows and sections"]
-  B --> C{"Required columns present, prices > 0, no duplicates?"}
-  C -->|no| E["Report errors to operator, keep current version"]
-  C -->|yes| D["Normalize units, currency, product names"]
-  D --> F["Chunk: one product or one FAQ answer per chunk"]
-  F --> G["Embed chunks with bge-m3"]
-  G --> H["Write to new Qdrant collection kb_vN with payload (doc id, version, category)"]
-  H --> I{"Smoke test: 10 fixed questions find the expected chunk?"}
-  I -->|no| E
-  I -->|yes| J["Switch alias kb_current to kb_vN"]
-  J --> K["Save KB_DOCUMENT record, keep kb_vN-1 for rollback"]
+  S(("start")) --> A["Operator puts csv, xlsx or md files into kb/<br/>and runs leadagent ingest or POST /kb/reload"]
+  A --> B["Read the rows of the price list<br/>and the '## question' sections"]
+  B --> C{"Rows valid?"}
+  N1["Checks: columns name, category, price;<br/>price above 0; stock readable;<br/>no repeated name or article"] -.- C
+  C -->|"yes"| F["One chunk per product or FAQ answer,<br/>embedded with bge-m3"]
+  F --> H["Write to a new Qdrant collection kb_v + time"]
+  H --> I{"Smoke test:<br/>80% found?"}
+  N2["Questions and expected texts<br/>are in smoke.yaml"] -.- I
+  I -->|"yes"| J["Switch the alias kb_current<br/>to the new collection"]
+  J --> K["Keep the last 2 collections, delete older ones"]
+  K --> L["Save a KB_DOCUMENT row for every file"]
+  L --> Z((("end")))
+  I -->|"no"| X["Delete the new collection"]
+  C -->|"no"| E["Report with file and line number,<br/>live version unchanged"]
+  X --> E
+  E --> Z
+  classDef note fill:#fff8dc,stroke:#b8a46a,stroke-dasharray:4 3
+  class N1,N2 note

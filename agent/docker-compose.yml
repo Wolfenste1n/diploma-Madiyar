@@ -130,7 +130,7 @@ services:
   # Public HTTPS address for the WhatsApp webhook without opening ports on the home router.
   # Create a tunnel in the Cloudflare dashboard, point it to http://api:8000 and put the token in .env.
   tunnel:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.2
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}

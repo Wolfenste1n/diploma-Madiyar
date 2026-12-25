@@ -11,7 +11,9 @@
 
 ## Purpose
 
-Small businesses receive leads in Telegram and WhatsApp. One manager cannot answer every message quickly, so leads wait, arrive with missing data or never reach the CRM. The agent talks to the customer, collects the data needed for qualification, classifies the lead (HOT, WARM, COLD), writes a structured lead card to Bitrix24 and hands the chat to a manager when needed.
+Small businesses receive leads in Telegram and WhatsApp in free text and at any hour. Some companies get more messages than one manager can answer; others, like the pilot client, get few requests, but nobody writes them into the CRM. The agent answers at once, asks only for the missing data, classifies the lead (HOT, WARM, COLD), writes a structured card to Bitrix24 and hands the chat to a manager when needed.
+
+State on 25 December 2026: the bot works in Telegram with a demo portal of Bitrix24. It has been tested on synthetic dialogues; no real customer has used it yet.
 
 Pilot client: TOO «RUKUS», Karaganda (technical insulation, membranes, waterproofing, XPS; B2B). The first analysis was made for a plumbing and heating supplier; the client changed in December 2026 ([docs/11](docs/11-supervisor-feedback.md), [docs/18](docs/18-qualification-rules.md)). Profiles for other businesses are in `agent/profiles/`.
 
@@ -19,8 +21,9 @@ Pilot client: TOO «RUKUS», Karaganda (technical insulation, membranes, waterpr
 
 - Text dialogues in Telegram, Russian first, Kazakh supported. The WhatsApp Cloud API adapter is written and covered by tests with a fake server; it has not been used with a real number yet.
 - Questions only for missing lead fields; prices only from the client's price list; stock, delivery dates and orders are never promised, the manager confirms them.
-- Lead card as validated JSON; one Bitrix24 lead or deal per request, updated after every message until a manager takes it over.
-- Handoff to a manager on request, complaint, low confidence or errors.
+- Lead card as validated JSON; one Bitrix24 lead or deal per request, updated after every message until a manager takes it over. The customer can correct or cancel the request.
+- Handoff to a manager on request, complaint, file or errors; commands for the manager in Telegram.
+- Deletion of the customer's data on request and after a set time.
 - Traces of every model call and an evaluation harness with baselines.
 
 ## Architecture in short
@@ -29,7 +32,7 @@ Local open-weight LLM in Ollama, retrieval with bge-m3 and Qdrant, Python and Fa
 
 ## Quick start
 
-Full instructions: [docs/12-deployment.md](docs/12-deployment.md).
+Needed: Linux with Docker and Compose, git, [Ollama](https://ollama.com/download) and about 30 GB of free disk space. A graphics card with 4 GB makes the answers quick; without it the system works, but slowly. Tokens are not needed for the first start: the training CRM is used. Full instructions: [docs/12-deployment.md](docs/12-deployment.md).
 
 ```
 git clone https://github.com/Wolfenste1n/diploma-Madiyar.git
@@ -42,7 +45,12 @@ docker compose run --rm api leadagent ingest /app/kb
 bash deploy/smoke_test.sh          # health and one test message
 ```
 
-Tests run outside the containers and need neither a GPU nor tokens:
+Then open `http://127.0.0.1:8000`, paste `ADMIN_TOKEN` and write to the agent.
+
+- `/health` shows `llm: down`: Ollama listens only on 127.0.0.1 and the containers cannot reach it. Copy `deploy/ollama-override.conf` as its header says.
+- Port 8000 is taken, or this is a second copy on the same machine: set `API_PORT` and `COMPOSE_PROJECT_NAME` in `.env` ([docs/12.2](docs/12-deployment.md#122-steps-on-the-server)).
+
+Tests run outside the containers and need neither a GPU nor tokens (Python 3.12 or newer, in the folder `agent/`):
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
@@ -55,7 +63,7 @@ pip install -r requirements-dev.txt && pip install -e . && pytest -q
 |---|---|
 | Project proposal | [docs/01](docs/01-project-proposal.md) |
 | Evidence of relevance | [docs/02](docs/02-evidence-of-relevance.md) |
-| Literature review and references | [docs/03](docs/03-literature-review.md) |
+| Literature review and references | [docs/03](docs/03-literature-review.md), [references](docs/references.md), [papers/](papers/README.md) |
 | Existing system comparison | [docs/04](docs/04-existing-system-comparison.md) |
 | Technology comparison, hardware options | [docs/05](docs/05-technology-comparison.md) |
 | Requirements specification | [docs/06](docs/06-requirements-specification.md) |
@@ -73,13 +81,32 @@ pip install -r requirements-dev.txt && pip install -e . && pytest -q
 | Qualification rules (HOT, WARM, COLD) | [docs/18](docs/18-qualification-rules.md) |
 | Pilot baseline | [docs/19](docs/19-pilot-baseline.md) |
 | Telegram demonstration | [docs/20](docs/20-telegram-demo.md) |
+| Test report and defect log | [docs/21](docs/21-test-report-and-defect-log.md) |
+| Project charter | [docs/22](docs/22-project-charter.md) |
+| Risk register with costs | [docs/23](docs/23-risk-register.md) |
+| Plan and progress | [docs/24](docs/24-plan-and-progress.md) |
+| Architecture decision records | [docs/25](docs/25-decision-records.md) |
+| Standards and requirements of Kazakhstan | [docs/26](docs/26-standards-and-national-requirements.md) |
+| Traceability from requirements to tests | [docs/27](docs/27-traceability.md) |
+| Data sheet, ethics, accessibility | [docs/28](docs/28-data-and-ethics.md) |
+| Text about personal data (draft) | [docs/29](docs/29-consent-text.md) |
+| Search protocol of the literature | [docs/30](docs/30-literature-search-protocol.md) |
+| Contribution statement (draft) | [docs/31](docs/31-contribution-statement.md) |
+| Evaluation: conditions, results, limits | [agent/docs/EVALUATION.md](agent/docs/EVALUATION.md) |
+| Changes by tag and pull request | [CHANGELOG.md](CHANGELOG.md) |
+| Thesis text (draft, LaTeX) | [thesis/](thesis/) |
 
 ## Repository structure
 
 ```
 docs/        documentation listed above
 diagrams/    Mermaid sources (*.mmd) and PNG exports
-prototype/   early mock-ups
+prototype/   mock-ups of October 2026 for the first candidate of the pilot
+papers/      sources of the review, table of licences
+report/      report of pre-defense 1 (October 2026)
+thesis/      draft of the thesis text (LaTeX)
+MadiyarDiplom.pptx   slides of pre-defense 1 (October 2026); they describe the earlier design
+slides/              slides for the readiness assessment, January 2027 (draft)
 agent/       the application
   src/leadagent/   channels/, core/, retrieval/, llm/, crm/, db/, jobs/, eval/
   tests/           automatic tests
@@ -88,7 +115,8 @@ agent/       the application
   data/kb_demo/    demo knowledge base (no real customer data)
   eval/            evaluation dialogues and experiment configurations
   deploy/          installation, client stacks, backup
-  RUNBOOK.md       step-by-step guide for the server (in Russian)
+  docs/            evaluation report and results of the runs
+  RUNBOOK.md       step-by-step guide for the server
 ```
 
 ## Status and releases
@@ -96,8 +124,11 @@ agent/       the application
 | Tag | Content |
 |---|---|
 | `prob-period-1` | Analysis and design (October 2026) |
-| `pre-defense-2` | Planned: core functionality, evaluation on a new held-out set |
-| `final-pre-defense` | Planned |
+| `readiness-1` | Planned for January 2027: Telegram, Bitrix24, evaluation on synthetic held-out sets |
+| `pre-defense-2` | Planned for May 2027: WhatsApp, final experiments, complete thesis text |
+| `final-defense` | Planned for June 2027: final release |
+
+`main` is behind the working version until the open pull requests are merged; they are listed in [CHANGELOG.md](CHANGELOG.md). The plan and the state of the tasks are in [docs/24](docs/24-plan-and-progress.md).
 
 ## Working conventions
 

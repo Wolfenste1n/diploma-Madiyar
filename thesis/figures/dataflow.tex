@@ -1,0 +1,24 @@
+\begin{tikzpicture}[b/.style={bx,text width=25mm,font=\scriptsize,inner sep=3pt}]
+\node[b,ext] (in) at (0,0) {Customer message:\\text, name, phone};
+\node[b] (norm) at (3.9,0) {Intake: store,\\drop duplicates};
+\node[b] (code) at (7.8,0) {Language, phone,\\handoff patterns};
+\node[b] (ret) at (11.7,0) {Search in the\\knowledge base};
+\node[b] (llm) at (11.7,-2.1) {Local model:\\reply and fields};
+\node[dec,font=\scriptsize] (v) at (7.8,-2.1) {valid?};
+\node[b] (chk) at (3.9,-2.1) {Field checks,\\class, reply filter};
+\node[store,font=\scriptsize] (db) at (0,-2.1) {PostgreSQL};
+\node[b,ext] (crm) at (0,-4.2) {Bitrix24:\\lead card};
+\node[b,ext] (man) at (7.8,-4.2) {Manager in Telegram:\\name, phone, request};
+\node[b] (rt) at (3.9,-4.2) {Retention job:\\90 and 365 days};
+\begin{scope}[on background layer]\node[zonebox,fit=(norm)(ret)(llm)(db)(rt)(chk),inner sep=5pt,label={[font=\scriptsize\itshape]above:own server}] {};\end{scope}
+\draw[ar] (in) -- (norm); \draw[ar] (norm) -- (code); \draw[ar] (code) -- (ret); \draw[ar] (ret) -- (llm); \draw[ar] (llm) -- (v);
+\draw[ar] (v) -- node[lab,above]{yes} (chk); \draw[ar] (v) -- node[lab,right]{no, after one retry} (man); \draw[ar] (chk) -- (db);
+\draw[ar] (db) -- (crm); \draw[dar] (rt) -- (db); \draw[ar] (chk.south east) -- node[lab,sloped]{note} (man.north west);
+% evaluation
+\node[b,ext] (syn) at (0,-6.6) {Synthetic\\dialogues};
+\node[b] (h) at (5.4,-6.6) {Test bench};
+\node[b] (rep) at (11.7,-6.6) {Metrics, intervals,\\error analysis};
+\node[b,dashed] (an) at (5.4,-8.3) {Anonymised real\\dialogues (planned)};
+\begin{scope}[on background layer]\node[zonebox,fit=(syn)(rep)(an),inner sep=5pt,label={[font=\scriptsize\itshape]above:evaluation}] {};\end{scope}
+\draw[ar] (syn) -- (h); \draw[ar] (h) -- (rep); \draw[dar] (an) -- (h);
+\end{tikzpicture}

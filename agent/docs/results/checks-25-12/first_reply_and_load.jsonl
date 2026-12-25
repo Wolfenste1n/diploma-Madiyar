@@ -1,0 +1,5 @@
+{"first_messages": 50, "messages": 50, "median": 7.6, "p95": 10.12, "max": 12.49, "seconds": 356, "failed": 0}
+{"clients": 1, "messages": 4, "median": 9.8, "p95": 14.5, "max": 14.5, "seconds": 96, "failed": 0}
+{"clients": 3, "messages": 12, "median": 14.9, "p95": 27.0, "max": 27.0, "seconds": 130, "failed": 0}
+{"clients": 5, "messages": 20, "median": 20.4, "p95": 39.2, "max": 40.5, "seconds": 158, "failed": 0}
+{"clients": 10, "messages": 40, "median": 43.9, "p95": 77.1, "max": 82.0, "seconds": 250, "failed": 0}

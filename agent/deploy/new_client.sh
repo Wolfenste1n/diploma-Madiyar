@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create a new client stack on this server.
 #   bash deploy/new_client.sh <name> <profile> [api_port]
-#   e.g. bash deploy/new_client.sh brother building_materials 8010
+#   e.g. bash deploy/new_client.sh demo building_materials 8010
 # Profiles: folders in profiles/ (technical_insulation, building_materials, plumbing_heating, ...).
 # The client's data lives in clients/<name>/ (not in git): .env, config/qualification.yaml, kb/.
 set -euo pipefail
