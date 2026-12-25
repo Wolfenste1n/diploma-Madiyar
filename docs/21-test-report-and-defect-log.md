@@ -6,7 +6,7 @@ State on 25 December 2026. Test cases with their results are in [docs/16](16-tes
 
 | Check | How | Result |
 |---|---|---|
-| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 725 passed, 1 skipped; on PostgreSQL and Redis 726 passed |
+| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 728 passed, 1 skipped; on PostgreSQL and Redis 729 passed |
 | Static checks | `ruff`, `mypy` | No findings |
 | Line coverage | `pytest-cov`, 25 December | 87% of `src/leadagent` (dialogue engine 91%, rules 97%; command line and the client of the reference model are not covered) |
 | Dependency scan | `pip-audit` on `requirements.txt` | 13 packages, no known vulnerabilities |
@@ -18,6 +18,7 @@ State on 25 December 2026. Test cases with their results are in [docs/16](16-tes
 | First reply | 50 first messages (TC-17) | Median 6.3 s, p95 8.6 s |
 | Restore from a backup | Copy of the working database restored into an empty PostgreSQL 16 | Row counts of the main tables and the migration version are equal |
 | Clean installation | New clone, separate stack on the same server, by docs/12 | Ready in 97 s, `/health` ok, smoke test answered. A second machine was not used |
+| Repeated questions (FR-04) | Count on 69 of the scripted dialogues, about 400 questions | None about a field that was already known; target 5% or lower |
 | Dialogues with the working model | 80 scripted dialogues (Russian, Kazakh, mixed) with invented customers, a training CRM | Read one by one; defects below |
 
 ## 21.2 Defects

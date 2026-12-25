@@ -13,7 +13,7 @@ Paths are relative to `agent/src/leadagent/`.
 | FR-01 Telegram | Must | `channels/telegram.py`, `core/service.py`, `queue.py`, `worker.py` | TC-01 | `test_parse_text_update`, `test_sender_payloads`, `test_poller_moves_offset_and_persists`, `test_worker_processes_queue` | Partly verified: reply time of the real bot not recorded |
 | FR-02 WhatsApp | Must, iteration 2 | `channels/whatsapp.py`, `api.py` | TC-24 | `test_whatsapp_verify`, `test_whatsapp_webhook_enqueues_once`, `test_whatsapp_sender`, `test_service_window` | Partly verified: no real number |
 | FR-03 State and history | Must | `core/state_machine.py`, `db/models.py` | TC-03 | `test_tc03_dialogue_continues_after_a_restart`, `test_happy_path_transitions`, `test_cannot_confirm_while_collecting` | Verified |
-| FR-04 Only missing fields | Must | `core/engine.py`, `core/rules.py`, `core/prompt.py` | TC-04 | `test_tc04_city_from_the_first_message_is_never_asked`, `test_known_field_is_not_asked_again`, `test_same_question_is_asked_twice_at_most` | Partly verified: the criterion asks for 20 scripted scenarios |
+| FR-04 Only missing fields | Must | `core/engine.py`, `core/rules.py`, `core/prompt.py` | TC-04 | `test_tc04_city_from_the_first_message_is_never_asked`, `test_known_field_is_not_asked_again`, `test_same_question_is_asked_twice_at_most` | Verified on 25 December: 69 scripted dialogues with the working model, about 400 questions of the agent, none about a field that was already known (questions about a missing unit are not counted) |
 | FR-05 Typed lead schema | Must | `core/lead_schema.py`, `core/guardrails.py` | TC-05, TC-06 | `test_tc05_twenty_valid_and_twenty_broken_outputs`, `test_tc06_invalid_output_leaves_no_invalid_lead`, `test_retry_fixes_invalid_output` | Verified |
 | FR-06 HOT, WARM, COLD | Must | `core/rules.py`, `eval/` | TC-07 | `test_classification`, `test_hot_lead_when_urgent_with_phone`, `test_manager_rules_from_the_questionnaire` | Partly verified: 26 of 27 correct on synthetic data; labels of the manager are missing; "short rationale" is given as the summary, not as a separate field |
 | FR-07 Lead in the CRM | Must | `core/crm_sync.py`, `crm/bitrix24.py`, `crm/mock.py` | TC-08, TC-09 | `test_tc08_second_run_updates_the_same_lead`, `test_tc09_pauses_grow`, `test_lost_answer_does_not_create_a_second_deal`, `test_card_changed_by_a_person_is_left_alone` | Verified by tests and on 25 December with a real demo portal (dialogue through the API of the working bot: deal, fields, stage, task) |
@@ -44,8 +44,8 @@ Paths are relative to `agent/src/leadagent/`.
 
 | Status | Requirements | Number |
 |---|---|---|
-| Verified | FR-03, FR-05, FR-07, FR-08, FR-12, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-08, NFR-09, NFR-10 | 13 |
-| Partly verified | FR-01, FR-02, FR-04, FR-06, FR-09, FR-10, FR-11, NFR-06 | 8 |
+| Verified | FR-03, FR-04, FR-05, FR-07, FR-08, FR-12, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-08, NFR-09, NFR-10 | 14 |
+| Partly verified | FR-01, FR-02, FR-06, FR-09, FR-10, FR-11, NFR-06 | 7 |
 | Not verified | NFR-07 | 1 |
 | Not implemented or out of scope | FR-13, FR-14 | 2 |
 
@@ -56,4 +56,4 @@ Of the 15 mandatory requirements, 4 are verified (FR-03, FR-05, FR-08, NFR-02), 
 - TC-22 (clean installation) and TC-23 (restore) check the reproducibility demands of the guidelines, not a requirement of docs/06.
 - Test cases to add to docs/16: reminder (FR-12), restart after a change of rules (FR-10), retention and deletion (NFR-04), energy per dialogue (NFR-07).
 - Requirement to correct: FR-13, either describe the forwarding of files or keep it as future work.
-- Order before the readiness assessment: FR-01 with the real bot, FR-04 with 20 counted scenarios.
+- Order before the readiness assessment: FR-01 with the real bot.
