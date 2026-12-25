@@ -13,6 +13,7 @@ import yaml
 
 from leadagent.core import textutil
 from leadagent.core.notify import WorkHours
+from leadagent.core.spelling import kazakh_tolerant
 
 
 @dataclass
@@ -88,7 +89,8 @@ def _plain(text: str) -> str:
 
 def _has_cue(text: str, cue: str) -> bool:
     """Cue found at the start of a word in an already lower-cased text."""
-    return re.search(rf"(?<!\w){re.escape(cue)}", text) is not None
+    return re.search(rf"(?<!\w){re.escape(cue)}", text) is not None or (
+        re.search(r"[әғқңөұүһі]", cue) is not None and re.search(rf"(?<!\w){kazakh_tolerant(re.escape(cue))}", text) is not None)
 
 
 NUMBER_WORDS = {"один": "1", "одна": "1", "одну": "1", "одного": "1", "два": "2", "две": "2", "пару": "2", "пара": "2",
@@ -244,7 +246,7 @@ class Rules:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Rules:
         def pats(items: list[str] | None) -> list[re.Pattern[str]]:
-            return [re.compile(p, re.IGNORECASE) for p in (items or [])]
+            return [re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in (items or [])]
 
         rules = []
         for item in data.get("classification", []):
@@ -289,7 +291,7 @@ class Rules:
             not_required_when={f: {other: [str(v) for v in values] for other, values in (cond or {}).items()}
                                for f, cond in (data.get("not_required_when") or {}).items()},
             style=[str(x) for x in (data.get("style") or [])],
-            category_keywords={str(k): [str(p) for p in v] for k, v in (data.get("category_keywords") or {}).items()},
+            category_keywords={str(k): [kazakh_tolerant(str(p)) for p in v] for k, v in (data.get("category_keywords") or {}).items()},
             attachment_handoff=bool(handoff.get("attachment_handoff", False)),
             attachment_class=str(handoff.get("attachment_class") or ""),
             unknown_patterns=pats(handoff.get("unknown_patterns")),
@@ -795,6 +797,10 @@ _FIX_WORDS = {"исправить", "исправьте", "изменить", "�
 _DENY_WORDS = {"нет", "не", "так", "да", "верно", "неверно", "неправильно", "правильно", "исправить", "исправьте", "жоқ", "no", "дұрыс",
                "емес", "все"}
 
+# "жаксы", "дурыс": the same words typed without Kazakh letters.
+for _words in (_AGREE_WORDS, _POLITE_WORDS, _OBJECTION_WORDS, _FIX_WORDS, _DENY_WORDS):
+    _words |= {_plain(w) for w in _words} | {w.replace("і", "ы").translate(_PLAIN) for w in _words}
+
 _GREETING_WORDS = ("привет", "приветствую", "здравствуйте", "здравствуй", "здрасте", "добрый", "доброе", "салем",
                    "сәлем", "сәлеметсіз", "салеметсиз", "ассалаумағалейкум", "ассаламуалейкум", "салам", "hello", "hi",
                    "хай", "қайырлы", "алло", "ау", "алейкум", "уалейкум", "валейкум", "ассалам", "ассаламу", "ассалом", "уағалейкум", "ағалейкум", "здарова",
@@ -931,13 +937,13 @@ def _price_list(cfg: dict[str, Any]) -> PriceList:
                 name=str(it["name"]), unit=str(it.get("unit") or group.get("unit") or ""),
                 price=int(price) if isinstance(price, (int, float)) else None,
                 size=str(it.get("size") or "").replace(".", ","), pack=str(it.get("pack") or ""),
-                patterns=[re.compile(p, re.IGNORECASE) for p in group_pats],
-                own=[re.compile(p, re.IGNORECASE) for p in own], category=str(group.get("category") or "")))
-    return PriceList(items=items, ask=[re.compile(p, re.IGNORECASE) for p in cfg.get("ask_patterns") or []],
-                     avail=[re.compile(p, re.IGNORECASE) for p in cfg.get("availability_patterns") or []],
+                patterns=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in group_pats],
+                own=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in own], category=str(group.get("category") or "")))
+    return PriceList(items=items, ask=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in cfg.get("ask_patterns") or []],
+                     avail=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in cfg.get("availability_patterns") or []],
                      notes={str(k): str(v) for k, v in (cfg.get("note") or {}).items()},
                      max_lines=int(cfg.get("max_lines", 5)), strict=bool(cfg.get("strict", False)),
-                     off_list=[re.compile(p, re.IGNORECASE) for p in cfg.get("off_list_patterns") or []],
+                     off_list=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in cfg.get("off_list_patterns") or []],
                      per_unit=bool(cfg.get("per_unit", False)))
 
 

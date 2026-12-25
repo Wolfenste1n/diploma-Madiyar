@@ -68,7 +68,7 @@ _KAZAKH = {
     "дуйсенби": "дүйсенбі", "сейсенби": "сейсенбі", "сарсенби": "сәрсенбі", "сәрсенби": "сәрсенбі", "бейсенби": "бейсенбі", "жексенби": "жексенбі",
     "сенбиге": "сенбіге", "сенбиде": "сенбіде", "сенби ": "сенбі ", "дейин": "дейін", "кейин": "кейін", "келеси": "келесі", "ертен": "ертең", "бугин": "бүгін",
     "елулик": "елулік", "отыздык": "отыздық", "жуздик": "жүздік", "кырык": "қырық", "жетпис": "жетпіс", "токсан": "тоқсан", "сегиз": "сегіз", "тогыз": "тоғыз",
-    "еки": "екі", "жиырма": "жиырма", "парак": "парақ", "каптама": "қаптама", "аягы": "аяғы", "ортасы": "ортасы", "керек емес": "керек емес",
+    "еки": "екі", "екы": "екі", "биринши": "бірінші", "кыркуйе": "қыркүйе", "бейсенбы": "бейсенбі", "алып кетем": "алып кетем", "жиырма": "жиырма", "парак": "парақ", "каптама": "қаптама", "аягы": "аяғы", "ортасы": "ортасы", "керек емес": "керек емес",
 }
 _KAZAKH_RE = re.compile(r"(?i)(?<!\w)(" + "|".join(sorted(map(re.escape, _KAZAKH), key=len, reverse=True)) + r")")
 _WHOLE_WORDS = {"уш": "үш", "жуз": "жүз", "бир": "бір", "жети": "жеті", "сенби": "сенбі", "жок": "жоқ", "ия": "иә"}
@@ -92,6 +92,30 @@ def kazakh_letters(text: str) -> str:
     def ordinal(m: re.Match[str]) -> str:
         return str(_TENS_KK.get((m.group(1) or "").strip().lower(), 0) + _ORDINAL_KK[m.group(2).lower()]) + m.group(3)
     return re.sub(rf"(?i)(?<!\w)((?:он|жиырма|отыз)\s+)?({'|'.join(_ORDINAL_KK)})(\s+{_MONTH_KK})", ordinal, out)
+
+
+# How each Kazakh letter is typed on a Russian keyboard. In open Kazakh texts from social media 22-32% of these letters are replaced.
+_TYPED = {"қ": "қк", "ғ": "ғг", "ә": "әа", "ө": "өо", "ұ": "ұүу", "ү": "үұу", "і": "іиы", "ң": "ңн", "һ": "һх"}
+
+
+def kazakh_tolerant(pattern: str) -> str:
+    """A regular expression that also finds the word typed without Kazakh letters: "қанша" -> "[қк]анша"."""
+    if not re.search(r"[әғқңөұүһі]", pattern, re.IGNORECASE):
+        return pattern
+    out, inside, i = "", False, 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if ch == "\\":
+            out, i = out + pattern[i:i + 2], i + 2
+            continue
+        if ch == "[" and not inside:
+            inside = True
+        elif ch == "]" and inside:
+            inside = False
+        letters = _TYPED.get(ch.lower())
+        out += ch if letters is None else letters if inside else f"[{letters}]"
+        i += 1
+    return out
 
 
 # ------------------------------------------------------------------ a phone number in words

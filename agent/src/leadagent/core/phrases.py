@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from leadagent.core import textutil
+from leadagent.core.spelling import kazakh_tolerant
 
 # Fields whose value must be supported by the customer's words (rules.grounded).
 GROUNDED_FIELDS = {"urgency", "project_type", "fulfilment", "city", "quantity", "budget"}
@@ -157,3 +158,8 @@ RETRY_AFTER_ERROR = "Ответь ещё раз, коротко: один JSON-�
 PROGRESS_FIELDS = ("product_category", "product_details", "phone")
 # Enum fields that code may fill from clear cue words when the model missed them.
 CUE_FIELDS = ("fulfilment", "urgency", "project_type")
+
+# Every pattern above also finds its Kazakh words typed without Kazakh letters.
+for _name, _value in list(globals().items()):
+    if isinstance(_value, re.Pattern):
+        globals()[_name] = re.compile(kazakh_tolerant(_value.pattern), _value.flags)
