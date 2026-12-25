@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 from sqlalchemy import func, select
 
 from leadagent.container import Container, build_container
@@ -37,6 +38,27 @@ async def test_tc03_dialogue_continues_after_a_restart(container: Container, llm
         await fresh.db_engine.dispose()
     assert second.conversation_id == first.conversation_id and second.state == "Collecting"
     assert second.fields == {**first.fields, "city": "Астана"}
+
+
+async def test_tc25_rules_changed_in_the_file_work_after_a_restart(container: Container, llm: ScriptedLLM, tmp_path: Path) -> None:
+    llm.answers = [make_output("Принял.", intent="buy", product_category="radiators", product_details="радиатор 10 секций", quantity="2 шт", city="Астана",
+                               fulfilment="delivery", urgency="this_week")]
+    order = "Радиатор 10 секций, 2 штуки, доставка в Астану на этой неделе, 87011234567"
+    assert (await say(container, order)).qualification == "HOT"
+    text = Path(container.settings.qualification_config).read_text(encoding="utf-8")
+    data = yaml.safe_load(text)
+    data["classification"] = [r for r in data["classification"] if r["class"] != "HOT"]
+    data["fallback_questions"]["quantity"] = "Сколько штук записать?"
+    changed = tmp_path / "changed.yaml"
+    changed.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    fresh = build_container(container.settings.model_copy(update={"qualification_config": str(changed)}), llm=ScriptedLLM([
+        make_output("Принял.", intent="buy", product_category="radiators", product_details="радиатор 10 секций", quantity="2 шт", city="Астана", fulfilment="delivery",
+                    urgency="this_week")]), embedder=HashEmbedder(), store=container.store, crm=MockCRM(), queue=MemoryQueue(), senders=container.senders)
+    try:
+        assert fresh.rules.question("quantity") == "Сколько штук записать?"
+        assert (await say(fresh, order, chat="u2")).qualification == "WARM"  # the class HOT was removed from the file
+    finally:
+        await fresh.db_engine.dispose()
 
 
 async def test_tc04_city_from_the_first_message_is_never_asked(container: Container, llm: ScriptedLLM) -> None:
