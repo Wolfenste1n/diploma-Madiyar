@@ -736,6 +736,8 @@ class Rules:
             low = re.sub(r"(?<=\d)\s*квадрат\w*", " м2", low)
         later = re.search(r"(?:точнее|вернее|дәлірек)\W+(\d+(?:[.,]\d+)?)(?!\s*(?:мм|см|\d))", low)
         found = [m.groups() for m in QTY_RE.finditer(low) if not re.search(r"\d\s*на\s*$", low[:m.start()])]
+        if not found and (turned := re.findall(rf"(?<!\w){UNIT_RE}\s+(?:где-?\s?то\s+|примерно\s+|около\s+)?(\d+)(?!\d|\s*(?:мм|см|{UNIT_RE}))", low)) and len(turned) == 1:
+            found = [(turned[0][-2] if turned[0][-1] == "" else turned[0][1], turned[0][0])]  # "листов 70", "пачек сорок"
         if len(found) != 1:
             return ""  # none, or several amounts: leave it to the model and the manager
         number, unit = found[0]

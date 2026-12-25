@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from leadagent.core import textutil
+
 # ------------------------------------------------------------------ Latin letters
 # Words that show that the message is Russian or Kazakh, not English or a brand name ("Logicroof V-RP 1.5").
 _LATIN_SURE = re.compile(
@@ -146,11 +148,22 @@ def phone_in_words(text: str) -> str:
     return _SPOKEN_RE.sub(digits, text.replace("ё", "е")) if _SPOKEN_RE.search(text) else text
 
 
+_SIZE_WORDS = {**{w: str(n) for w, n in _ANY_NUMBER.items()}, "бір": "1", "екі": "2", "үш": "3", "төрт": "4", "бес": "5", "алты": "6", "жеті": "7", "сегіз": "8", "тоғыз": "9",
+               "он": "10", "жиырма": "20", "отыз": "30", "қырық": "40", "елу": "50", "алпыс": "60", "жетпіс": "70", "сексен": "80", "тоқсан": "90", "жүз": "100"}
+_SIZE_IN_WORDS_RE = re.compile(r"(?i)(?<!\w)((?:(?:" + "|".join(sorted(_SIZE_WORDS, key=len, reverse=True)) + r")\s+){1,3})(мм|мил+им\w*|см|сантим\w*)(?!\w)")
+
+
+def sizes_in_words(text: str) -> str:
+    """"сто миллиметров" -> "100 мм", "елу миллиметр" -> "50 мм"."""
+    out = _SIZE_IN_WORDS_RE.sub(lambda m: f"{textutil.words_to_digits(m.group(1).strip(), _SIZE_WORDS)} {m.group(2)}", text)
+    return re.sub(r"(?i)(?<=\d)(\s*)мил+им\w*", r"\1мм", out)
+
+
 def readable(text: str, latin: bool = False, keep: set[str] | frozenset[str] = frozenset()) -> str:
     """The message as the rules read it. latin: the customer has already written in Latin letters in this dialogue."""
     out = from_latin(text, keep) if typed_in_latin(text) or (latin and not re.search(r"[а-яёәғқңөұүһі]", text, re.IGNORECASE)) else text
     out = re.sub(r"(?i)(?<=\d)(\s*)mm(?!\w)", r"\1мм", out)  # "50mm"
-    return phone_in_words(kazakh_letters(out))
+    return phone_in_words(sizes_in_words(kazakh_letters(out)))
 
 
 # ------------------------------------------------------------------ "73, а не 37"
