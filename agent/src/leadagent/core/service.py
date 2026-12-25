@@ -7,6 +7,7 @@ queue. The webhook or poller can answer the channel at once.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import timedelta
@@ -107,6 +108,42 @@ async def accept_inbound(sessionmaker: async_sessionmaker[AsyncSession], queue: 
         await s.commit()
         message_id, conversation_id = msg.id, msg.conversation_id
     await queue.put({"kind": "inbound", "message_id": str(message_id), "conversation_id": str(conversation_id)})
+    return message_id
+
+
+async def join_quick_messages(sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, quiet_s: float) -> uuid.UUID:
+    """"Пеноплекс", "50", "20 листов" sent one after another are one message with one answer.
+
+    Waits until the customer has been silent for `quiet_s` (three times as long at most), then puts the waiting texts
+    into the last message; the earlier rows stay in the database with the kind "joined" and are not shown twice.
+    Returns the message to process. Files are not joined: each one goes to the manager."""
+    if quiet_s <= 0:
+        return message_id
+    for _ in range(4):
+        async with sessionmaker() as s:
+            msg = await s.get(Message, message_id)
+            if msg is None or msg.processed_at is not None or msg.kind != "text":
+                return message_id
+            rows = list((await s.execute(select(Message).where(
+                Message.conversation_id == msg.conversation_id, Message.direction == "in", Message.processed_at.is_(None),
+                Message.created_at >= msg.created_at).order_by(Message.created_at, Message.id).limit(20))).scalars())
+            burst: list[Message] = []
+            for row in rows:
+                if row.kind != "text":
+                    break  # a file in between: what was written before it is answered first
+                burst.append(row)
+            silent = (utcnow() - burst[-1].created_at).total_seconds() if burst else quiet_s
+            waited = (utcnow() - msg.created_at).total_seconds()
+            if silent >= quiet_s or waited >= 3 * quiet_s:
+                if len(burst) < 2:
+                    return message_id
+                last = burst[-1]
+                last.body = "\n".join(m.body for m in burst if m.body)[:4000]
+                for m in burst[:-1]:
+                    m.kind, m.processed_at = "joined", utcnow()
+                await s.commit()
+                return last.id
+        await asyncio.sleep(max(0.05, min(quiet_s - silent, 3 * quiet_s - waited)))
     return message_id
 
 

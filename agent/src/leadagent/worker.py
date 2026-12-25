@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
 from leadagent.container import Container
+from leadagent.core.service import join_quick_messages
 from leadagent.db.models import Contact, Conversation, Message
 from leadagent.jobs.followup import run_followups
 from leadagent.jobs.retention import run_retention
@@ -46,7 +47,8 @@ class Worker:
         key = job.get("conversation_id") or job["message_id"]
         try:
             async with self.c.queue.lock(key):
-                await self.c.engine.handle_message(uuid.UUID(job["message_id"]))
+                message_id = await join_quick_messages(self.c.sessionmaker, uuid.UUID(job["message_id"]), self.c.settings.join_messages_s)
+                await self.c.engine.handle_message(message_id)
             self.processed += 1
         except Exception:
             attempts = int(job.get("attempts", 0)) + 1

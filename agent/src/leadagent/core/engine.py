@@ -1840,7 +1840,7 @@ class Engine:
         """What was said before this message; later messages of a burst are still waiting for their turn."""
         rows = (await s.execute(
             select(Message.direction, Message.body).where(
-                Message.conversation_id == conv_id, Message.id != exclude.id,
+                Message.conversation_id == conv_id, Message.id != exclude.id, Message.kind != "joined",
                 or_(Message.direction == "out", Message.processed_at.is_not(None)))
             .order_by(Message.created_at, Message.id)
         )).all()
