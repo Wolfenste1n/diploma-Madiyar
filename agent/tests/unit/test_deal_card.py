@@ -134,3 +134,10 @@ def test_short_line() -> None:
     rules = Rules.load(ROOT / "profiles" / "technical_insulation" / "qualification.yaml")
     assert short_line({"product_details": "Пеноплекс 50 мм", "quantity": "уточнит менеджер", "city": "Астана"}, rules) == "Пеноплекс 50 мм, Астана"
     assert short_line({"product_category": "xps"}, rules) and short_line({}, rules) == ""
+
+
+def test_title_keeps_the_product_without_a_size() -> None:
+    from leadagent.core.cards import short_line
+    from tests.unit.test_dialogue_fixes import RULES
+    assert short_line({"product_details": "Пеноплекс, размер уточнит менеджер", "quantity": "20 пачек", "city": "Караганда"}, RULES) == (
+        "Пеноплекс, 20 пачек, Караганда")
