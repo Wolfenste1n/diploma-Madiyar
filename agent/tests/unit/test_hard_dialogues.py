@@ -284,3 +284,13 @@ def test_wishes_are_written_into_the_deal_field() -> None:
     card = lead_card(key="k", channel="telegram", fields={"product_category": "xps", "wishes": "звоните после 18:00", "asks_terms": "нужен договор"},
                      qualification="WARM", missing=[], rules=RULES, messages=[])
     assert crm._own_values(card)["UF_CRM_LA_TERMS"] == "нужен договор; звоните после 18:00"
+
+
+def test_time_of_the_call_is_a_setting_of_the_client() -> None:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from leadagent.core.rules import _work_hours
+    now = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Almaty"))
+    assert _work_hours({}).next_call(True, now).minute == 15
+    assert _work_hours({"hot_call_minutes": 30}).next_call(True, now).minute == 30

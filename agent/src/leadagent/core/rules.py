@@ -950,4 +950,5 @@ def _work_hours(cfg: dict[str, Any]) -> WorkHours:
             return default
     return WorkHours(days=frozenset(int(d) for d in cfg.get("work_days", [0, 1, 2, 3, 4])),
                      start=hm(cfg.get("work_start", "09:00"), time(9, 0)), end=hm(cfg.get("work_end", "18:00"), time(18, 0)),
-                     tz=str(cfg.get("timezone", "Asia/Almaty")), defer_outside=bool(cfg.get("defer_outside_hours", False)))
+                     tz=str(cfg.get("timezone", "Asia/Almaty")), defer_outside=bool(cfg.get("defer_outside_hours", False)),
+                     hot_call_min=int(cfg.get("hot_call_minutes", 15)))

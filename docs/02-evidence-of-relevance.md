@@ -54,6 +54,6 @@ Status legend: **Verified** means confirmed by a document or data; **Reported** 
 ## 2.5 Evidence still to collect
 
 - Count of real chats at RUKUS: volume, time to the first reply, share without a record in the CRM (docs/19).
-- One answer of the client where the two representatives differ (docs/18, section 18.5).
+- A written confirmation of the rules: where the two representatives differ, the second one has priority since 25 December (docs/18, section 18.6).
 - Labels of a part of the dialogues by a sales manager.
 - Anonymised real dialogues, only with written consent (docs/19, docs/28). There is no such consent now.

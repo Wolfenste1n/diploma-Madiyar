@@ -102,7 +102,7 @@ pip install -r requirements-dev.txt && pip install -e . && pytest -q
 docs/        documentation listed above
 diagrams/    Mermaid sources (*.mmd) and PNG exports
 prototype/   mock-ups of October 2026 for the first candidate of the pilot
-papers/      sources with an open licence, table of licences
+papers/      sources of the review, table of licences
 report/      report of pre-defense 1 (October 2026)
 thesis/      draft of the thesis text (LaTeX)
 MadiyarDiplom.pptx   slides of pre-defense 1 (October 2026); they describe the earlier design

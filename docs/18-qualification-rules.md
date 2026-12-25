@@ -1,6 +1,6 @@
 # 18. Lead qualification rules (HOT, WARM, COLD)
 
-Status: **the rules follow the answers of one of the two representatives of TOO «RUKUS»** (questionnaire of 14 December 2026; cases 8, 10 and 11 of 18.3 were not asked and keep the proposal). The second representative answered the same questionnaire on 16 December, and a part of his answers is different (section 18.5). **Which answer is valid where they differ is still to be confirmed by the client**; until then the rules are not changed. In this document "the manager" is the first representative, who works in sales, unless the second one is named. The same rules are kept in the client configuration (made from `agent/profiles/technical_insulation/qualification.yaml`, sections `classification` and `handoff`). The agent applies the rules in code, from top to bottom; the language model only extracts the fields.
+Status: **where the two representatives of TOO «RUKUS» differ, the bot of the client follows the second one** (questionnaire of 16 December 2026). The author decided this on 25 December; a written confirmation of the client is still open. The profile in this repository and the labels of the evaluation sets keep the rules of the first answer (14 December), because all published results were measured with them. Both sets of rules are described here: 18.2 to 18.4 the first one, section 18.6 the one that is in use for the client. Cases 8, 10 and 11 of 18.3 were not asked and keep the proposal. In this document "the manager" is the first representative, who works in sales, unless the second one is named. The rules are in YAML files, sections `classification` and `handoff`: the profile `agent/profiles/technical_insulation/qualification.yaml` and the configuration of the client made from it. The agent applies the rules in code, from top to bottom; the language model only extracts the fields.
 
 Pilot client: TOO «RUKUS», Karaganda. The company supplies technical thermal insulation Rokaflex (synthetic rubber, made by Rokacell), Technonikol membranes, films and waterproofing, and extruded polystyrene (XPS). Customers are mostly installation and construction companies, designers and industrial sites. Inquiries come through WhatsApp, phone, e-mail and the site form, which opens a WhatsApp chat. A typical inquiry ends with a commercial offer (КП) that the manager prepares within a working day. The pilot client changed from Altay Santeh Opt to RUKUS in December 2026 (see 11.1, DIP-12).
 
@@ -85,7 +85,7 @@ The agent returns to the chat when the manager gives it back (`/release`), close
 
 These rules are switched on in the client configuration (`handoff.model_needs_human: soft`); the general profile keeps the earlier behaviour.
 
-- **Contract, invoice, deferred payment:** the manager gets a note at once and the class is not higher than WARM, as in the answer of 14.12 (the second representative would make it HOT). New: the agent does not stop, it says that the manager prepares the documents and collects the rest of the request. *To be confirmed by the client.*
+- **Contract, invoice, deferred payment:** the manager gets a note at once and, for the client, the class is HOT as for every inquiry about a product (18.6); in the profile it is not higher than WARM, as in the answer of 14.12. New: the agent does not stop, it says that the manager prepares the documents and collects the rest of the request. *To be confirmed by the client.*
 - **A question the agent cannot answer** (a guarantee, a payment method, a property of a product) goes to the manager as a note; the dialogue continues. A complaint, a request for a person or a file still hands the chat over.
 - **A product outside the price list:** the agent says that there is no fixed price, takes the request, the manager decides.
 - **Size and unit are asked:** "Пеноплекс" without a thickness or "200" without a unit is not a complete request. "Не знаю" is a valid answer: the manager chooses.
@@ -119,7 +119,7 @@ These rules are switched on in the client configuration (`handoff.model_needs_hu
 
 He is responsible for the whole cycle from purchasing to sales. The questions were the same. His main point: every inquiry is hot, because a quick answer decides who gets the order.
 
-| Question | First representative (14.12), used by the agent | Second representative (16.12) | Same? |
+| Question | First representative (14.12), used in the profile and in the evaluation | Second representative (16.12), used for the client | Same? |
 |---|---|---|---|
 | Three classes and their meaning | Agreed | No decision; he asked how the sorting would look | Open |
 | Case 1, urgent, size unknown, phone given | HOT | HOT | Yes |
@@ -137,7 +137,19 @@ He is responsible for the whole cycle from purchasing to sales. The questions we
 
 What this means for the project:
 
-- The class rules in the configuration follow the first column. If the second answer becomes valid, most inquiries about a product become HOT, and the class loses a large part of its use for ordering the calls. This is a change of the YAML file, not of the code, but the labels of the evaluation sets would have to be made again.
-- One point already follows the second answer: since 23 December the manager is notified about every request at once (section 18.4).
-- The classes and the prices from the price list were kept by a decision of the author on 23 December. It is not a decision of the client.
-- To be asked once more, one question to both: which class for cases 2, 6, 7 and 9, and is there a threshold for the amount.
+- Since 25 December the second answer has priority for the client (18.6). It was a change of the YAML file and of one new setting, `hot_call_minutes`.
+- The evaluation is not changed: its labels follow the first answer, and new labels for the second one do not exist. The results describe how well the agent applies given rules, not which rules are better.
+- Prices stay as they are: the agent names the exact price of the price list and says that the manager gives the final sum in the offer. This is a decision of the author; the second representative would rather give approximate prices.
+- To be asked once more: a written confirmation of these rules.
+
+## 18.6 Rules in use for the client since 25 December 2026
+
+| Class | Rule | Call |
+|---|---|---|
+| HOT | Every inquiry about a product: wants to buy, asks for a price, for availability or for advice. A phone, an amount or a deadline is not needed; a contract, an invoice, a small order and a product outside the price list are HOT too. Also a file with a specification | Within 30 minutes in working hours |
+| WARM | Wants something, but the product is not named yet | Within two hours |
+| COLD | No interest in a purchase: a supplier, a job seeker, an unclear message; also a cancelled request | — |
+
+The managers get a note about every request at once, also at night and on weekends.
+
+**Consequence.** Almost every request is HOT, so the class no longer says whom to call first. The order of the calls follows from the deadline, the amount and the time of the message, which are in the card.
