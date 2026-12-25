@@ -1,0 +1,22 @@
+\begin{tikzpicture}[node distance=10mm]
+\node[ext,rounded corners=8pt] (cust) {Customer};
+\node[ext,right=30mm of cust,text width=30mm] (msg) {Messengers\\Telegram, WhatsApp};
+\node[bx,right=26mm of msg,text width=40mm,minimum height=13mm] (core) {Lead qualification agent};
+\node[bx,below=9mm of core,text width=40mm] (llm) {Local language model\\and embeddings};
+\begin{scope}[on background layer]
+\node[zonebox,fit=(core)(llm),label={[font=\scriptsize\itshape]above:own server}] (own) {};
+\end{scope}
+\node[ext,below=26mm of msg,text width=30mm] (crm) {Bitrix24 (CRM)};
+\node[ext,rounded corners=8pt] (man) at (cust|-crm) {Sales manager};
+\node[ext,rounded corners=8pt,below=14mm of llm] (op) {Operator};
+\node[ext,below=14mm of crm,text width=46mm] (ref) {Hosted reference model\\(planned, synthetic data only)};
+\draw[ar,{Stealth}-{Stealth}] (cust) -- node[lab,above]{messages} (msg);
+\draw[ar,{Stealth}-{Stealth}] (msg) -- node[lab,above]{updates, replies} (core);
+\draw[ar,{Stealth}-{Stealth}] (core) -- node[lab,right]{prompt, JSON} (llm);
+\draw[ar,{Stealth}-{Stealth}] (own.west|-llm) -- node[lab,above,sloped]{lead card} (crm);
+\draw[ar,{Stealth}-{Stealth}] (man) -- node[lab,above]{works with cards} (crm);
+\draw[ar] (msg) -- node[lab,pos=0.45,sloped]{notes, commands} (man);
+\draw[ar] (man) -- (msg);
+\draw[ar] (op) -- node[lab,right=2pt]{rules, price list} (own.south-|op);
+\draw[dar] (own.south west) -- node[lab,sloped]{test bench only} (ref);
+\end{tikzpicture}

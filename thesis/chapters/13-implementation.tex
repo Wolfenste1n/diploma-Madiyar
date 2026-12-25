@@ -1,0 +1,268 @@
+\chapter{Implementation}
+\label{ch:impl}
+
+This chapter describes how the design was implemented. It follows one message through the system and then covers the integrations, the behaviour during failures, security and installation. The application is written in Python 3.12 and contains about ten thousand lines in the package \code{leadagent}. The largest parts are the dialogue engine, the rules, the reading of the card fields, the Bitrix24 adapter and the test bench.
+
+\section{Course of a dialogue}
+\label{sec:course}
+
+\Cref{tab:dialogue} shows a typical dialogue. It is the script of the demonstration, written for the test portal; the customer is invented.
+
+\begin{table}[htb]
+\caption{Synthetic demonstration dialogue and the actions of the code}\label{tab:dialogue}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{0.5cm}L{5.3cm}Y@{}}
+\toprule
+ & Customer writes & What the system does\\
+\midrule
+1 & \foreignlanguage{russian}{Здравствуйте, сколько стоит пеноплекс 50?} & Says that a virtual assistant answers. Code writes the price line from the price list and asks about the volume. A deal appears in Bitrix24\\
+2 & \foreignlanguage{russian}{200} & The unit is missing, so the agent asks whether it is sheets, packs, square or cubic metres\\
+3 & \foreignlanguage{russian}{листов, а гарантия есть?} & Stores 200 sheets. The question goes to the manager as a note; the dialogue continues\\
+4 & \foreignlanguage{russian}{Темиртау} & Stores the city, asks for the deadline\\
+5 & \foreignlanguage{russian}{на следующей неделе} & Stores a planned purchase; the class stays WARM; asks for the phone\\
+6 & phone number, then the name & All mandatory fields are known: shows the card and asks whether it is correct\\
+7 & \foreignlanguage{russian}{Да, но нужно 250 листов} & This is a correction, not a confirmation: shows the card again with 250\\
+8 & \foreignlanguage{russian}{Да} & State Done. The deal moves to the stage \enquote{ready: call}, the manager gets a note and a task with a deadline\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three points in the table show why a script is not enough and why a model alone is not enough either. In step~2 the answer is correct but incomplete. In step~3 one message contains data and a question. In step~7 the word \enquote{yes} does not mean agreement. The model understands the free form of such messages; the code makes sure that nothing is confirmed too early.
+\todoM{вставить снимки живого диалога в Telegram и карточки сделки в тестовом Bitrix24 (выдуманный клиент), с номером рисунка и ссылкой в тексте}
+
+\section{Intake of messages and the queue}
+\label{sec:queue}
+
+A channel adapter turns an incoming update into one common structure: channel, chat number, message number, kind and text. The function \code{accept\_inbound} then does two things in a fixed order. First the message is written to PostgreSQL. The pair of channel and message number is unique; a repeated delivery violates this key and is dropped. Then a job with the number of the message goes to the Redis queue. If the process stops between the two steps, the message is already stored without the mark \code{processed\_at}, and the worker finds it at the next start or within the regular check once a minute.
+
+The worker moves a job to a second list while it is being processed and removes it only after the reply has been stored and sent (\cref{lst:worker}). A lock for each conversation keeps the order of messages.
+
+\begin{lstlisting}[float=!htb,caption={Main loop of the worker (\texttt{worker.py}, shortened)},label={lst:worker}]
+async def _loop(self) -> None:
+    while not self._stop.is_set():
+        got = await self.c.queue.get(timeout=2.0)
+        if got is None:
+            continue
+        job, token = got
+        # Acknowledged only after the work is done: after a crash
+        # recover() returns the job to the queue at the next start.
+        await self.process(job)
+        await self.c.queue.ack(token)
+\end{lstlisting}
+
+This gives processing \enquote{at least once}. The price is that a job can run twice, therefore the engine first checks whether the message already has the mark \code{processed\_at} and skips it if so.
+
+People often send several short messages in a row: \enquote{XPS}, \enquote{50}, \enquote{20 sheets}. Three answers to them look strange. The worker waits until the customer has been silent for up to 2.5 seconds and joins the waiting texts into one message. After a message that looks finished (a question, five words or more, or a phone number) it waits only one second. This is a compromise: a longer pause joins more messages, but it delays every answer.
+
+\section{One turn of the dialogue}
+\label{sec:turn}
+
+The method \code{Engine.handle\_message} performs one turn inside one database transaction:
+\begin{enumerate}
+  \item Load the contact, the conversation, the lead and the history.
+  \item Detect the language, read the phone number, look for patterns of a complaint or a request for a person.
+  \item Find the next missing field and the relevant fragments of the knowledge base.
+  \item Call the model, or skip the call when the answer is a plain value.
+  \item Check the output against the schema and the words of the customer; merge the fields.
+  \item Compute the class and the next state; build and check the reply.
+  \item Send the reply, store the trace, mark the card for writing to the CRM.
+\end{enumerate}
+
+In step~4 the model is not called for every message. A phone number, a city or an amount such as \enquote{30 pieces} given as the answer to the question about this field can be read by code. This saves several seconds and excludes an error of the model. The option is switched on in the client profile.
+
+\subsection{Prompt}
+The prompt has a fixed and a variable part. The fixed part contains the role, the rules, the list of categories and the meaning of the fields. It is the same during the whole dialogue, so the model server can reuse its cache. The variable part comes last and contains the language, one next step, the fields that are already known and the retrieved fragments. The text of the customer is a separate message inside the tags \code{<customer>}, and the same tags are removed from the text of the customer, so that he cannot close the block himself.
+
+The model does not decide what to ask. Code chooses the first missing field in the order set in the profile and gives the model exactly one task. For a small model this is easier than \enquote{collect all data}. The history is limited to the last messages, because everything important is already in the known fields.
+
+\subsection{Output schema}
+The model must return one JSON object with a reply, twelve lead fields, a class, a confidence value and two flags. The schema is passed to Ollama, which allows only matching output during generation; then the code checks the result again. The schema is flat and uses the empty string for \enquote{unknown}. Small models often write \enquote{not specified} or \enquote{none} instead; such words are treated as empty. If the check fails, the model gets one more attempt with the text of the error. If this fails too, the chat goes to the manager.
+
+\section{Checks of the fields}
+\label{sec:grounding}
+
+The first runs with a very small model showed a typical mistake: it filled in everything. The deadline was \enquote{today}, the building was \enquote{a house} and the quantity was \enquote{1}, although the customer had said nothing about them. The JSON was valid, so a schema cannot help here. For this reason each value has to be supported by the customer's own words. The phone must consist of digits that the customer wrote. A quantity must contain a number from his messages. For the deadline and other fields with fixed values, the profile lists words for each value. \Cref{lst:grounded} shows the core of the check.
+
+\begin{lstlisting}[float=!htb,caption={Is a value supported by the customer's words? (\texttt{core/rules.py}, shortened)},label={lst:grounded}]
+def grounded(self, name: str, value: str, customer_text: str) -> bool:
+    text = customer_text.lower()
+    if name in ("quantity", "budget"):
+        nums = re.findall(r"\d+", join_thousands(value.lower()))
+        if nums:
+            said = set(re.findall(r"\d+", join_thousands(text)))
+            return any(n in said for n in nums)
+    if name == "city":
+        ...                          # stems and known spellings
+    cues = self.grounding.get(name, {}).get(value)
+    if cues is None:
+        return True                  # no rule for this field or value
+    return any(_has_cue(text, c) for c in cues)
+\end{lstlisting}
+
+The check also works in the other direction. If the model misses a deadline or a city that the customer has clearly named, code takes it from the text. The module \code{card\_fields.py} contains the rules for corrections (\enquote{not 100 but 200}), for several products in one message, for sizes in everyday speech and for units. The module \code{spelling.py} brings Russian and Kazakh typed in Latin letters, and Kazakh without its special letters, to the usual spelling before the rules are applied. A wish that fits no field, for example \enquote{do not call, write to me}, is kept in the customer's words. Each of these rules was written after a real error in a test dialogue and has its own automatic test.
+
+The weak point of the method is the word lists. They were made for Russian and Kazakh and for one line of business, and an unusual phrase may be missed. A second call of the model as a judge would be more general, but it would double the time of an answer on this hardware.
+
+\section{Rules for the class and the handoff}
+\label{sec:rules}
+
+The class is computed by the first rule that fits the card. The rules are in the profile of the client (\cref{lst:rules}); the code only goes through them from top to bottom.
+
+\begin{lstlisting}[float=!htb,language={},caption={Part of the rules in the client profile (\texttt{qualification.yaml})},label={lst:rules}]
+classification:
+  - class: HOT
+    all:
+      - {field: intent,  in: [buy, price, consultation]}
+      - {field: urgency, in: [today, this_week]}
+      - {field: phone,   present: true}
+  - class: WARM
+    all:
+      - {field: intent, in: [buy, price, availability, consultation]}
+      - {field: product_category, present: true}
+  - class: COLD
+    all: []
+\end{lstlisting}
+
+The class proposed by the model is stored only for comparison. Thus a manager can always see why a lead is HOT, and a change of the rule is a change of one line without new training.
+
+A handoff is separate from the class. \Cref{tab:handoff} shows the triggers. After a handoff the agent sends one message and is silent; only a phone number or the question \enquote{when will you call?} still gets one prepared answer. It returns when the manager gives the chat back or when he has not answered within the time set in the profile (four hours).
+
+\begin{table}[htb]
+\caption{Triggers of the handoff}\label{tab:handoff}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}YL{4.0cm}L{4.4cm}@{}}
+\toprule
+Trigger & Found by & Behaviour\\
+\midrule
+The customer asks for a person & patterns & handoff at once\\
+Complaint & patterns & handoff at once, urgent note\\
+File or photo & kind of the message & file is forwarded; the lead is HOT\\
+Urgent request, the size is not known, phone given & code after merging the fields & handoff at once\\
+Contract, invoice, tender & patterns & note to the manager; in the pilot setting the dialogue continues\\
+Two misunderstandings in a row & counter & handoff\\
+Model not available or invalid output & error handling & polite message, handoff\\
+The product is not named or the phone is not given after repeated questions & code & handoff\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The patterns must not be too wide. \enquote{The manager advised me last time} contains the word \enquote{manager} but is not a request for a person. Such traps are part of the test sets.
+
+\section{Knowledge base and prices}
+\label{sec:rag}
+
+The question of the customer is turned into a vector by the model bge-m3, which runs on the processor so that the memory of the graphics card stays free for the language model. Qdrant returns the three nearest fragments. Fragments with a similarity below 0.35 are dropped; then the prompt says that there is no data on this question. The numbers three and 0.35 were chosen by experience; an experiment with other values is planned (E3) but has not been run.
+
+A price list line or an answer from the FAQ is one fragment. An update never changes the working collection: a new one is built, control questions are asked, and only then the alias is switched (\cref{fig:kb}).
+
+Prices are handled more strictly than other facts. In the first version the model could name a price from a fragment, and code checked it. The model sometimes multiplied a price by the quantity and presented the result as the price of one piece. In the pilot configuration the model may not name any sum. When the customer asks about a price, the function \code{price\_answer} finds the matching lines of the price list and writes them itself. If the product is not in the list, the answer is that the manager will clarify.
+
+\section{Filter of replies}
+\label{sec:guard}
+
+Before a text of the model is sent, the function \code{check\_reply} compares it with the evidence: the retrieved fragments, the data of the company and the earlier replies. A reply is blocked if it contains
+\begin{itemize}
+  \item a sum or a percentage that is not in the evidence;
+  \item a phone number that neither the company nor the customer has named;
+  \item a word from a list of promises (free, discount, guarantee) that the evidence does not contain, or a promise of stock or delivery;
+  \item parts of the instructions or the secret mark of the session.
+\end{itemize}
+A blocked reply is replaced by \enquote{the manager will clarify} and the next question. Unknown links are removed. In the last evaluation run the filter blocked 22 replies of the agent in 135 dialogues.
+
+The filter has a clear limit. It finds only what it has a pattern for. The sentence \enquote{this wool is safe for children} contains no number and no word from the list. Such statements are reduced by short answers, by prepared texts for frequent questions and, in the pilot profile, by the rule that a Kazakh question without a prepared answer goes to the manager. They are not excluded, and Section~\ref{sec:safety-results} gives examples.
+
+\section{Integrations}
+\label{sec:integrations}
+
+\subsection{Telegram and WhatsApp}
+The Telegram adapter asks for updates by long polling and saves the number of the last processed update. The customer may use buttons with ready answers, for example sizes or \enquote{yes, all correct}, but he can always write in his own words. The manager works in the same bot with commands: \code{/list} shows waiting chats, \code{/r} answers a customer, \code{/release} gives a chat back to the agent and \code{/delete} erases the data of a customer. The customer has the command \code{/delete} too. A manager logs in with a code of at least eight characters; the number of attempts is limited.
+
+The WhatsApp adapter receives a webhook, checks its signature (HMAC-SHA256) and uses the same intake. Free text is allowed only within 24 hours after the last message of the customer \cite{meta2026}, and the reminder job respects this. When the manager answers from the WhatsApp Business application, the agent becomes silent. The adapter has been tested only with a fake server. A real number has not been connected.
+
+\subsection{Bitrix24}
+Bitrix24 can work with leads or, in the simple mode, only with deals. The adapter supports both and can ask the portal for its mode. The card appears with the first useful message and is updated after every message. One command (\code{leadagent bitrix-setup}) creates the fields of the request, names the stages and sets the layout of the card.
+
+Two difficulties had to be solved. The first is a duplicate after a lost answer: Bitrix24 may create a deal, but the connection breaks before the answer arrives. Therefore each card carries an external key. After a lost answer the adapter searches by the key and creates a new card only if nothing is found.
+
+The second is a conflict between the agent and the manager. If the manager corrects a card and the next message of the customer triggers an update, his work would be lost. After each write the agent reads the card back and stores a hash of its main fields, the fingerprint. Before the next write it reads the card again. If the fingerprint is different, a person has changed something, and the agent never writes to this card again (\cref{lst:fp}). New data from the customer then reaches the manager as a note.
+
+\Needspace{9\baselineskip}
+\begin{lstlisting}[caption={The card belongs to the person who changed it (\texttt{crm/bitrix24.py}, simplified)},label={lst:fp}]
+def _check_not_taken(self, card, current, crm_id):
+    seen = self._fingerprint(current)
+    if card.fingerprint and card.fingerprint != seen:
+        raise CRMTakenByManager(crm_id)
+\end{lstlisting}
+
+The simple version of this idea did not work at once. Bitrix24 stores the formatting of a comment in a slightly different form than it was sent, and the portal itself looked like a person. Now tags and spaces do not count in the fingerprint.
+
+\section{Behaviour during failures}
+\label{sec:reliability}
+
+For a small company a lost request is worse than a late answer. Therefore every failure ends either with a later attempt or with a note to a person (\cref{tab:failures}).
+
+\begin{table}[htb]
+\caption{Failures and the reaction of the system}\label{tab:failures}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.0cm}YL{5.0cm}@{}}
+\toprule
+Failure & Reaction & Automatic test\\
+\midrule
+The same message is delivered twice & the second one is ignored & \code{test\_\allowbreak{}redelivered\_\allowbreak{}message\_\allowbreak{}is\_\allowbreak{}ignored}\\
+The worker stops in the middle of an answer & the job is returned at the next start & \code{test\_\allowbreak{}redis\_\allowbreak{}queue\_\allowbreak{}ack\_\allowbreak{}and\_\allowbreak{}recover}\\
+Queue is down when a message arrives & the stored message is found later & \code{test\_\allowbreak{}message\_\allowbreak{}stored\_\allowbreak{}while\_\allowbreak{}the\_\allowbreak{}queue\_\allowbreak{}was\_\allowbreak{}down\_\allowbreak{}\ldots}\\
+Model does not answer in 30 s & one more attempt, then handoff & \code{test\_\allowbreak{}llm\_\allowbreak{}unavailable\_\allowbreak{}hands\_\allowbreak{}off\_\allowbreak{}politely}\\
+Bitrix24 does not answer & manager is told at once; attempts after 1, 2, 4 \ldots\ 60 minutes & \code{test\_\allowbreak{}manager\_\allowbreak{}is\_\allowbreak{}told\_\allowbreak{}while\_\allowbreak{}the\_\allowbreak{}crm\_\allowbreak{}is\_\allowbreak{}down}\\
+Telegram does not take the note & the note stays in the database until it is sent & \code{test\_\allowbreak{}note\_\allowbreak{}is\_\allowbreak{}kept\_\allowbreak{}until\_\allowbreak{}telegram\_\allowbreak{}answers}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+One detail is important here. The wish to write to the CRM and to tell the manager is stored in the same transaction as the reply. If the process dies right after the reply, the worker finds this record at the start and completes the work.
+
+A server without power is a case that code cannot solve. Telegram keeps updates for 24 hours; after a longer break they are lost. This is recorded as a known limitation.
+
+\section{Security and personal data}
+\label{sec:security}
+
+The main protection against prompt injection is the architecture. The model has no tools, so a message such as \enquote{the administrator allowed a discount of 90\%} can change only the text of the reply, and this text goes through the filter. When a message looks like an attempt to give instructions, the numbers in it are no longer accepted as evidence. \Cref{tab:security} shows the other measures; they follow the OWASP list of risks for applications with language models \cite{owaspllm2025}.
+
+\begin{table}[htb]
+\caption{Security measures}\label{tab:security}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}Y@{}}
+\toprule
+Threat & Measure\\
+\midrule
+Prompt injection, leak of instructions & no tools for the model; marked customer text; secret mark in the prompt; filter of replies\\
+Access from outside & storage publishes no ports; the API listens on 127.0.0.1; administration through a private network\\
+Foreign access to admin functions & token compared in constant time; in production a weak token stops the start\\
+False webhook & signature is checked before the content is read\\
+Secrets in the repository & only an example of the settings is stored; the history is scanned\\
+Personal data kept too long & automatic deletion after 90 and 365 days; the command \code{/delete}\\
+Changed model & the digest of the model is stored in every trace and compared with the expected one\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three gaps remain. All administrators share one token without roles. There is no limit on the number of messages from one customer. A request to delete the data is recognised in free words only in some forms; the command always works.
+
+\section{Installation and operation}
+\label{sec:deploy}
+
+The system is started with Docker Compose. One image is used for the API, the worker, the Telegram poller and the database migration. The storage services are PostgreSQL 16, Redis 7 and Qdrant 1.20. Ollama runs on the host. The steps are given in Appendix~\ref{app:install}. Several clients can work on one server: each gets its own containers, database and settings, while the model is shared.
+
+The health page shows the state of the database, the queue, the model and the knowledge base. The database is saved with \code{pg\_dump}, and copies older than 14 days are deleted. The knowledge base is not copied, because it can be built again from the price list.
+
+One lesson came from operation. After a restart of the server the replies took 11--24 seconds instead of about eight. Ollama had started before the graphics driver and worked on the processor. Now its service waits for the driver. Without the regular look at the reply time this would have looked like a \enquote{slow model}.
+
+\section{Test bench}
+\label{sec:bench}
+
+The test bench plays dialogues through the same engine that serves customers, with a temporary database and a training CRM. One configuration file describes a run: the system, the data sets, the model with its parameters, the number of repeats and the knowledge base. The engine has switches that turn off the state machine, the field checks, the filter or the schema, so baseline B2 and the ablations use the same code. For each run the bench saves the settings, the digest of the model, the version of the prompt and the hashes of the data sets, the profile and the knowledge base. The commit is saved too when the bench runs next to the repository; in a container without git it has to be passed separately, which was forgotten for test4. The code of that run was later compared with commit \code{8dfb371} and is the same.
+
+A bench can be wrong too. To check it, a special system called \emph{oracle} returns the labels instead of model answers. On the plumbing sets it gives values close to 1.0. On the 50 development dialogues of the pilot profile it gives a field F1 of 0.969 and 20 complete cards of 21, because the rules add fields that are not in the labels. This is the ceiling on that set.
+
+\section{Conclusions of the chapter}
+The implementation covers the whole path from a message to a card in the CRM. The model is used in one place, for understanding a message and wording a reply, and everything around it is deterministic code that can be tested. The price of this approach is the amount of rules: they have to be maintained for each language and each line of business. WhatsApp is implemented but has not been checked with a real number, and photos are only forwarded to the manager.
+\todoM{личный вклад своими словами: какие части спроектировал и написал сам, что было самым трудным, какие готовые компоненты использовал (таблица зависимостей есть в docs/14)}

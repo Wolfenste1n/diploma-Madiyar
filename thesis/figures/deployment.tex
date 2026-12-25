@@ -1,0 +1,30 @@
+\begin{tikzpicture}[b/.style={bx,text width=28mm,font=\scriptsize,inner sep=3pt}]
+\node[b] (tp) at (0,0) {telegram (poller)};
+\node[b] (wk) at (0,-1.7) {worker};
+\node[b] (api) at (0,-3.4) {api, port 8000\\(local only)};
+\node[store,font=\scriptsize] (red) at (4.4,0) {Redis 7};
+\node[store,font=\scriptsize] (pg) at (4.4,-1.7) {PostgreSQL 16};
+\node[store,font=\scriptsize] (qd) at (4.4,-3.4) {Qdrant 1.20};
+\begin{scope}[on background layer]
+\node[zonebox,fill=white,fit=(tp)(api)(red)(qd),label={[font=\scriptsize\itshape]above:Docker Compose}] (dc) {};
+\end{scope}
+\node[b,below=11mm of dc,text width=72mm] (oll) {Ollama on the host: qwen3.5:4b on the GPU, bge-m3 on the CPU};
+\node[b,right=7mm of pg] (bk) {database copies\\(\texttt{pg\_dump})};
+\coordinate (dctop) at ([yshift=6mm]dc.north);
+\begin{pgfonlayer}{farback}
+\node[zonebox,fit=(dc)(oll)(bk)(dctop),inner sep=7pt,label={[font=\scriptsize\itshape]above:{home server: Ubuntu, Ryzen 5 2600, 16 GB RAM, GTX 1650 Super 4 GB}}] (home) {};
+\end{pgfonlayer}
+\node[ext,font=\scriptsize,text width=22mm] (tgs) at (-5.0,0) {Telegram\\servers};
+\node[ext,font=\scriptsize,text width=22mm] (b24) at (-5.0,-1.7) {Bitrix24\\cloud};
+\node[ext,font=\scriptsize,text width=22mm] (was) at (-5.0,-3.4) {WhatsApp\\Cloud API};
+\node[ext,font=\scriptsize,text width=22mm] (adm) at (-5.0,-6.3) {administrator};
+\node[ext,font=\scriptsize,dashed,text width=52mm,below=8mm of home] (pc) {optional: computer with an 8 GB GPU for comparison runs (planned)};
+\draw[ar] (tp) -- node[lab,above]{HTTPS} (tgs);
+\draw[ar] (wk) -- node[lab,above]{REST} (b24);
+\draw[dar] (was) -- node[lab,above]{tunnel} (api);
+\draw[ar] (adm) -- node[lab,above]{Tailscale} (home.west|-adm);
+\draw[ar] (tp) -- (red); \draw[ar] (red) -- (wk); \draw[ar,{Stealth}-{Stealth}] (wk) -- (pg); \draw[ar] (wk) -- (qd.north west); \draw[ar] (api) -- (qd);
+\draw[ar] (wk.west) -- ++(-0.35,0) |- (oll.west);
+\draw[ar] (pg) -- (bk);
+\draw[dar] (home) -- (pc);
+\end{tikzpicture}

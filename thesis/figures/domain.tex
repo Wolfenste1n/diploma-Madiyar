@@ -1,0 +1,46 @@
+\begin{tikzpicture}[
+ cl/.style={draw=boxline,fill=boxfill,rectangle split,rectangle split parts=2,font=\scriptsize,align=left,inner sep=2.5pt,text width=34mm},
+ one/.style={draw=boxline,fill=boxfill,font=\scriptsize,align=center,inner sep=3pt,text width=26mm},
+ iface/.style={cl,fill=white},
+ comp/.style={{Diamond[length=2.4mm]}-,draw=ink!85}, impl/.style={-{Triangle[open,length=2.2mm]},dashed,draw=ink!85}]
+% domain
+\node[cl] (cont) at (0,0) {\textbf{Contact}\nodepart{two}channel, external\_chat\_id\\phone, name, language};
+\node[cl] (conv) at (5.4,0) {\textbf{Conversation}\nodepart{two}state, state\_version\\auto\_reply, closed\_at};
+\node[cl] (msg) at (11.4,1.3) {\textbf{Message}\nodepart{two}direction, kind, body\\channel\_message\_id};
+\node[cl] (lead) at (11.4,-0.9) {\textbf{Lead}\nodepart{two}fields, qualification\\llm\_qualification};
+\node[one] (ho) at (3.3,-2.4) {\textbf{Handoff}\\reason, released\_at};
+\node[one] (tr) at (6.9,-2.4) {\textbf{LlmTrace}\\model digest, chunks};
+\node[cl] (cs) at (11.4,-3.2) {\textbf{CrmSync}\nodepart{two}status, attempts\\fingerprint, note};
+\draw[ar] (cont) -- node[lab,above]{1 \quad 0..*} (conv);
+\draw[comp] (conv.east) -- node[lab,above,sloped]{0..*} (msg.west);
+\draw[comp] (conv.east) -- node[lab,below,sloped]{0..1} (lead.west);
+\draw[comp] (conv.south) -- node[lab,left]{0..*} (ho.north);
+\draw[comp] (conv.south) -- node[lab,right]{0..*} (tr.north);
+\draw[comp] (lead) -- node[lab,right]{0..1} (cs);
+% services
+\node[cl] (eng) at (0,-6.2) {\textbf{Engine}\nodepart{two}handle\_message()\\manager\_reply()\\release()};
+\node[cl] (rules) at (5.4,-5.4) {\textbf{Rules}\nodepart{two}classify(), grounded()\\next\_field\_to\_ask()\\price\_answer()};
+\node[cl] (sync) at (11.4,-5.9) {\textbf{CrmSyncService}\nodepart{two}sync()\\retry\_failed()};
+\node[one] (retr) at (4.4,-7.9) {\textbf{Retriever}\\search()};
+\node[one] (nt) at (8.1,-7.9) {\textbf{ManagerNotifier}\\notify()};
+\draw[ar] (eng) -- node[lab,above]{asks} (rules);
+\draw[ar] (eng) -- (retr); 
+\draw[ar] (eng.north) -- node[lab,pos=0.3]{changes} (0,-1.4) -| ([xshift=2.5mm]conv.south west);
+\draw[ar] (sync) -- node[lab,right]{owns} (cs);
+\draw[ar] (sync) -- (nt); \draw[ar] (rules.east) -- node[lab,above]{labels} (sync.west);
+% interfaces
+\node[one,fill=white] (il) at (0,-10.4) {\guillemotleft interface\guillemotright\\\textbf{LLMClient}};
+\node[one,fill=white] (ie) at (4,-10.4) {\guillemotleft interface\guillemotright\\\textbf{Embedder}};
+\node[one,fill=white] (ich) at (8,-10.4) {\guillemotleft interface\guillemotright\\\textbf{ChannelSender}};
+\node[one,fill=white] (ic) at (12,-10.4) {\guillemotleft interface\guillemotright\\\textbf{CRMAdapter}};
+\draw[ar] (eng) -- node[lab,pos=0.62]{text, fields} (il); \draw[ar] (retr) -- (ie); \draw[ar] (nt) -- (ich); \draw[ar] (sync.south) -- (ic);
+\node[one] (al) at (0,-12.6) {OllamaClient\\ReferenceClient\\ScriptedLLM (tests)};
+\node[one] (ae) at (4,-12.6) {OllamaEmbedder\\HashEmbedder (tests)};
+\node[one] (ach) at (8,-12.6) {TelegramSender\\WhatsAppSender\\CollectingSender (tests)};
+\node[one] (ac) at (12,-12.6) {Bitrix24CRM\\MockCRM};
+\foreach \f/\t in {al/il,ae/ie,ach/ich,ac/ic} \draw[impl] (\f) -- (\t);
+\begin{scope}[on background layer]
+\node[zonebox,fit=(cont)(msg)(cs),label={[font=\scriptsize\itshape]above:domain}] {};
+\node[zonebox,fit=(eng)(rules)(sync)(nt),label={[font=\scriptsize\itshape]below right:services}] {};
+\end{scope}
+\end{tikzpicture}

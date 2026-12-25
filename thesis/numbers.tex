@@ -1,0 +1,23 @@
+% Numbers that change with every final check. Change them here only; the text takes them from this file.
+% State: 25 December 2026, 11:45. Sources: docs/16, docs/21, docs/27.
+\newcommand{\nTests}{792}            % docs/16 and docs/21: TESTS-TBD. 792 = run of the working tree at 11:34 (SQLite)
+\newcommand{\tTestsPg}{756 passed (commit \code{d402cae}, earlier on the same day)} % replace after the final run on PostgreSQL and Redis
+\newcommand{\nCoverage}{88}          % per cent, docs/21
+\newcommand{\nCovEngine}{93}
+\newcommand{\nCovRules}{96}
+\newcommand{\nCommits}{127}          % commits scanned by gitleaks, docs/21
+\newcommand{\nCases}{41}             % test cases, docs/16
+\newcommand{\nCasesPass}{30}
+\newcommand{\nCasesPart}{11}
+\newcommand{\nMust}{19}              % mandatory requirements, docs/06 and docs/27
+\newcommand{\nMustOk}{12}
+\newcommand{\nMustPart}{7}
+\newcommand{\nReq}{33}
+\newcommand{\nDefects}{29}           % docs/21: 18 high, 9 medium, 2 low
+\newcommand{\nDefHigh}{18}
+\newcommand{\nDefMed}{9}
+\newcommand{\nDefLow}{2}
+% First reply with the pause for quick messages (TC-17) and the load (TC-30) are measured again.
+% When the values are in docs/16, replace the two texts below.
+\newcommand{\tFirstReplyNew}{The measurement was made before the pause for quick messages was added (Section~\ref{sec:queue}). The pause adds between 1 and 2.5 s, so with the present settings the 95th percentile can be above the target of 10 s. It has to be measured again.}
+\newcommand{\tLoad}{A first load run on the same day was disturbed by other work on the server and is only a rough indication: with one, three and five customers writing at the same time the 95th percentile was 14.4, 26.0 and 38.9 s (4, 12 and 20 messages); no message was lost. Messages of different customers are answered one after another, so the time grows with their number.}

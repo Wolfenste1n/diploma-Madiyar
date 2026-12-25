@@ -137,7 +137,7 @@ All queries were run on 25 December 2026; the time is that of Astana (UTC+5). "F
 |---|---|---|
 | Viewed results of all queries | 953 | |
 | Automatic removal of duplicates: the same DOI (90), then the same title without case, spaces and punctuation (99) | 764 | 189 |
-| Duplicates found by hand: preprint and published version with different titles | 760 | 4 |
+| Duplicates that the automatic step missed: two versions of one work with different titles | 760 | 4 |
 | Already in the list of the project ([5], [9], [18], [20]) | 756 | 4 |
 | Check of the title | 109 | 647 |
 | Check of the abstract | 17 | 92 |

@@ -90,7 +90,7 @@ pip install -r requirements-dev.txt && pip install -e . && pytest -q
 | Traceability from requirements to tests | [docs/27](docs/27-traceability.md) |
 | Data sheet, ethics, accessibility | [docs/28](docs/28-data-and-ethics.md) |
 | Text about personal data (draft) | [docs/29](docs/29-consent-text.md) |
-| Search protocol of the literature | [docs/30](docs/30-search-protocol.md) |
+| Search protocol of the literature | [docs/30](docs/30-literature-search-protocol.md) |
 | Contribution statement (draft) | [docs/31](docs/31-contribution-statement.md) |
 | Evaluation: conditions, results, limits | [agent/docs/EVALUATION.md](agent/docs/EVALUATION.md) |
 | Changes by tag and pull request | [CHANGELOG.md](CHANGELOG.md) |

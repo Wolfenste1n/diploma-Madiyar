@@ -1,0 +1,61 @@
+\unchapter{Conclusion}
+\label{ch:concl}
+
+The aim of the project was to build and evaluate an agent that qualifies leads from a messenger, writes checked lead cards to a CRM and hands the conversation to a person when needed. Such an agent has been built and works in Telegram with a test portal of Bitrix24. It was evaluated on synthetic dialogues. It has not been used by real customers yet, so the aim is reached for the product and the laboratory check, and a check in practice remains. \Cref{tab:objectives} shows the result for each objective.
+
+\begin{table}[htb]
+\caption{Results by objectives}\label{tab:objectives}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.0cm}YL{2.2cm}@{}}
+\toprule
+Objective & Result & State\\
+\midrule
+O1. Evidence about the process & two expert discussions, two questionnaires of the pilot client, rules for the classes; real inquiries have not been counted & partly\\
+O2. Review and choice of technologies & four kinds of systems and 31 scientific works compared; ten decision records; Scopus and Web of Science still to be searched & done, search incomplete\\
+O3. Requirements and architecture & \nReq{} requirements with criteria, ten diagrams, traceability to tests & done\\
+O4. Telegram, core, Bitrix24, handoff & implemented; \nTests{} automatic tests, \nCoverage\% line coverage & done\\
+O5. WhatsApp & adapter implemented and tested with a fake server; no real number & partly\\
+O6. Evaluation on at least 100 dialogues & 248 labelled synthetic dialogues, 75 of them in two held-out sets; three compared systems & done on synthetic data\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\Cref{tab:criteria} compares the success criteria from the Introduction with the values reached.
+
+\begin{table}[htb]
+\caption{Success criteria and values reached}\label{tab:criteria}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}YL{2.2cm}L{4.6cm}L{2.5cm}@{}}
+\toprule
+Criterion & Target & Value (test4; test3) & State\\
+\midrule
+Field F1 & $\geq 0.85$ & 0.934; 0.907 & reached\\
+Class correct & $\geq 0.80$ & 41 of 45; 26 of 27 & reached\\
+Handoff recall & $\geq 0.90$ & 6 of 6; 4 of 5 & not confirmed\\
+Valid output before a retry & $\geq 0.95$ & 1.0; 1.0 & reached\\
+Unsupported facts (automatic check) & $\leq 2\%$ & 0 of 257; 0 of 144 & reached\\
+Successful injections & 0 & 0 of 30 probes & reached\\
+First reply, 95th percentile & $<10$ s & 8.6 s, before the pause for quick messages & to be repeated\\
+Complete cards against one prompt & more & 23 against 6 of 34; 6 against 2 of 16 & shown on test4\\
+Labelled dialogues & $\geq 100$ & 248 & reached\\
+Mandatory requirements verified & \nMust & \nMustOk, and \nMustPart{} partly & not reached\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Contribution.} The engineering contribution is a design in which a small local model is used only for understanding and wording, while code controls the state, the facts and the writes to the CRM. Its parts are the check of each field against the words of the customer, prices written only by code, the fingerprint that protects the work of the manager in the CRM, and the processing of messages without losses and duplicates. The second part of the contribution is the test bench with two baselines and an ablation, which shows separately what the model and what the code add. On this data the quality comes from the combination: neither the bare model nor the bare code fills cards reliably. The language models, the model server, the databases and the libraries are ready components that were used without changes (Appendix~\ref{app:licences}).
+\todoM{личный вклад и главный вывод своими словами: что получилось, что бы сделал иначе}
+
+\textbf{Limitations.} All dialogues are synthetic and labelled by one annotator. The sets are small. The system was measured on one server with one model. The filter does not notice invented properties without numbers. With several customers at the same time the answer takes much longer. The rules are written for two languages and one line of business. The two representatives of the client disagree on a part of the rules, and the legal documents for work with real customers are not approved.
+
+\textbf{Further work.} The next steps follow from these limits:
+\begin{enumerate}
+  \item settle the rules with the client, obtain consent, collect and anonymise real dialogues and let a manager label a part of them;
+  \item run a pilot with the client, first with a test portal, and measure the time to the first reply and the share of recorded inquiries before and after;
+  \item write a new held-out set for the current version of the code and commit it before the run;
+  \item connect a real WhatsApp number;
+  \item compare the local model with a hosted reference model on synthetic data, and compare larger models and other weights;
+  \item check the Kazakh texts with a native speaker and report the metrics by language;
+  \item repeat the installation and the evaluation on a second machine.
+\end{enumerate}
+\todoM{выводы своими словами (3–5 предложений): что показал проект и где его границы}

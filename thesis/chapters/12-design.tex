@@ -1,0 +1,304 @@
+\chapter{Methodology and design}
+\label{ch:design}
+
+This chapter turns the conclusions of the review into requirements, describes the design with diagrams, and fixes in advance how the result is tested and evaluated.
+
+\section{Method of work}
+\label{sec:method}
+
+The project is an engineering project: the result is a working system, and the question is whether it meets its requirements. The work went through the usual steps (requirements, design, implementation, check), but not in one pass. Every run of the test dialogues gave a list of errors; the errors became tasks; the corrected version was checked on new dialogues. A set of dialogues that had been used for corrections was never used again for final numbers.
+
+The method of the evaluation is a controlled comparison: several systems answer the same labelled dialogues, and a script compares their results with the labels. The unit of analysis is one dialogue for the card, the class and the handoff, one field for the quality of extraction, and one reply for the facts. A survey of users or a field trial would say more about the benefit, but both need real customers and their consent, which are not available yet.
+
+Every piece of work is a task in the tracker (YouTrack, project DIP) with its own branch and pull request in GitHub. The supervisor reviewed the first version on 9 November 2026. After this review four things were added: borderline cases for the classes, a complete scenario in Telegram with a repeated delivery, a protocol for measuring the present process of the client, and equal conditions for the compared systems.
+\todoM{даты и итоги встреч с руководителем после 9 ноября, какие решения изменили проект (docs/11)}
+The requirements are written in the style of ISO/IEC/IEEE 29148 \cite{iso29148}: each has an identifier, a priority, one acceptance criterion and a method of verification. The description of the architecture uses several views for different readers, as ISO/IEC/IEEE 42010 suggests \cite{iso42010}. The standards are used as a guide; conformity to them was not certified.
+
+\section{Requirements specification}
+\label{sec:srs}
+
+\subsection{Functional requirements}
+\Cref{tab:fr} gives the functional requirements in short form with MoSCoW priorities. FR-01 to FR-14 were written in October 2026. FR-15 to FR-23 were added on 25 December: the test dialogues had shown that these functions are needed, and the code already had them. Their criteria therefore describe what is checked and are not a forecast. The acceptance criteria and the links to components and tests are in Appendix~\ref{app:trace}.
+
+\begin{table}[htb]
+\caption{Functional requirements}\label{tab:fr}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{1.3cm}Y L{2.1cm}@{}}
+\toprule
+ID & Requirement and acceptance criterion & Priority\\
+\midrule
+FR-01 & Receive and send text messages in Telegram; every message is stored & Must\\
+FR-02 & The same in WhatsApp through the official Cloud API & Must, iteration 2\\
+FR-03 & Keep the state and the history of a dialogue across restarts & Must\\
+FR-04 & Ask only for missing fields; a known field is asked again in at most 5\% of scripted scenarios & Must\\
+FR-05 & Extract data into a typed schema; 100\% of stored leads are valid; invalid output is retried, then a person is called & Must\\
+FR-06 & Assign HOT, WARM or COLD with a short reason; accuracy of at least 0.80 & Must\\
+FR-07 & Create or update one CRM record per request, without duplicates, until a manager takes it over & Must\\
+FR-08 & Hand over to a person on defined triggers; the agent is silent until the chat is given back or the set time passes; recall of at least 0.90 & Must\\
+FR-09 & Answer questions from the knowledge base; at most 2\% of replies with unsupported claims & Should\\
+FR-10 & Fields, rules and knowledge base are changed without a change of code & Should\\
+FR-11 & Store a trace of every decision; report metrics & Should\\
+FR-12 & Send one reminder when the customer is silent & Could\\
+FR-13 & Forward a file or a photo to the manager (changed on 25 December; before: use the photo as a hint) & Could\\
+FR-14 & Instagram and TikTok & Won't\\
+\midrule
+FR-15 & Let the customer correct or cancel the request at any time & Must\\
+FR-16 & Let the manager control the chat from Telegram & Must\\
+FR-17 & Delete the data of a customer on request & Must\\
+FR-18 & Strict price list: sums are written only by code & Must\\
+FR-19 & Simple deal card and one task to call in Bitrix24 & Should\\
+FR-20 & Ready answers as buttons in Telegram & Could\\
+FR-21 & Answer several quick messages together & Should\\
+FR-22 & Keep the wishes of the customer in the card & Should\\
+FR-23 & Understand Russian and Kazakh typed in Latin letters & Should\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The \enquote{must} requirements describe the core of the product: a message comes in, missing data is collected, and a card with a class appears in the CRM or a person is called. The other functions add value but can be delayed. FR-02 is mandatory, but it was planned from the start for the second iteration, because access to the WhatsApp platform depends on an external approval.
+
+\subsection{Non-functional requirements}
+The quality requirements are listed in \cref{tab:nfr}. They cover most of the characteristics of the product quality model ISO/IEC 25010 \cite{iso25010}: performance (NFR-01, NFR-10), reliability (NFR-02), security (NFR-03 to NFR-05, NFR-09), interaction (NFR-06) and maintainability (NFR-08).
+
+\begin{table}[htb]
+\caption{Non-functional requirements}\label{tab:nfr}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{1.5cm}L{2.7cm}Y L{1.9cm}@{}}
+\toprule
+ID & Area & Acceptance criterion & Priority\\
+\midrule
+NFR-01 & Latency & 95\% of first replies in under 10 s & Must\\
+NFR-02 & Reliability & no lost messages; no second reply after a repeated delivery & Must\\
+NFR-03 & Secrets & no secrets in the repository & Must\\
+NFR-04 & Privacy & customer data only on own servers, in the messenger and in the CRM; storage time is configurable & Must\\
+NFR-05 & Safety & no destructive actions; no successful injection among the probes & Must\\
+NFR-06 & Language & Russian required; Kazakh and English should & Must / Should\\
+NFR-07 & Cost & energy and API cost per dialogue are reported & Should\\
+NFR-08 & Maintainability & channel, model and CRM are replaceable; at least 70\% line coverage & Should\\
+NFR-09 & Data locality & no customer data goes to external AI services & Must\\
+NFR-10 & Hardware & one consumer GPU with at most 8 GB of memory & Should\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Lead card and classes}
+\label{sec:classes}
+The lead card has twelve fields that the model may propose: intent, product category, product details, quantity, type of object, urgency, way of receiving the goods, city, budget, name, phone and company. An empty value means \enquote{not known}. Code adds the class, the list of missing fields and a summary.
+
+The classes and the borderline cases follow the answers of a sales representative of \PC{} to a questionnaire of 14 December 2026. \Cref{tab:classes} shows the result.
+
+\begin{table}[htb]
+\caption{Classes of a lead after the answers of the pilot client}\label{tab:classes}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{1.4cm}L{4.1cm}Y@{}}
+\toprule
+Class & Meaning for the manager & Rule\\
+\midrule
+HOT & call within 15 minutes in working hours & wants to buy, asks for a price or for advice; needs it today or this week; phone given. Also: product and phone known but the volume is not; a named budget from 100 000 tenge; a file with a specification\\
+WARM & real interest, not urgent or not complete & intent is known, product category is known, and the lead is not HOT. Requests about contracts and invoices are never higher than WARM\\
+COLD & no intent to buy & everything else: job seekers, suppliers, unclear messages\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The representative changed the first proposal in several points. For example, a lead with an unknown volume became HOT if a phone was left, because he prefers to call and help with the calculation. Three of the eleven cases were not included in the questionnaire and keep the proposal of the author.
+
+A second representative answered the same questions on 16 December. He gave the same class in three of seven cases and a different one in four: for him almost every inquiry is hot, because a quick answer decides who gets the order. The company has not yet said which answer is valid. This shows that the classes are a business decision which cannot be derived from the literature or left to a language model. That is why they are kept in a readable configuration file and not in the code. The complete list of requirements has not been approved by the client in writing.
+\todoM{какой ответ RUKUS считать верным, где два представителя расходятся (случаи 2, 6, 7, 9 и порог суммы), и дата подтверждения}
+
+\subsection{Constraints}
+The system must run on one home server with 16~GB of memory and a graphics card with 4~GB. One developer works on it. Real conversations of customers may not be used before a written consent. The model must have a licence that allows commercial use.
+
+\section{Architecture}
+\label{sec:arch}
+
+The main idea of the architecture can be stated in one sentence: \emph{the model proposes, the code decides}. The model reads the message of the customer and returns a reply and field values. It has no tools and no reference to the database. All actions are performed by code.
+
+The diagrams were drawn for this text. The complete versions with all fields and transitions are kept as editable Mermaid sources in the folder \code{diagrams/} of the repository; here the large ones are shortened so that they stay readable in print.
+
+\subsection{System context}
+
+\begin{figure}[!htb]\centering
+\resizebox{0.95\textwidth}{!}{\input{figures/context}}
+\caption{System context}\label{fig:context}
+\end{figure}
+
+\diagram{\Cref{fig:context} shows the border of the system and the flows of data across it.}{Three roles (customer, manager, operator), the messengers, the own server with the agent and the model, Bitrix24, and the hosted reference model that is planned for tests.}{The border makes visible that the language model is inside the own infrastructure. Only the messenger and the CRM see customer data, and the business uses both already.}{A hosted model inside the data flow was rejected (\cref{tab:placement}).}{The messenger provider sees the messages; the system cannot change this.}{The address of the model is the setting \code{LLM\_BASE\_URL}; the client of the reference model is a separate module, \code{llm/reference.py}, which refuses data sets that are not marked as synthetic.}
+
+\subsection{Use cases}
+
+\begin{figure}[!htb]\centering
+\resizebox{0.86\textwidth}{!}{\input{figures/usecase}}
+\caption{Use cases}\label{fig:usecase}
+\end{figure}
+
+\diagram{\Cref{fig:usecase} shows who uses the system and for what.}{The customer writes, answers, asks about products and may ask for a person at any moment. The manager takes over chats and corrects cards. The operator changes rules and reads metrics.}{Every message includes the extraction of data. As soon as a product or a phone is known, the card in the CRM is written too, so a customer who stops answering is not lost. If the model or the CRM fails, the manager still gets a note.}{A web form was rejected because customers already write in messengers; a separate cabinet for the manager was rejected because it would be a second place to look at besides the CRM.}{The diagram does not show the order of the steps and leaves out the administrator of the server.}{\code{core/engine.py}, \code{core/manager\_commands.py}, \code{cli.py}.}
+
+\subsection{Components}
+
+\begin{figure}[!htb]\centering
+\resizebox{\textwidth}{!}{\input{figures/component}}
+\caption{Components of the agent}\label{fig:component}
+\end{figure}
+
+\diagram{\Cref{fig:component} shows the modules, the storage and the interfaces.}{The channel adapters give all messages one form. The intake stores a message and puts a job into the queue. The worker runs the engine, which performs one turn of the dialogue with the help of the rules, the state machine, the knowledge search and the checks, and then writes the card and the notes. The retriever, the model client and the CRM adapter connect the core with external services.}{Each external service is behind an interface, so it can be replaced and can be imitated in tests (NFR-08).}{An agent framework or a low-code flow (Section~\ref{sec:tech}).}{One worker with one model serves one small business; many clients would need more workers or a larger GPU. The periodic jobs (reminder, deletion of old data, repeated writes) run in the worker and are not shown.}{One Python package per block: \code{channels}, \code{core}, \code{retrieval}, \code{llm}, \code{crm}, \code{eval}.}
+
+\subsection{Deployment}
+
+\begin{figure}[!htb]\centering
+\resizebox{0.98\textwidth}{!}{\input{figures/deployment}}
+\caption{Deployment on the home server}\label{fig:deployment}
+\end{figure}
+
+\diagram{\Cref{fig:deployment} shows the nodes, the network and the dependencies.}{One home server runs the application and the storage in Docker containers. Ollama runs directly on the host, because it needs the graphics card. Telegram and Bitrix24 are external.}{Everything that serves customers is on one machine that is always on. Telegram is read by long polling, so no port is opened to the internet. The storage containers publish no ports.}{A rented virtual server was rejected, because customer data would leave the own hardware. A larger model on a second computer would need that computer to be always on.}{The server is a single point of failure. Telegram keeps undelivered messages for 24 hours; after a longer break they are lost.}{\code{docker-compose.yml}, \code{Dockerfile}, \code{deploy/}.}
+
+\subsection{Processing of one message}
+
+\begin{figure}[!htb]\centering
+\resizebox{0.97\textwidth}{!}{\input{figures/sequence}}
+\caption{Processing of one message, with failures and retries}\label{fig:sequence}
+\end{figure}
+
+\diagram{\Cref{fig:sequence} shows the most important and the most risky scenario.}{A message goes from Telegram through the queue to the worker; the worker asks the retriever and the model, checks the answer, changes the state, replies and writes the card.}{Four places can fail, and each has a fixed rule. A repeated message is ignored. The model gets 30 seconds and one more attempt, then the customer is told that a manager will answer. Invalid output gets one more attempt with the text of the error, then a handoff follows. A failed write to the CRM is repeated after 1, 2, 4 and up to 60 minutes; the note to the manager is sent in any case.}{Processing inside the webhook was rejected: the channel would wait for the model and deliver the message again.}{The time limits are chosen by experience on one computer and were not optimised.}{\code{worker.py}, \code{core/engine.py}, \code{core/crm\_sync.py}, \code{channels/telegram.py}.}
+
+\subsection{States of a dialogue}
+
+\begin{figure}[!htb]\centering
+\resizebox{0.93\textwidth}{!}{\input{figures/state}}
+\caption{States of a dialogue}\label{fig:state}
+\end{figure}
+
+\diagram{\Cref{fig:state} shows the life of one conversation.}{Seven states and named events. \emph{Collecting} asks for missing fields, \emph{Confirming} shows the card and waits for \enquote{yes}, \emph{Handoff} means that a person answers, \emph{Silent} means that the customer has stopped writing.}{The table of transitions is in code. The model cannot skip the confirmation, and an event that is not allowed in a state is an error. Every handoff has a reason that can be counted.}{The model decides the next step (rejected, hard to test); a fixed script (this is baseline B1).}{A manager can also close a chat in the states New and Collecting; these two arrows and the loop \enquote{new field} in Collecting are left out to keep the picture readable. The customer's command \code{/new} closes the old conversation directly, outside the table. The limits of 24 and 72 hours are settings.}{\code{core/state\_machine.py}; the column \code{conversation.state}.}
+
+\subsection{Domain model}
+
+\begin{figure}[!htb]\centering
+\resizebox{0.98\textwidth}{!}{\input{figures/domain}}
+\caption{Domain classes, services and interfaces (shortened)}\label{fig:domain}
+\end{figure}
+
+\diagram{\Cref{fig:domain} shows the entities, the services that change them and the interfaces to the outside.}{The upper part contains the entities of a conversation. The middle part contains the services: \code{Engine} handles a message, \code{Rules} answers every business question, \code{CrmSyncService} writes the card. The lower part shows four interfaces with their real and test implementations.}{No arrow leads from the model to a domain object. The model returns text to the engine, and only the engine and the rules decide. The decisions can therefore be tested without a model.}{Entities with their own methods were rejected, because one message changes several entities in one transaction.}{\code{Engine} is still the largest module, about 1,270 lines, although the reading of the fields and the text patterns have been moved out. The fields of a lead are stored as JSON, so their structure is checked by code, not by the database.}{\code{db/models.py}, \code{core/}, \code{llm/base.py}, \code{crm/base.py}, \code{channels/base.py}; the objects are connected in \code{container.py}.}
+
+\section{Data design}
+\label{sec:data}
+
+\subsection{Database}
+
+\begin{figure}[!htb]\centering
+\resizebox{\textwidth}{!}{\input{figures/er}}
+\caption{Tables of the database (PK, FK, UK: primary, foreign and unique key)}\label{fig:er}
+\end{figure}
+
+\diagram{\Cref{fig:er} shows the tables, the keys and the relations.}{Nine tables. A contact has conversations; a conversation has messages, handoffs, traces and at most one lead; a lead has at most one record of the CRM exchange. Notes for the manager and versions of the knowledge base stand apart.}{Integrity is guaranteed by the database. The pair of channel and chat number is unique, so there is one contact per chat. The pair of channel and message number is unique, so a repeated delivery cannot be stored twice. Rows that belong to a contact are deleted together with it, so one command can erase a customer. The number \code{state\_version} prevents two processes from changing the same conversation. The trace keeps the digest of the model, the version of the prompt and the numbers of the fragments, so every answer can be explained later.}{A document database was rejected, because these unique keys are the main protection against duplicates.}{The vectors are in Qdrant, therefore \code{retrieved\_chunk\_ids} is not a foreign key.}{\code{db/models.py} and three Alembic migrations. The data dictionary is in Appendix~\ref{app:dict}.}
+
+\subsection{Flow of personal data}
+
+\begin{figure}[!htb]\centering
+\resizebox{\textwidth}{!}{\input{figures/dataflow}}
+\caption{Flow of data in operation and in the evaluation}\label{fig:dataflow}
+\end{figure}
+
+\diagram{\Cref{fig:dataflow} shows where personal data goes and where the quality is checked.}{The production flow is in the upper part; the evaluation is separate and uses only synthetic dialogues.}{All processing between the messenger and the CRM is on the own server. The name, the phone and the request also go to the manager in Telegram, because he needs them to call back. A job deletes messages after 90 days; name, phone, company and the quoted words of the customer are erased one year after the last message.}{Real dialogues in the evaluation would be better evidence, but they need a written consent and anonymisation; the export is not implemented yet.}{Copies in Bitrix24 have to be deleted by the client. The place where Bitrix24 stores its data has not been confirmed by the provider.}{\code{jobs/retention.py}, \code{eval/datasets/}.}
+
+The Law of the Republic of Kazakhstan on personal data requires consent, a definite purpose and deletion after the purpose is reached \cite{lawpd2013}. The Law on artificial intelligence requires that users are told that they deal with such a system \cite{lawai2025}. The first message of the agent says that a virtual assistant answers. A text of the consent has been drafted, but it has not been approved by the client and a lawyer, so the system must not be opened to real customers yet.
+\todoM{согласован ли текст согласия с RUKUS и юристом (дата, кто); ответ Bitrix24 о месте хранения данных}
+
+\subsection{Update of the knowledge base}
+
+\begin{figure}[!htb]\centering
+\resizebox{0.92\textwidth}{!}{\input{figures/kb}}
+\caption{Update of the knowledge base}\label{fig:kb}
+\end{figure}
+
+\diagram{\Cref{fig:kb} shows how a price list or a list of answers becomes searchable.}{Reading, checks, one fragment per product or answer, vectors, a new collection, a smoke test and the switch.}{Price lists change often, and a broken file must not stop the agent. The new version is therefore built beside the old one and becomes active only after at least 80\% of the control questions find the expected fragment.}{Changing the fragments in place was rejected, because an error would damage the working base.}{Tables inside PDF files are not read.}{\code{retrieval/ingest.py}, \code{retrieval/store.py}.}
+
+\section{Main design decisions}
+\label{sec:decisions}
+
+The repository keeps ten decision records with context, alternatives and consequences. \Cref{tab:adr} gives the five that shape the system most, with the disadvantage that was accepted.
+
+\begin{table}[htb]
+\caption{Main design decisions and their price}\label{tab:adr}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}YY@{}}
+\toprule
+Decision & Reason & Disadvantage that was accepted\\
+\midrule
+The model runs on own hardware & data stays on the server; fixed version & only about 4 billion parameters, one request at a time\\
+A field value is stored only if the customer's words support it & small models fill empty fields by guessing & word lists for two languages must be maintained; a rare phrase may be missed\\
+Prices are written only by code & an invented price is the most harmful error & more text rules in the profile; the filter does not see an invented property without a number\\
+A job leaves the queue only after the work is done & a crash does not lose a message & a job may run twice, so every step must be safe to repeat\\
+After the first change by a manager the card belongs to him & his work is never overwritten & later data reaches him as a note, not in the card\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Plan of testing and evaluation}
+\label{sec:evalplan}
+
+\subsection{Testing of the software}
+The code is checked on several levels. \emph{Unit tests} cover the parser, the schema, the state machine, the rules and the text functions. \emph{Integration tests} cover the queue, the database, the retriever and the adapters; external services are replaced by fakes. \emph{Scenario tests} play complete dialogues with prepared model answers. Performance, security, installation and restore from a backup are checked by separate test cases with the real model or a real server. Every test case has a requirement, a precondition, steps, an expected and an actual result (Appendix~\ref{app:cases}).
+
+\subsection{Evaluation on dialogues}
+Tests of code do not show how well a language model understands customers. For this a test bench replays complete dialogues and compares the final card with labels. The questions are:
+\begin{enumerate}
+  \item How exactly does the agent extract the fields and the class?
+  \item Does it hand over when it should, and does it avoid inventing facts?
+  \item How much do the engineering layers add to the bare model, and how much does the model add to the bare code?
+  \item Is the speed sufficient on the given hardware?
+\end{enumerate}
+
+The planned data are of four kinds: T1, anonymised real dialogues (not available, no consent yet); T2, synthetic dialogues; T3, 30 probes about prices, stock and discounts; T4, 30 injection probes. \Cref{tab:baselines} lists the compared systems.
+
+\begin{table}[htb]
+\caption{Compared systems}\label{tab:baselines}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{2.2cm}YY@{}}
+\toprule
+System & What it is & What the comparison shows\\
+\midrule
+Agent & full system & ---\\
+B2, one prompt & the same model, the same fragments and the list of missing fields, but no state machine, field checks or reply filter & value of the engineering layers\\
+B1, script & fixed questions and keyword lists, the same rules for the class, no model & value of understanding free text\\
+A0, no model & the agent with a model that extracts nothing & part of the result that comes from code alone\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The main metrics are the field F1 (micro average over all fields), the macro-F1 and the accuracy of the class, the share of complete cards in which all mandatory fields are correct, the precision and recall of the handoff, the share of replies with unsupported facts, and the time of a turn. Precision is the share of correct values among the values that the system filled in, and recall is the share of the labelled values that it found:
+\[
+P=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN},\qquad F_1=\frac{2PR}{P+R},
+\]
+where $TP$ is the number of correct values, $FP$ the number of wrong or extra values and $FN$ the number of missed values. A wrong value counts as both $FP$ and $FN$.
+
+A share is always given as $k$ of $n$ with a 95\% Wilson interval \cite{wilson1927}, which works for small $n$. Two systems are compared on the same dialogues with the exact McNemar test \cite{mcnemar1947}; if $p\geq0.05$, the text says that the difference is not proven. The set of dialogues for the final numbers is written before the run, its SHA-256 hash is noted, and after the errors have been studied the set is not used for final numbers again.
+
+A human baseline (B3) and a hosted reference model (R1) were planned too. B3 needs the count of real chats, and R1 needs a separate budget; neither has been measured.
+
+\section{Plan and risks}
+\label{sec:risks}
+
+The work is divided into stages: analysis and design until pre-defense~1 (24 October 2026); core of the agent, pilot profile and evaluation in December 2026; readiness assessment in January 2027; WhatsApp and real data in January and February; the remaining experiments, pre-defense~2 and the final text in spring 2027. The first plan had the core in November; in fact it was closed between 14 and 21 December. Between 25 October and 7 December the repository contains no commits.
+\todoM{причина паузы в разработке 25.10–07.12 (впиши сам; в репозитории и трекере её нет)}
+
+\Cref{tab:risks} lists the most important risks. Their probabilities are planning assumptions, not statistics.
+
+\begin{table}[htb]
+\caption{Main risks}\label{tab:risks}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.6cm}L{1.6cm}Y@{}}
+\toprule
+Risk & Level & Response\\
+\midrule
+No consent for real dialogues & High & synthetic sets; the limit is stated openly\\
+Access to WhatsApp is delayed & High & Telegram first; the adapter is tested with a fake server\\
+Schedule slip before the readiness assessment & High & new functions are frozen, open work is finished first\\
+Reply time above the target & High & small model, cache of the prompt; a larger GPU only if needed\\
+Wrong price or fact reaches a customer & Low & prices by code, filter of replies, handoff\\
+Leak of personal data & Medium & closed ports, own server, no real data in the repository\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusions of the chapter}
+The requirements have measurable criteria, and each of the \nMust{} mandatory ones has a named check. The architecture separates understanding, which is the task of the model, from decisions, which are the task of code. The unique keys of the database and the rule \enquote{store first, confirm last} protect against duplicates and losses. The evaluation is planned with three comparisons, so that the contribution of the model and of the code can be seen separately.

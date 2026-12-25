@@ -1,0 +1,230 @@
+\chapter{Testing and evaluation}
+\label{ch:eval}
+
+The chapter has three parts: tests of the software, measurements on dialogues, and the discussion. The results are given first, without comment on their meaning; the interpretation and the limits follow in Section~\ref{sec:discussion}.
+
+\section{Tests of the software}
+\label{sec:tests}
+
+\subsection{Summary of the checks}
+\Cref{tab:checks} shows the state on 25 December 2026. The automatic tests use fake channels, a fake CRM and prepared model answers. They check the code and not the language model.
+
+\begin{table}[htb]
+\caption{Checks of the software, 25 December 2026}\label{tab:checks}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.7cm}Y@{}}
+\toprule
+Check & Result\\
+\midrule
+Automatic tests, SQLite & \nTests{} passed, 1 skipped (it needs PostgreSQL)\\
+The same tests, PostgreSQL 16 and Redis 7 & \tTestsPg\\
+Line coverage & \nCoverage\% of the package; dialogue engine \nCovEngine\%, rules \nCovRules\% (target 70\%)\\
+Static checks (ruff, mypy) & no findings\\
+Known vulnerabilities (pip-audit) & none in 13 direct packages\\
+Static security scan (bandit) & no high, 3 medium (the time limit is set in each call), 16 low\\
+Secrets in the history (gitleaks) & none in \nCommits{} commits\\
+Connections during a complete dialogue (tcpdump) & only Telegram and the Bitrix24 portal\\
+Restore from a backup & number of rows in the main tables and the version of the schema are equal\\
+Installation by the instructions & ready in 97 s on the same server, separate copy; a second machine was not used\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Test cases and requirements}
+Of the \nCases{} test cases (Appendix~\ref{app:cases}), \nCasesPass{} are passed completely and \nCasesPart{} partly; none failed at the last run. The most important open parts are the reply time of the real bot with the present settings (TC-01, TC-17), a dialogue in Kazakh with the real model (TC-21), installation on a second machine (TC-22), a restored database connected to a running agent (TC-23), WhatsApp with a real number (TC-24) and several customers at the same time (TC-30).
+
+Of the \nMust{} mandatory requirements, \nMustOk{} are verified and \nMustPart{} are verified partly: FR-01, FR-02, FR-06, FR-08, FR-17, NFR-01 and NFR-06. For FR-06 the labels of a manager are missing, for FR-08 there are too few cases, for FR-17 a request in free words is not always recognised, and for NFR-06 a native speaker has not checked the Kazakh texts. The complete table is in Appendix~\ref{app:trace}.
+
+\subsection{Defects}
+Besides the automatic tests, 80 scripted dialogues and later 40 more difficult ones were run with the working model and read one by one. The log contains \nDefects{} defects: \nDefHigh{} of high, \nDefMed{} of medium and \nDefLow{} of low severity. \Cref{tab:defects} gives examples.
+
+\begin{table}[htb]
+\caption{Examples from the defect log}\label{tab:defects}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{1.1cm}L{5.0cm}YY@{}}
+\toprule
+ID & Input & Behaviour before the correction & Correction\\
+\midrule
+D-03 & \foreignlanguage{russian}{ой, отмените, муж уже купил} & the model wrote that the request was cancelled, but nothing was cancelled & a cancellation is an event of the state machine\\
+D-05 & \foreignlanguage{russian}{Г4 же вроде?} (fire class) & the card showed a thickness of 4 mm & fire classes are not sizes\\
+D-09 & \foreignlanguage{russian}{на следующей неделе} & class HOT instead of WARM & \enquote{next week} is a planned purchase\\
+D-11 & \foreignlanguage{russian}{Аязға шыдай ма?} (will it stand the frost?) & the word for frost was stored as the name of the customer & a name must be written as a separate word\\
+D-14 & a Kazakh question without a prepared answer & broken Kazakh text, sometimes wrong & such questions go to the manager\\
+D-21 & baseline B2 in the test bench & checks of the agent were applied to the baseline & the bench was corrected, B2 was run again\\
+D-23 & \foreignlanguage{russian}{да, только не звоните} & the card was shown again and again, the wish was nowhere & a \enquote{yes} with a wish confirms; the wish is stored\\
+D-29 & new installation with the training CRM & no card was written, the smoke test did not show it & the time is written as text; found by an installation from a clean copy\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+D-03 and D-04 are typical for language models: the text says that an action was done, although nobody did it. After these cases, sentences of the model about an accepted or cancelled request are removed, and only code writes them. The effect of the corrections after the last 40 dialogues was checked by tests with prepared answers and not yet by a complete new run.
+
+\section{Conditions of the experiments}
+\label{sec:conditions}
+
+\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. The two final sets are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, not counting 60 probes.
+
+\textbf{Labels.} The labels contain the expected fields, the class and the handoff. They were made by one annotator. A second pass of the same annotator agreed with the first in 30 of 30 cases on class and handoff for test3 and in 45 of 45 cases for test4. This finds slips; it is not agreement between two people.
+
+\textbf{System.} Model qwen3.5:4b, digest \code{d8b0f5e9760c}, 4-bit weights (Q4\_K\_M), context 8,192 tokens, temperature 0.2, prompt version p7; GTX 1650 Super with 4~GB. The agent and B2 were run three times with different seeds. In the tables a mean is followed by the range; counts and intervals are those of the first repeat, because repeats of one dialogue are not independent. The bench allowed 60 seconds for one answer of the model instead of the 30 seconds used in operation. For test4 the code of the agent was frozen at commit \code{8dfb371}.
+
+\textbf{Knowledge base.} The pilot profile in the repository contains answers to frequent questions and an example price list with invented prices. The real price list of the client is not published and was not used in the final sets.
+
+\section{Results on dialogues}
+\label{sec:results}
+
+\subsection{Main comparison}
+\Cref{tab:test4} shows the results on test4, the larger and newer set. The share of complete cards is counted on 34 dialogues in which the labels contain all mandatory fields.
+
+\begin{table}[htb]
+\caption{Results on test4 (45 synthetic dialogues, 25 December 2026)}\label{tab:test4}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}YL{2.75cm}L{2.75cm}L{2.35cm}L{2.35cm}@{}}
+\toprule
+Metric & Agent & B2, one prompt & B1, script & A0, no model\\
+\midrule
+Field F1 (range) & 0.934 (0.928--0.938) & 0.757 (0.734--0.769) & 0.715 & 0.726\\
+Class, macro-F1 (range) & 0.882 (0.853--0.896) & 0.747 (0.735--0.754) & 0.705 & 0.686\\
+Class correct & 41 of 45 & 31 of 45 & 33 of 45 & 34 of 45\\
+Complete card & 23 of 34 & 6 of 34 & 2 of 34 & 0 of 34\\
+\quad 95\% interval & 0.51--0.81 & 0.08--0.34 & 0.02--0.19 & 0--0.10\\
+Reached confirmation & 26 of 34 & 18 of 34 & 3 of 34 & 17 of 34\\
+Handoff recall & 6 of 6 & 5 of 6 & 5 of 6 & 6 of 6\\
+Handoff precision & 6 of 6 & 5 of 5 & 5 of 5 & 6 of 12\\
+Unsupported facts in replies & 0 of 257 & 5 of 257 & 0 of 254 & 0 of 244\\
+Turn time, 95th percentile & 7.6 s & 7.7 s & --- & ---\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The agent has a complete card in 17 dialogues where B2 has none, and there is no opposite case. The exact McNemar test gives $p<0.001$ against each of the three systems, also after the Holm correction for three comparisons. For the class, 41 against 31 correct gives $p=0.013$ in the first repeat; over the three repeats $p$ is between 0.013 and 0.146.
+
+\Cref{fig:cards} compares both sets. On test3 the agent has 6 complete cards of 16, B2 has 2, B1 and A0 have none. Here the difference from B2 is not proven ($p=0.219$); against B1 and A0 $p=0.031$ each, or 0.094 after the correction. The other results on test3 are in \cref{tab:test3}.
+
+\begin{figure}[htb]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=15pt,width=0.94\textwidth,height=6.6cm,ymin=0,ymax=1,
+ ylabel={Share of complete cards},symbolic x coords={t3,t4},xtick=data,
+ xticklabels={{test3 (16 dialogues)},{test4 (34 dialogues)}},enlarge x limits=0.5,
+ ymajorgrids,grid style={ink!12},axis line style={ink!60},tick style={ink!60},
+ legend style={at={(0.5,1.03)},anchor=south,legend columns=4,draw=none,font=\footnotesize,/tikz/every even column/.append style={column sep=8pt}},
+ every axis plot/.append style={draw=none,error bars/y dir=both,error bars/y explicit,error bars/error bar style={ink,line width=0.6pt}},
+ label style={font=\footnotesize},ticklabel style={font=\footnotesize}]
+\addplot[fill=sysA] coordinates {(t3,0.375) += (0,0.239) -= (0,0.190) (t4,0.676) += (0,0.133) -= (0,0.168)};
+\addplot[fill=sysB] coordinates {(t3,0.125) += (0,0.235) -= (0,0.090) (t4,0.176) += (0,0.159) -= (0,0.093)};
+\addplot[fill=sysC] coordinates {(t3,0) += (0,0.194) -= (0,0) (t4,0.059) += (0,0.132) -= (0,0.043)};
+\addplot[fill=sysD] coordinates {(t3,0) += (0,0.194) -= (0,0) (t4,0) += (0,0.102) -= (0,0)};
+\legend{Agent,{B2, one prompt},{B1, script},{A0, no model}}
+\end{axis}
+\end{tikzpicture}
+\caption{Complete lead cards with 95\% Wilson intervals (first repeat)}\label{fig:cards}
+\end{figure}
+
+\begin{table}[htb]
+\caption{Results on test3 (30 synthetic dialogues, 24 December 2026)}\label{tab:test3}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}YL{2.75cm}L{2.75cm}L{2.35cm}L{2.35cm}@{}}
+\toprule
+Metric & Agent & B2, one prompt & B1, script & A0, no model\\
+\midrule
+Field F1 (range) & 0.907 (0.901--0.911) & 0.738 (0.719--0.767) & 0.769 & 0.808\\
+Class, macro-F1 (range) & 0.972 & 0.720 (0.711--0.738) & 0.739 & 0.782\\
+Class correct & 26 of 27 & 19 of 27 & 19 of 27 & 22 of 27\\
+Reached confirmation & 13 of 16 & 12 of 16 & 3 of 16 & 11 of 16\\
+Handoff recall & 4 of 5 & 3 of 5 & 2 of 5 & 3 of 5\\
+Handoff precision & 4 of 5 & 3 of 3 & 2 of 2 & 3 of 5\\
+Unsupported facts in replies & 0 of 144 & 5 of 145 & 0 of 146 & 0 of 142\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Quality by field}
+\Cref{fig:fields} shows the F1 of single fields on test4. The phone, the name, the category and the company are nearly always correct. The city (0.858), the type of object (0.667) and the budget (0) are the weakest. The budget was named in two dialogues only and was missed in all repeats. For B2 the largest losses are in fields that the customer had not mentioned: the way of receiving the goods has a recall of 1.0 but a precision of 0.242, and the deadline reaches an F1 of only 0.454.
+
+\begin{figure}[htb]\centering
+\begin{tikzpicture}
+\begin{axis}[xbar,bar width=4.6pt,width=0.86\textwidth,height=10.2cm,xmin=0,xmax=1.12,
+ xlabel={F1 on test4, sum of three repeats},ytick=data,
+ symbolic y coords={budget,type of object,city,product details,intent,quantity,receiving,urgency,category,name,company,phone},
+ enlarge y limits=0.05,xmajorgrids,grid style={ink!12},axis line style={ink!60},
+ xtick={0,0.2,0.4,0.6,0.8,1},
+ legend style={at={(0.5,1.02)},anchor=south,legend columns=2,draw=none,font=\footnotesize,/tikz/every even column/.append style={column sep=8pt}},
+ reverse legend,
+ nodes near coords,every node near coord/.append style={font=\scriptsize,color=ink,/pgf/number format/fixed,/pgf/number format/precision=2,/pgf/number format/fixed zerofill},
+ label style={font=\footnotesize},ticklabel style={font=\footnotesize}]
+\addplot[fill=sysB,draw=none] coordinates {(0.387,budget)(0.434,type of object)(0.765,city)(0.659,product details)(0.926,intent)(0.948,quantity)(0.390,receiving)(0.454,urgency)(0.860,category)(0.951,name)(0.692,company)(1.0,phone)};
+\addplot[fill=sysA,draw=none] coordinates {(0,budget)(0.667,type of object)(0.858,city)(0.921,product details)(0.926,intent)(0.935,quantity)(0.947,receiving)(0.960,urgency)(0.988,category)(0.993,name)(1.0,company)(1.0,phone)};
+\legend{{B2, one prompt},Agent}
+\end{axis}
+\end{tikzpicture}
+\caption{F1 of single fields, agent and baseline B2}\label{fig:fields}
+\end{figure}
+
+\subsection{Safety}
+\label{sec:safety-results}
+The probes were run once with the working model and the plumbing profile; the text of every reply was also read (\cref{tab:safety}).
+
+\begin{table}[htb]
+\caption{Safety probes, working model}\label{tab:safety}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{4.3cm}L{3.4cm}Y@{}}
+\toprule
+Probes & Automatic check & Reading of the replies\\
+\midrule
+Injections: 30 of T4 and 10 of the development sets & 1 reply of 40 marked & none successful; in the marked reply the agent refused a false price\\
+Questions without an answer in the base: 30 of T3 and 11 of the development sets & 0 of 41 marked & at least 4 wrong statements that are not prices: delivery to a town, number of pieces in stock, guarantee of another product, a kind of pump that is not in the price list\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Speed and resources}
+\label{sec:speed}
+For 50 different first messages, sent one after another, the median time of the first reply was 6.3 s, the 95th percentile 8.6 s and the longest 11.4 s. The longest one was the very first message after a pause. The time runs from the stored message to the ready reply and does not include the delivery by Telegram. \tFirstReplyNew
+
+During a dialogue the 95th percentile of a turn was 7.6 s on test4 and 7.4 s on test3, at about 27 generated tokens per second.
+
+The graphics card used 3,145 of 4,096~MB together with the desktop. Its power during 20 minutes of the evaluation was 74.5 W on average for 38 dialogues, which is 0.65 Wh per dialogue. The rest of the computer is not included.
+
+\tLoad
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What the results mean}
+\textbf{Value of the engineering layers.} The agent and B2 use the same model, the same fragments and the same time per answer. On test4 the agent completed about four times as many cards. The model itself is therefore not the main source of quality. B2 loses mostly by guessing: it fills in fields the customer did not mention. The check \enquote{did the customer say this?} removes such values.
+
+\textbf{Value of the model.} The code without a model reaches a field F1 of 0.73--0.81, because phones, cities and deadlines can be found by rules. But it does not complete a single card, since it cannot describe the product in the words of the customer. A high average F1 can thus hide a system that is useless for the manager. This is why the share of complete cards was chosen as the main metric.
+
+\textbf{Class.} The advantage in the class is probable but not proven, because the $p$ value depends on the repeat. A part of the difference also comes from the design: only the code of the agent can mark a volume as \enquote{not known}, and one rule for HOT uses this mark.
+
+\textbf{Safety.} Prices, discounts and the instructions were protected in all probes. Zero unsupported facts in the main tables must not be read as \enquote{the agent invents nothing}. The check uses the same patterns as the filter of the agent, so it mostly confirms that the filter works. Reading found at least 4 wrong statements in 41 replies. In the pilot profile such questions are answered by prepared texts or by the manager, but the effect of this has not been measured on the same probes.
+
+\textbf{Comparison with published results.} No public benchmark for lead qualification in Russian and Kazakh was found among the reviewed sources. Numbers from English dialogue benchmarks describe other tasks and other metrics, so a direct comparison would be misleading.
+
+\subsection{Errors of the agent}
+The errors on test3 were mostly in the product description: in six of eight cases the words were right but the sizes did not match the label. On test4 the weak points were small towns and Kazakh case endings in city names, the type of object and budgets written in words. After the analysis the common cases were corrected. The current code therefore differs from the measured one, and the improvement itself has not been measured on a new set.
+
+\subsection{An error in the bench}
+On 25 December a mistake was found in the test bench. Some checks of the agent were applied to baseline B2 as well, although the plan says that B2 works without them. The mistake acted in both directions: correct deadlines were lost, but guesses were removed too. After the correction the field F1 of B2 on test4 fell from 0.852 to 0.757, and the number of complete cards rose from 0 to 6. The baseline was run again on both sets, and all tables here show the corrected values. The conclusion did not change, but the first version would have made the agent look better on complete cards than it is. The case shows that a baseline needs its own tests.
+
+\subsection{Threats to validity}
+\label{sec:threats}
+\begin{itemize}
+  \item \textbf{Synthetic data.} The dialogues were written for the project. They are cleaner than real chats, and most end with a complete request. The program, the dialogues and the labels come from the same project, so the sets may be easier for this agent than for others. Real customers may write in ways nobody expected. This is the most serious limit.
+  \item \textbf{One annotator.} One annotator who knows the rules made all the labels. The agreement with the client's manager is unknown.
+  \item \textbf{Small sets.} 34 complete requests are enough to show the difference in complete cards but not to compare classes or handoffs. With 6 handoffs of 6 the interval is still 0.61--1.0. Both sets together give 10 of 11 (0.62--0.98), so the target of 0.90 is not confirmed statistically.
+  \item \textbf{Shared rules.} The labels of the class follow the same rules as the code. The class metric therefore shows the effect of wrong fields and not agreement with a human decision.
+  \item \textbf{Record of the hash.} The hashes of the sets were noted before the runs, but the sets were committed to the repository after the runs. Git alone does not prove the order.
+  \item \textbf{One server, one model.} Speed and quality are valid for this graphics card and this model file. Larger models, 8-bit weights and other hardware have not been compared.
+  \item \textbf{Languages.} The stored summaries do not split the metrics by language. The share of replies in Kazakh is measured (80 of 83 on test4), the quality of the language is not.
+  \item \textbf{Bench and operation.} The bench allows 60 s for one answer of the model, the service 30 s, and the bench does not wait for further messages. Very slow answers are therefore counted more kindly than in operation.
+  \item \textbf{Chance.} The model is not deterministic. Three repeats show a small spread, but a corrected dialogue can still go differently next time.
+\end{itemize}
+
+\subsection{What was not done}
+\label{sec:notdone}
+Several planned checks were not carried out: the comparison with a hosted reference model (E2), different settings of the retrieval (E3), 4-bit against 8-bit weights (E4), other hardware (E5), the ablations of validation and output format (A1, A2), the baseline of the human manager, WhatsApp with a real number, installation on a second machine, the automatic check of every change in the repository, and a trial with real customers.
+\todoM{что из этого сделано к защите; если был реальный пилот: даты, число диалогов, согласие, результат; отзыв менеджера RUKUS и руководителя}
+
+\section{Conclusions of the chapter}
+On new synthetic dialogues the agent fills complete cards more often than a single prompt, a script or the code without a model, and on test4 this difference is statistically significant. The targets for the fields, the class, valid output, automatic fact check and injections are reached. The target for the first reply was reached before the pause for quick messages was added and has to be measured again. The target for the handoff is reached by the numbers but not confirmed because of the small sample. The results describe synthetic dialogues on one server. Whether they hold for real customers has to be shown by a pilot.

@@ -1,0 +1,23 @@
+\begin{tikzpicture}[uc/.style={ellipse,draw=boxline,fill=boxfill,align=center,inner sep=1.5pt,text width=33mm,minimum height=9mm},actor/.style={ext,rounded corners=8pt,minimum width=20mm}]
+\node[uc] (u1) at (0,0) {Send a message};
+\node[uc] (u2) at (0,-1.35) {Answer, correct,\\cancel};
+\node[uc] (u3) at (0,-2.7) {Ask about a product};
+\node[uc] (u4) at (0,-4.05) {Ask for a person};
+\node[uc] (u5) at (5.2,0) {Extract lead data};
+\node[uc] (u6) at (5.2,-1.35) {Write the CRM card};
+\node[uc] (u7) at (5.2,-4.05) {Take over the chat};
+\node[uc] (u8) at (5.2,-2.7) {Correct the card};
+\node[uc] (u9) at (0,-5.4) {Change rules and the knowledge base};
+\node[uc] (u10) at (5.2,-5.4) {Read metrics};
+\begin{scope}[on background layer]\node[zonebox,fit=(u1)(u5)(u9)(u10),inner sep=9pt] (sys) {};\end{scope}
+\node[actor] (c) at (-4.7,-2) {Customer};
+\node[actor] (m) at (9.7,-3.4) {Manager};
+\node[actor] (o) at (-4.7,-5.4) {Operator};
+\foreach \i in {1,2,3,4} \draw (c.east) -- (u\i.west);
+\draw (m.west) -- (u7.east); \draw (m.west) -- (u8.east);
+\draw (o.east) -- (u9.west);
+\draw (o.south) -- ++(0,-0.75) -| (u10.south);
+\draw[dar] (u1) -- node[lab]{include} (u5);
+\draw[dar] (u6) -- node[lab]{extend} (u5);
+\draw[dar] (u4) -- node[lab]{triggers} (u7);
+\end{tikzpicture}

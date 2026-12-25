@@ -1,0 +1,214 @@
+\chapter{Analytical review}
+\label{ch:review}
+
+This chapter answers three questions: which solutions exist, why they do not fully meet the needs of a small supplier, and what follows for the design of an own solution.
+
+\section{The process that is being automated}
+\label{sec:process}
+
+A \emph{lead} is a person or a company that has shown interest in a product. \emph{Lead qualification} means finding out whether the interest is real, what exactly is needed and how urgent it is, so that the manager calls the right customer first. In the pilot company the process has four steps: the customer writes, the manager asks for missing data, the manager prepares a commercial offer, and the data should be entered into the CRM.
+
+Two discussions with domain experts were held at the start of the project: with the founder of a plumbing and heating supplier in Astana, the first candidate for the pilot, and with the founder of an agency that does marketing for home-service companies in the United States. Both described the same difficulty: one manager, many requests and slow replies. A content brief of the first company showed how requests arrive: a video asks viewers to send a keyword, a photo and sizes. The first message is therefore short and rarely contains technical data.
+
+In December two representatives of \PC{} filled in the same questionnaire about the classes of leads, borderline cases, working hours and the use of Bitrix24. Their company sells to other companies and has few inquiries, so a lost one matters more. \Cref{tab:evidence} shows what is known and how reliable it is.
+
+\begin{table}[htb]
+\caption{Findings about the process and their status}\label{tab:evidence}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}Y L{5.0cm} L{3.4cm}@{}}
+\toprule
+Finding & Status & Requirements\\
+\midrule
+First messages are short and miss sizes & Verified in a document of the first candidate & FR-04, FR-13\\
+Inquiries are almost never entered into the CRM & Reported by both representatives of RUKUS & FR-07\\
+Few new chats a month at RUKUS & Reported; the two estimates differ (6--10 and 0--2) & none\\
+One manager cannot answer all requests in time & Reported by the first candidate and the agency, not by RUKUS & FR-07, FR-08, NFR-01\\
+A faster first reply raises the share of sales & Assumption, not tested in this work & none\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The table separates facts from opinions. Only the first row is confirmed by a document. The next three are statements of the people who do the work, and the last one remains an assumption. For this reason the project does not claim that the agent increases sales or saves hours; it measures the quality of the cards, the safety of the replies and the speed. A count of real inquiries at the client was planned and a protocol for it was written, but the data has not been collected yet.
+\todoM{если замер базовой линии у RUKUS проведён: период, число обращений, медиана времени первого ответа, доля без записи в CRM; если нет — оставить предложение выше}
+
+\section{Existing systems}
+\label{sec:analogues}
+
+Four ways to solve the problem without own development were compared: a bot built into a large CRM platform (HighLevel Conversation AI \cite{highlevel2026}); Bitrix24 with an AI application from its marketplace; MoonAI, a service from Kazakhstan that connects to Bitrix24 and other systems \cite{moonai2026}; and a pipeline built in n8n with a call to a language model \cite{n8n2026}. They cover the choices a small company really has. The pages of the products were read again on 25 December 2026. \Cref{tab:analogues} shows only what they state.
+
+\begin{table}[htb]
+\caption{Comparison of existing solutions with the project}\label{tab:analogues}
+\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}L{2.2cm}YYYYY@{}}
+\toprule
+Criterion & HighLevel Conversation AI & Bitrix24 with an AI app & MoonAI & n8n with an LLM & This project\\
+\midrule
+Channels & SMS, e-mail, WhatsApp, Instagram, chat & Telegram, WhatsApp, site chat & WhatsApp, Telegram, Instagram, site chat & Telegram and others & Telegram; WhatsApp only with a fake server\\
+CRM & same platform & fills fields of leads and deals & contact, deal, stage, tasks & Bitrix24 by HTTP requests, built by hand & Bitrix24 adapter, mock CRM\\
+Checks of the fields & not stated & not stated & not stated & JSON schema; the rest by hand & schema and comparison with the customer's words\\
+Handoff to a person & ready scenarios, the bot pauses & by keywords, to an employee & an operator can join at any time & built by hand & triggers in code, then silence\\
+Published quality & test tool for the owner, no results & not found & \enquote{98.8\% accuracy}, no method given & tool for own data & metrics, baselines, data in the repository\\
+Control of data and prompts & closed platform & closed application & closed service, hosted models & own server possible & own server, local model\\
+Languages & configured, list not found & not stated & Kazakh, Russian, Uzbek, English & depends on the model & Russian, Kazakh (weaker)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The table needs careful reading. The cells about the products repeat what the vendors write; none of the products was installed or tested here. \enquote{Not stated} and \enquote{not found} mean that the pages that were read do not say it. They do not prove that the function is absent.
+
+Three conclusions follow. First, the function itself is already sold, also in Kazakhstan and in Kazakh. The need is real, and this project cannot claim to be the first. Second, some products now help the owner to test his bot, but no reviewed vendor publishes a measured quality of lead qualification together with the method and the data. A buyer has to trust the advertisement or build a test himself. Third, there is a choice between control and effort: the ready services work in the cloud of the vendor, while a self-hosted pipeline gives control over the data, but the rules, the checks and the test sets have to be built. The project has its own weak sides next to these products: one CRM, one working channel, no real customers yet and a slow graphics card. The disadvantages it has to remove are listed in \cref{tab:gaps}.
+
+\begin{table}[htb]
+\caption{Disadvantages of the existing solutions and the answer of the project}\label{tab:gaps}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}YY@{}}
+\toprule
+Disadvantage & Answer in the design\\
+\midrule
+Quality is not measured or not published & Test bench with metrics, baselines and confidence intervals\\
+Conversation text goes to an external AI service & Local open-weight model\\
+The model may name a wrong price & Prices are written by code from the price list; replies are checked\\
+No control over the order of the dialogue & State machine in code\\
+A change of the business needs a new bot & Configuration profile for each client\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Methods from the literature}
+\label{sec:literature}
+
+\subsection{Search and selection}
+\label{sec:search}
+The review covers agents, task-oriented dialogue, retrieval-augmented generation (RAG), reliability and security, local use of small models, evaluation and lead scoring. The sources were collected in two steps. The first 20 works were chosen by topic and by the references of key papers. In the second step, on 25 December 2026, seven queries for 2023--2026 were run in IEEE Xplore, arXiv, ACL Anthology, OpenAlex and Semantic Scholar, and in Crossref for the works of ACM. \Cref{tab:search} shows the selection.
+
+\begin{table}[htb]
+\caption{Selection of works in the search of 25 December 2026}\label{tab:search}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}Yrr@{}}
+\toprule
+Step & Left & Removed\\
+\midrule
+Viewed results of all queries (the first 25 of each query and database) & 953 & \\
+After the removal of duplicates by DOI and title & 760 & 193\\
+After removing works that were already in the list & 756 & 4\\
+After the check of the title & 109 & 647\\
+After the check of the abstract & 17 & 92\\
+After the check of the text and the quality score & 11 & 6\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Included were peer-reviewed works in English with a described method and measured results. Preprints without a reviewed version, works from distant fields and works without measurements were excluded. Each remaining work got 0--2 points for peer review, reproducibility, closeness to the task and clear metrics. The complete protocol with the query strings is in the file \code{docs/30} of the repository. The search has a gap: Scopus and Web of Science need the subscription of the university, and ACM Digital Library and Google Scholar refused automatic access. \enquote{Not found} below is limited by this.
+\todoM{поиск в Scopus и Web of Science через доступ университета (строки запросов готовы в docs/30, раздел 30.9): дата, число найденных, новые работы}
+
+\subsection{Agents and lead qualification}
+ReAct showed that a model solves tasks better when it alternates reasoning with calls of tools \cite{yao2023react}. Toolformer trained a model to decide by itself when to call an API \cite{schick2023toolformer}, and ToolLLM did the same for thousands of real interfaces \cite{qin2024toolllm}. The survey of Wang et al. describes the common parts of an agent: a profile, memory, planning and action \cite{wang2024survey}. The benchmark $\tau$-bench judges an agent by the final state of the database and not by the beauty of its answers \cite{yao2025tau}. This project takes over the last idea: the main metric is the correctness of the final lead card.
+
+A free choice of tools is powerful but hard to predict. In a sales dialogue there are only three useful actions: search the knowledge base, write the card, call a manager. When the set of actions is this small, code can decide when to perform them, and the model needs no tools at all.
+
+The closest system was described by Raffella and Prince Mary: a local model with 3 billion parameters and a state machine qualifies leads and stores them \cite{raffella2026}. The idea of this project is therefore not new. According to the abstract (the full text was not available), complex questions go to a hosted model, and only the response time is reported. The correctness of the fields, invented facts and the handoff are not mentioned. Su et al. measure how well models persuade a simulated customer \cite{su2026sales}, which is a different task. In lead scoring, Wu et al. reviewed 44 studies and distinguish rules from predictive models \cite{wu2024lead}; González-Flores et al. trained such models on CRM records of a B2B company \cite{gonzalez2025}. Predictive scoring needs a history of leads with known results. The pilot client has almost no records, so only rules taken from the people who sell are possible. They are also easier to explain.
+
+\subsection{Can a small model fill the card?}
+Hudeček and Dušek found that language models are weaker than specialised systems at tracking the exact state of a dialogue, although they give good replies when the state is known \cite{hudecek2023}. Li et al. obtained better tracking by presenting the task as a function call \cite{li2024fnctod}, and Aguirre et al. by fine-tuning a model with 8 billion parameters, for which labelled dialogues are needed \cite{aguirre2025}. For smaller models the starting point is low. Kavathekar et al. tested five models with 1.3 to 3.8 billion parameters without examples, and only one of them produced any valid JSON \cite{kavathekar2025}. They did not force the format during generation.
+
+This project takes that other way: the server allows only output that matches the schema. Whether a forced format harms the content is disputed. Tam et al. found a loss in reasoning tasks \cite{tam2024format}. Kumar et al. answer that the order of the fields decides: in their test a model with 4 billion parameters solved 83.5\% of arithmetic tasks when the reasoning came first and 27.5\% when the answer came first \cite{kumar2026tax}. Neither work measures the extraction of fields. The consequences are a flat schema, rules in code for everything that needs reasoning, for example the class, and separate metrics for valid JSON and for correct fields. A four-bit model fits a small graphics card; Lin et al. showed that such weights keep most of the quality \cite{lin2024awq}, but for another method of quantization than the one used here.
+
+\subsection{Does retrieval stop invented facts?}
+Language models produce fluent statements without a source \cite{ji2023hallucination}. The usual remedy is to find relevant fragments in a knowledge base and to give them to the model with the question \cite{lewis2020rag,gao2023rag}. Models use information in the middle of a long context poorly \cite{liu2024lost}, so a few short fragments are better than a whole catalogue.
+
+Newer results limit this remedy. When a database returned nothing suitable, models invented a result in 30.5\% of the turns; exact instructions reduced this to 15.3\% but not to zero \cite{alijanpour2026}. Singha Roy reports that a language model as a judge finds only about a quarter of invented numbers, while a plain comparison of numbers finds all of them with some false alarms \cite{singha2026} (abstract only). For a supplier a single wrong price is worse than no answer. This leads to a stricter rule than in most of the literature: the model may not name prices, code writes them, and numbers in a reply are checked by code. For the same reason metrics that need a language model as a judge, such as those of RAGAs \cite{es2024ragas}, are not used for prices.
+
+\subsection{Security}
+Greshake et al. described how text that a model reads can change its behaviour \cite{greshake2023}. Liu et al. compared defences and found none that was sufficient alone \cite{liu2024injection}. Zhan et al. broke all eight tested defences with attacks made for them \cite{zhan2025adaptive}. The OWASP list names prompt injection as the first risk of such applications \cite{owaspllm2025}. A customer message is untrusted by definition, and a set of failed probes shows resistance only to these probes. The main protection must therefore be outside the model: if it cannot write to the CRM, change the class or name a price, a successful injection can only spoil the wording of a reply.
+
+\subsection{Kazakh}
+The embedding model bge-m3 was trained for many languages \cite{chen2024m3}, but its paper gives no results for Kazakh. Mansurova et al. closed this question: it was the best of the tested retrievers for Kazakh and found the correct passage among the first ten in 92.9\% of cases \cite{mansurova2025}. The language models themselves are weaker. In KazMMLU the best hosted models reach about 77\%, and an open model with 7 billion parameters 47.8\% \cite{togmanov2025}. Neither work tests a model with 4 billion parameters or a dialogue. Free Kazakh text of a small model cannot be trusted, and prepared texts are needed.
+
+\subsection{How far can automatic evaluation be trusted?}
+Zheng et al. showed that a strong model can judge the answers of others, with systematic errors such as a preference for longer answers \cite{zheng2023judge}. Gromada et al. compared such judges with real users of a sales agent: the correlation for satisfaction was 0.78 on simulated dialogues and only 0.37 on real ones \cite{gromada2026}. The lesson concerns this project too. Fields, classes and handoffs are compared here with labels and not with the opinion of a model, but the dialogues are synthetic. They can show that the system follows its rules, not how real customers react.
+
+\subsection{What is missing}
+In the databases that could be searched, no work was found that turns messenger conversations in Russian and Kazakh into checked CRM cards, runs completely on hardware a small company can own, and measures the fields, the class, the handoff and invented facts against baselines. The project works in this gap as an engineering solution. Its contribution is the engineering around a small model and the measurement, not a new model.
+
+\section{Choice of technologies}
+\label{sec:tech}
+
+\subsection{Where the language model runs}
+This is the main decision, because it determines the data protection, the cost and the possible quality. \Cref{tab:placement} compares the options.
+
+\begin{table}[htb]
+\caption{Where the language model can run}\label{tab:placement}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}YYY@{}}
+\toprule
+Criterion & A. Hosted model through an API & B. Local open-weight model & C. Local model; hosted one only as a reference in tests\\
+\midrule
+Customer data & leaves the company & stays on own server & stays; the reference sees synthetic data only\\
+Repeatable results & weak, the provider can change the model & strong, the file and its digest are fixed & strong\\
+Expected quality & high & lower & measured against the reference\\
+Cost & per request & hardware, electricity & small budget for tests\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Option C was chosen. Conversations contain names and phone numbers, and the project must be repeatable by another person. The weaker quality of a small model is the price of this choice, and Chapters~\ref{ch:design} and~\ref{ch:impl} show how code compensates for it. The comparison with a hosted reference model is prepared but has not been run, so the size of the loss is unknown.
+
+\subsection{Model}
+A candidate had to meet five criteria: a licence that allows commercial use; a size that fits the graphics card with a context of at least 8 thousand tokens; an available quantized build with a fixed digest; support for Russian; and output by a JSON schema. The server has a GTX 1650 Super with 4~GB of memory, which leaves models of 3--4 billion parameters. Three candidates were compared on 16 development dialogues with the price list of the pilot client (\cref{tab:models}).
+
+\begin{table}[htb]
+\caption{Interim comparison of models, 21 December 2026 (16 development dialogues, one run)}\label{tab:models}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}Yccc@{}}
+\toprule
+Indicator & qwen2.5:3b & qwen3.5:4b & qwen3:4b\\
+\midrule
+Field F1 & 0.929 & 0.929 & 0.943\\
+Dialogues that reached confirmation & 0.769 & 0.769 & 0.538\\
+Handoff precision / recall & 1.0 / 1.0 & 1.0 / 1.0 & 0.5 / 1.0\\
+Class by the rules in code, macro-F1 & 1.0 & 1.0 & 0.925\\
+Class proposed by the model itself, macro-F1 & 0.381 & 0.639 & 0.615\\
+Turn time p50 / p95, s & 8.8 / 10.4 & 10.3 / 11.9 & 12.3 / 15.3\\
+Licence & research only & Apache-2.0 & Apache-2.0\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On 16 dialogues one dialogue changes a share by 0.06--0.08, so the table does not show which model is best. The two leading models have the same field F1. The licence decided: the licence of qwen2.5:3b does not allow commercial use, qwen3.5:4b has the Apache-2.0 licence. On 23 December the prototype was moved to qwen3.5:4b. The table shows one more thing. The class computed by rules is much closer to the labels than the class proposed by any of the models. This confirms the decision to compute the class in code. (The rules had been tuned on the same dialogues, so the value 1.0 is optimistic.)
+
+\subsection{Other components}
+\Cref{tab:tech} lists the other decisions with the alternatives that were considered.
+
+\begin{table}[htb]
+\caption{Technologies and rejected alternatives}\label{tab:tech}
+\tabfont
+\begin{tabularx}{\textwidth}{@{}L{2.5cm}L{3.2cm}L{3.2cm}Y@{}}
+\toprule
+Decision & Chosen & Alternatives & Reason\\
+\midrule
+Model server & Ollama & llama.cpp server, vLLM & quantized models on 4~GB, JSON schema output, simple change of the model\\
+Facts & search in a knowledge base & whole catalogue in the prompt; fine-tuning & a long context is used poorly \cite{liu2024lost}; prices change often\\
+Vector store & Qdrant & pgvector, FAISS & collections with aliases allow a safe update of the knowledge base\\
+Embeddings & bge-m3, local & multilingual E5, hosted API & many languages \cite{chen2024m3}; the text stays on the server\\
+Dialogue control & own state machine & LangGraph, n8n, Make & seven states; full control and tests\\
+Server & Python, FastAPI & Node.js & typed schemas, libraries for models and evaluation\\
+Database & PostgreSQL & SQLite, MongoDB & transactions, unique keys\\
+Queue & Redis & answer inside the webhook; RabbitMQ & fast acceptance of messages with one small service\\
+Channels & Telegram Bot API \cite{telegram2026}, WhatsApp Cloud API \cite{meta2026} & unofficial libraries & official interfaces, no risk of a ban\\
+CRM & Bitrix24 REST API \cite{bitrix2026} & amoCRM, own CRM & used by the pilot client\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two choices deserve a comment. A framework such as LangGraph gives a ready graph of states, but for seven states it adds a large dependency with its own concepts and makes the tests harder. Low-code tools such as n8n give a fast start, but versions and tests are weak, and the main part of the work would then be a configuration of somebody else's product. The price of the own state machine is that retries, storage of the state and traces are own code that has to be maintained.
+
+\FloatBarrier
+\section{Conclusions of the chapter}
+\label{sec:review-conclusions}
+
+\begin{enumerate}
+  \item Commercial products already qualify leads, but none of the reviewed vendors publishes a measured quality together with the method and the data, and the ready services keep the conversations in their own cloud.
+  \item The literature supports four design principles: an explicit state outside the model \cite{hudecek2023,li2024fnctod}; a few short retrieved fragments instead of a long context \cite{liu2024lost,lewis2020rag}; no actions by the model on the basis of untrusted text \cite{greshake2023,zhan2025adaptive}; evaluation by the final state \cite{yao2025tau}.
+  \item A local four-bit model of about 4 billion parameters fits the available hardware. It has to be supported by code: schema validation, checks of the fields, prices from the price list and rules for the class.
+  \item From this follow the requirements in the next chapter. The most important ones are the typed lead schema (FR-05), the class with clear rules (FR-06), handoff (FR-08), no invented prices (FR-09), data locality (NFR-04, NFR-09), safety (NFR-05) and measured quality (FR-06, FR-11).
+\end{enumerate}

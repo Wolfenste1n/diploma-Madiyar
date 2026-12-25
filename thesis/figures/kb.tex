@@ -1,0 +1,14 @@
+\begin{tikzpicture}[b/.style={bx,text width=29mm,font=\scriptsize,inner sep=3pt},node distance=8mm]
+\node[b,ext] (a) {Price list (xlsx, csv)\\or FAQ (md)};
+\node[b,right=of a] (p) {Parse rows\\and sections};
+\node[dec,font=\scriptsize,right=of p] (c) {columns, prices,\\duplicates ok?};
+\node[b,below=11mm of c] (n) {One fragment per\\product or answer};
+\node[b,left=of n] (e) {Vectors (bge-m3),\\new collection};
+\node[dec,font=\scriptsize,left=of e] (s) {smoke test\\$\geq$ 80\,\%?};
+\node[b,below=11mm of s] (k) {Switch the alias,\\keep the old version};
+\node[b,ext,below=11mm of n] (r) {Report with line\\numbers; the live\\version stays};
+\draw[ar] (a) -- (p); \draw[ar] (p) -- (c); \draw[ar] (c) -- node[lab,right]{yes} (n); \draw[ar] (n) -- (e); \draw[ar] (e) -- (s);
+\draw[ar] (s) -- node[lab,right]{yes} (k);
+\draw[ar] (s.south east) -- node[lab,sloped]{no} (r.west);
+\draw[ar] (c.east) -- node[lab,above]{no} ++(0.55,0) |- (r.east);
+\end{tikzpicture}
