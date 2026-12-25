@@ -47,7 +47,7 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-18 | The same advice asked twice | A new answer or a handoff of the question | The same long text word for word | Low | Prepared advice is sent once in a dialogue |
 | D-19 | "пеноплекс", "50", "20 листов" one after another | One answer | Three answers in a row | Medium | Messages of one burst are joined (DIP-46); `test_burst_gets_one_answer_with_all_the_data` |
 | D-20 | "мне то же самое, что в прошлый раз" | The last request is used | "Какой материал вас интересует?" | Low | `test_same_as_last_time` |
-| D-21 | Evaluation of the one-prompt baseline | No field checks, as docs/09 says | The checks of the agent removed values of the baseline, mostly deadlines, so its results were too low | High for the comparison | `test_baseline_without_checks_keeps_what_the_model_wrote`; the baseline was run again, see `agent/docs/EVALUATION.md` |
+| D-21 | Evaluation of the one-prompt baseline | No field checks, as docs/09 says | The checks of the agent removed values of the baseline, mostly deadlines, so it lost complete cards (0 of 34 instead of 6) while its field F1 looked better (0.852 instead of 0.757) | High for the comparison | `test_baseline_without_checks_keeps_what_the_model_wrote`; the baseline was run again, see `agent/docs/EVALUATION.md` |
 
 ## 21.3 What the checks do not show
 
