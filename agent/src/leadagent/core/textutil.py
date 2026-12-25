@@ -186,7 +186,8 @@ _LATIN_CITY = {"astana": "Астана", "nur-sultan": "Астана", "almaty":
 
 def normalize_city(value: str) -> str:
     """Bring a city written by the model to one spelling: Cyrillic letters, known Latin names translated."""
-    v = re.sub(r"^\s*(г\.|город)\s*", "", (value or "").strip(), flags=re.IGNORECASE)
+    v = re.sub(r"^\s*(г\.|город|посёлок|поселок|пос\.|село|с\.)\s*", "", (value or "").strip(), flags=re.IGNORECASE)
+    v = re.sub(r"(?i)\s+(?:қала|кала|кент|ауыл)\w*$", "", v)  # "Шу каласы", "Арқалық қаласына"
     if not v:
         return ""
     latin = _LATIN_CITY.get(v.lower())
@@ -341,7 +342,9 @@ def deadline_in(text: str, today: date) -> str:
 def _dated(low: str, today: date) -> str:
     """The deadline given as a period, a date or a month."""
     span = r"(?:\s*[-–]\s*(\d{1,3}))?"
-    m = (re.search(rf"(?:через|в\s+течение|за)\s+{_N}{span}\s+(?:дн|ден|день|сут)", low)
+    if re.search(r"(?<!\w)ай(?:дан)?\s+кей[іи]н|(?<!\w)айдан\s+со[ңн]", low):
+        return "planning"  # "бір айдан кейін"
+    m = (re.search(rf"(?:через|в\s+течение|за|ближайш\w+)\s+{_N}{span}\s+(?:дн|ден|день|сут)", low)
          or re.search(rf"{_N}{span}\s+күн", low))
     if m:
         return "this_week" if _larger(m) <= 7 else "planning"

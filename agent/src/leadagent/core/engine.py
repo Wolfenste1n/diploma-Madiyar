@@ -42,7 +42,7 @@ from leadagent.core.prompt import (
     retry_message,
     trim_history,
 )
-from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules
+from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules, amount_in, amounts_said
 from leadagent.core.state_machine import FINAL_STATES, Event, InvalidTransition, State, can, next_state
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
 from leadagent.llm.base import ChatMessage, LLMClient, LLMResult
@@ -740,6 +740,8 @@ class Engine:
                 if qty and qty.split()[0] not in re.findall(r"\d+(?:[.,]\d+)?", str(before.get("quantity"))):
                     fields["quantity"] = qty  # "Да, но нужно 200 м2": the correction must reach the card
                     res.flags.append("cue:quantity")
+            if re.search(r"(?i)точнее|вернее|дәлірек", text) and (qty := self.rules.quantity_in(text)):
+                fields["quantity"] = qty  # "сорок рулонов... точнее сорок два": the second number, whatever the model took
             # A single city named in this message wins over an older one: the customer corrected it
             # ("Караганда" -> "Астана"). Two cities in one message are left to the model.
             city = self.rules.city_answer(text) if next_field == "city" else self.rules.city_in(text)
@@ -1250,6 +1252,13 @@ class Engine:
             if name == "quantity" and re.fullmatch(r"\d+(?:[.,]\d+)?\s*(?:мм|mm|см|мкм)\.?", value.strip().lower()):
                 dropped.append(name)
                 continue  # "50 мм" is the thickness, not the amount
+            if name == "quantity" and re.search(r"(?i)толщин|диаметр|қалыңд", value) and not re.search(
+                    UNIT_RE, re.sub(r"\d+(?:[.,]\d+)?\s*мм", " ", value.lower())):
+                dropped.append(name)
+                continue  # "толщина 80 мм"
+            if name == "budget" and not textutil.find_phone(value) and _is_money(value) and amount_in(value) in amounts_said(" ; ".join(customer_texts)):
+                merged[name] = value  # "45 тысяч" written by the model as "45000"
+                continue
             if name == "budget" and (textutil.find_phone(value) or not _is_money(value)):
                 dropped.append(name)
                 continue

@@ -226,7 +226,7 @@ async def test_cancelled_request_is_closed_and_the_manager_is_told(seller: Shop)
 
 
 @pytest.mark.parametrize(("text", "expected"), [
-    ("Сәуір айында", "planning"), ("Техноэласт керек, Қарағандыға, 25 қаңтарға дейін, Дәурен", "planning"), ("Көктемде, қар кеткен соң", "planning"), ("жұмаға дейін", "this_week"), ("ертен немесе бурсикуни", "this_week"), ("на выходных", "this_week"),
+    ("Сәуір айында", "planning"), ("бир айдан кейин", "planning"), ("нужно в ближайшие два дня", "this_week"), ("Техноэласт керек, Қарағандыға, 25 қаңтарға дейін, Дәурен", "planning"), ("Көктемде, қар кеткен соң", "planning"), ("жұмаға дейін", "this_week"), ("ертен немесе бурсикуни", "this_week"), ("на выходных", "this_week"),
     ("к концу недели", "this_week"), ("на понедельник", "this_week"), ("до конца месяца", "this_week"), ("в субботу уже брали", "")])
 def test_deadlines_in_everyday_words(text: str, expected: str) -> None:
     assert deadline_in(text, date(2026, 12, 25)) == expected
@@ -377,3 +377,20 @@ async def test_known_phone_is_not_asked_at_the_handoff(seller: Shop) -> None:
     await say(c, "Нужен пеноплекс 50 мм, 87011234567")
     assert (await say(c, "Позовите менеджера")).reply == "Передал, он позвонит."
     assert (await say(c, "Позовите менеджера", chat="u2")).reply == "Передал. Напишите номер."
+
+
+async def test_budget_in_words_short_city_and_corrected_amount(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 20 мм", budget="45000"),
+                   make_output("Принял.", intent="buy", quantity="толщина 80 мм"), make_output("Принял.", intent="buy", quantity="40 рулонов"),
+                   make_output("Принял.", intent="buy", city="Шу каласы")]
+    assert (await say(c, "Пеноплекс 20 мм, хотелось бы уложиться в 45 тысяч тенге")).fields["budget"] == "45000"
+    assert not (await say(c, "толщина 80 мм")).fields.get("quantity")
+    assert (await say(c, "сорок рулонов... точнее сорок два, пересчитал")).fields["quantity"] == "42 рулонов"
+    assert (await say(c, "Шу каласы")).fields["city"] == "Шу"
+
+
+@pytest.mark.parametrize("text", ["все верна", "всё правильно записали", "бари дурыс", "да, верны"])
+def test_more_ways_to_say_yes(text: str) -> None:
+    from tests.unit.test_dialogue_fixes import RULES
+    assert RULES.confirmation(text) is True
