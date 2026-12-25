@@ -42,7 +42,7 @@ from leadagent.core.prompt import (
     retry_message,
     trim_history,
 )
-from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules
+from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules, amount_in, amounts_said
 from leadagent.core.state_machine import FINAL_STATES, Event, InvalidTransition, State, can, next_state
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
 from leadagent.llm.base import ChatMessage, LLMClient, LLMResult
@@ -124,8 +124,8 @@ _FEMININE = {"приняла": "принял", "записала": "записа
 
 
 def _without_lead_in(text: str) -> str:
-    said = re.sub(r"(?i)^(?:(?:ну|ладно|тогда|ок|хорошо|давайте|да|нужен|нужна|нужно|нужны|надо|мне|нам|беру|возьм\w+|запиши\w*|здравствуйте|добрый\s+день)"
-                  r"[\s,!.]+)+", "", " ".join(text.split()))
+    said = re.sub(r"(?i)^(?:(?:понял\w*|понятно|ну|ладно|тогда|ок|хорошо|давайте|да|нужен|нужна|нужно|нужны|надо|мне|нам|беру|возьм\w+|запиши\w*|здравствуйте|добрый\s+день)"
+                  r"[\s,!.:]+)+", "", " ".join(text.split()))
     return re.sub(r"\s+([,.;])", r"\1", said).strip(" ,.")[:140]
 
 
@@ -740,6 +740,8 @@ class Engine:
                 if qty and qty.split()[0] not in re.findall(r"\d+(?:[.,]\d+)?", str(before.get("quantity"))):
                     fields["quantity"] = qty  # "Да, но нужно 200 м2": the correction must reach the card
                     res.flags.append("cue:quantity")
+            if re.search(r"(?i)точнее|вернее|дәлірек", text) and (qty := self.rules.quantity_in(text)):
+                fields["quantity"] = qty  # "сорок рулонов... точнее сорок два": the second number, whatever the model took
             # A single city named in this message wins over an older one: the customer corrected it
             # ("Караганда" -> "Астана"). Two cities in one message are left to the model.
             city = self.rules.city_answer(text) if next_field == "city" else self.rules.city_in(text)
@@ -1250,6 +1252,13 @@ class Engine:
             if name == "quantity" and re.fullmatch(r"\d+(?:[.,]\d+)?\s*(?:мм|mm|см|мкм)\.?", value.strip().lower()):
                 dropped.append(name)
                 continue  # "50 мм" is the thickness, not the amount
+            if name == "quantity" and re.search(r"(?i)толщин|диаметр|қалыңд", value) and not re.search(
+                    UNIT_RE, re.sub(r"\d+(?:[.,]\d+)?\s*мм", " ", value.lower())):
+                dropped.append(name)
+                continue  # "толщина 80 мм"
+            if name == "budget" and not textutil.find_phone(value) and _is_money(value) and amount_in(value) in amounts_said(" ; ".join(customer_texts)):
+                merged[name] = value  # "45 тысяч" written by the model as "45000"
+                continue
             if name == "budget" and (textutil.find_phone(value) or not _is_money(value)):
                 dropped.append(name)
                 continue
@@ -1323,7 +1332,9 @@ class Engine:
         cap = self.rules.handoff_class_cap.get(reason)
         if cap and not t.forced_class:
             t.class_cap = cap
-        return await self._reply(t, res, reply or (self.rules.msg(f"handoff_{reason}", t.language) or self.rules.msg("handoff", t.language)), fields, state)
+        return await self._reply(t, res, reply or (
+            (self.rules.msg(f"handoff_{reason}_called", t.language) if fields.get("phone") else "")  # the number is known: not asked again
+            or self.rules.msg(f"handoff_{reason}", t.language) or self.rules.msg("handoff", t.language)), fields, state)
 
     def _details_grounded(self, value: str, joined: str) -> bool:
         """False for a "what is needed" value that only repeats our own question ("диаметр трубы и
@@ -1366,7 +1377,8 @@ class Engine:
 
     def _category_corrected(self, text: str) -> str:
         """"Нет, лучше минвата": the product named in a correction wins over everything said before."""
-        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ|тогда|давайте|ладно|онда)\b", text) and not re.search(
+        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ|давайте|ладно)\b", text) and not re.search(
+                r"(?i)(?:^|[.!,]\s*)(?:тогда|онда)\b", text) and not re.search(
                 r"(?i)\b(?:лучше|вместо|передумал\w*)\b", text):
             return ""
         if _ALSO_RE.search(text):
