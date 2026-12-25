@@ -1,12 +1,12 @@
 # 12. Deployment (administrator guide)
 
-This guide deploys the system on one machine (option H1, section 5.4): the services in Docker Compose, the language model in Ollama on the same host. The detailed step-by-step guide in Russian is [agent/RUNBOOK.md](../agent/RUNBOOK.md); this section is the short version. All commands are run in the folder `agent/`.
+This guide deploys the system on one machine (option H1, section 5.4): the services in Docker Compose, the language model in Ollama on the same host. The detailed step-by-step guide is [agent/RUNBOOK.md](../agent/RUNBOOK.md); this section is the short version. All commands are run in the folder `agent/`.
 
 ## 12.1 Requirements
 
 | Item | Home server | Gaming PC (optional, comparison runs) |
 |---|---|---|
-| OS | Ubuntu 24.04 LTS or newer | Ubuntu, Windows 11 or macOS (Apple Silicon) |
+| OS | Ubuntu 22.04 LTS or newer (used here: 26.04) | Ubuntu, Windows 11 or macOS (Apple Silicon) |
 | CPU / RAM | 4 cores, 16 GB | any recent, 16 GB or more |
 | GPU | NVIDIA with 4 GB for a 4B model in 4-bit | 8 GB for a 7–9B model in 4-bit |
 | Disk | SSD with 30 GB free | SSD with 20 GB free for model files |
@@ -18,11 +18,26 @@ Without a GPU the system starts too, but a reply takes much longer.
 ## 12.2 Steps on the server
 
 1. Clone the repository and go to the application: `git clone https://github.com/Wolfenste1n/diploma-Madiyar.git && cd diploma-Madiyar/agent`.
-2. Install Docker, Ollama and the models: `bash deploy/server_setup.sh`. The script also creates `.env` with random passwords. By hand: `cp .env.example .env`, set `ADMIN_TOKEN` and `POSTGRES_PASSWORD`, then `ollama pull bge-m3` and `ollama pull qwen3.5:4b`. Never commit `.env`; the variables are listed in [docs/13](13-interfaces-and-api.md#133-configuration).
+2. Install Docker, Ollama and the models: `bash deploy/server_setup.sh` (what it changes on the machine is listed below). The script also creates `.env` with random passwords. By hand: `cp .env.example .env`, set `ADMIN_TOKEN` and `POSTGRES_PASSWORD`, then `ollama pull bge-m3` and `ollama pull qwen3.5:4b`. Ollama must accept connections from the containers: copy `deploy/ollama-override.conf` as its header says, otherwise `/health` shows `llm: down`. Never commit `.env`; the variables are listed in [docs/13](13-interfaces-and-api.md#133-configuration).
 3. Put a price list and an FAQ into `kb/` (format in `kb/README.md`). For a demonstration: `cp data/kb_demo/* kb/`.
 4. Start the services: `docker compose up -d --build`. The service `migrate` creates the database schema and stops. Check: `docker compose ps` shows `api`, `worker`, `postgres`, `redis` and `qdrant` as running.
 5. Load the knowledge base: `docker compose run --rm api leadagent ingest /app/kb`. The command prints the number of products and FAQ answers and the errors with line numbers.
 6. Check: `docker compose run --rm api leadagent check` and `bash deploy/smoke_test.sh`. `curl http://127.0.0.1:8000/health` returns `"status": "ok"` with the status of the database, the queue, the model and the knowledge base. The overall status does not depend on the knowledge base, so look at `knowledge_base` separately: `empty` means that step 5 was not done.
+
+**What `server_setup.sh` changes on the machine.** Read this before you run it on a computer that has other services.
+
+- It stops if the NVIDIA driver is missing, and installs Docker and Ollama if they are missing.
+- It writes `/etc/systemd/system/ollama.service.d/override.conf` and restarts Ollama. Other settings that were in this file are kept next to it as `override.conf.bak-<date>`.
+- If `ufw` is installed, it adds rules: SSH is allowed, port 11434 is open only for the Docker networks. It does **not** turn the firewall on. Turn it on yourself with `sudo ufw enable` after the ports of your other services are allowed; until then the rules have no effect and port 11434 is reachable from the local network.
+
+**Port 8000 is taken, or a second copy on the same machine.** Set these values in `.env` before step 4:
+
+| Setting | Why |
+|---|---|
+| `API_PORT=8010` | A free port on the server. `smoke_test.sh` reads it from the same file |
+| `COMPOSE_PROJECT_NAME=leadagent-test` | Without it two clones have the same project name `agent`, that is the same containers and the same database |
+
+The image is always called `leadagent:latest`. A build in the second copy replaces the image of the first one at its next start, so do not build a test copy on the server of a working bot without a saved image (section 12.10).
 
 Several clients on one server: `bash deploy/new_client.sh <name> <profile>`, then every command goes through `bash deploy/client.sh <name> …`. Each client has its own containers, database and settings in `clients/<name>/`, which is not in git.
 
@@ -82,14 +97,65 @@ Results are written to `eval/results/<name>/` with the full configuration of the
 
 ## 12.9 Maintenance
 
-The server is updated in a quiet hour, always after a backup. The step-by-step procedure is in `agent/RUNBOOK.md`, section 11.
+The server is updated in a quiet hour, always after a backup. The step-by-step procedure is in `agent/RUNBOOK.md`. An update of the application itself is section 12.10.
 
 | Date | What was done | Result |
 |---|---|---|
 | 21.12.2026 | System packages, NVIDIA driver 595 → 620.73.04, Ollama 0.40.14 → 0.40.25, monitoring images. Images of PostgreSQL, Redis and Qdrant unchanged | After the reboot all containers run, no failed services, `/health` is ok; qwen2.5:3b is 100% on the GPU, about 74 tokens/s in a single short request |
 | 23.12.2026 | The bot moved from qwen2.5:3b to qwen3.5:4b (8k context, all layers on the GPU, reasoning off) | `/health` is ok, five test dialogues through `/chat` finished as expected |
+| 24–25.12.2026 | Updates of the application by section 12.10, the last one on 25 December at 09:05 with the code of DIP-42 to DIP-48 | `/health` is ok; an image and a copy of the database are kept for every step |
 
 Lessons:
 
 - The Ollama installer overwrites `ollama.service`; own settings are kept only in the drop-in directory `ollama.service.d/`.
 - After a reboot Ollama could start before the NVIDIA driver and run on the CPU (replies took 11–24 s instead of about 8 s). The drop-in now waits for the driver (`agent/deploy/ollama-override.conf`).
+
+## 12.10 Release, update, rollback
+
+A **release** is a tag in git (`readiness-1` is the next one) with an entry in [CHANGELOG.md](../CHANGELOG.md). An **update** is the replacement of the running version on the server. `<client>` is the name of the stack; for a single installation use `docker compose` instead of `bash deploy/client.sh <client>`.
+
+### Release
+
+1. All pull requests of the release are merged. On `main`: `pytest -q`, `ruff check src tests`, `mypy src` without errors.
+2. If the dialogue rules changed: the development dialogues are run with the working model and the replies are read.
+3. The version in `agent/pyproject.toml` and the section "Unreleased" of the changelog are updated in a pull request.
+4. `git tag -a readiness-1 -m "..."` on the merge commit, then `git push origin readiness-1`.
+5. The version is installed from a new clone by section 12.2 and the smoke test passes.
+
+No release after `prob-period-1` exists yet. On 25 December 2026 the working bot runs code from pull requests that are not merged; before the tag the server is updated from `main`, so that the tag and the running version are the same.
+
+### Update
+
+1. Save the image, the code with the settings and the database. The copies contain the settings of the client, so they are readable only by the administrator and never go to git.
+
+```
+T=$(date +%Y%m%d-%H%M); B=~/leadagent-backups; mkdir -p $B
+docker tag leadagent:latest leadagent:before-$T
+tar czf $B/code-$T.tgz src migrations deploy clients requirements.txt pyproject.toml Dockerfile docker-compose.yml
+chmod 600 $B/code-$T.tgz
+bash deploy/client.sh <client> exec -T postgres pg_dump -U leadagent -d leadagent --format=custom > $B/db-$T.dump
+ls -l $B/db-$T.dump        # stop here if the file is empty
+```
+
+2. Get the new code: `git fetch --tags && git checkout <tag>`. Compare the settings of the client with the new profile and add the new keys (docs/13).
+3. Build and start: `bash deploy/client.sh <client> --profile telegram up -d --build`. The service `migrate` applies the new migrations before the bot starts.
+4. Check: `curl http://127.0.0.1:<API_PORT>/health` returns `"status":"ok"`; `bash deploy/client.sh <client> logs --since 5m migrate worker telegram` has no errors; one test message gets a reply and its card is in the CRM.
+
+Messages that arrive in Telegram during the restart are kept by Telegram and are answered after the start.
+
+### Rollback
+
+Used when the check fails or when the replies became worse.
+
+1. Stop the services that write: `bash deploy/client.sh <client> --profile telegram stop api worker telegram`.
+2. If the update added a migration, undo it while the new code is still in place. Example for a return to the state before `0003`:
+
+```
+bash deploy/client.sh <client> run --rm --no-deps api python -c "from leadagent.db.migrate import downgrade; downgrade('0002')"
+```
+
+3. Return the code with the settings and the image: `tar xzf $B/code-$T.tgz` and `docker tag leadagent:before-$T leadagent:latest`. Remove the files of the new migration from `migrations/versions/`.
+4. Only if the data are damaged: restore the database (section 12.6). **Requests that came after the update are lost in this case**, so without a reason this step is left out.
+5. Start without a build: `bash deploy/client.sh <client> --profile telegram up -d`, then check as after an update.
+
+**State of the check.** The update was carried out on the working server ten times with a saved image on 24 and 25 December. The rollback is prepared as a script with the same steps, but it has not been needed and has not been rehearsed. A rehearsal on a separate stack is planned before `readiness-1`.

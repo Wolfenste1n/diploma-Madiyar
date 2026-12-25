@@ -38,6 +38,24 @@ Optional steps: a photo of a specification (immediate handoff, HOT); "ой, от
 
 Step 9 reproduces what happens when Telegram sends the same update twice (for example, after a restart before the bot has confirmed it). The same protection is covered by the automatic test `test_redelivered_message_is_ignored`.
 
+### The same demonstration without the client's data
+
+The configuration, the price list and the portal of the client are not in the repository. Anybody can repeat the scenario with the example profile and invented prices, from the folder `agent`:
+
+```bash
+bash deploy/new_client.sh demo technical_insulation      # settings in clients/demo, CRM_ADAPTER=mock by default
+bash deploy/client.sh demo up -d --build
+bash deploy/client.sh demo run --rm api leadagent ingest /app/kb
+```
+
+- **Without tokens.** Open the test chat at `http://127.0.0.1:<API_PORT from clients/demo/.env>` and enter `ADMIN_TOKEN` from the same file. The cards are written to `/app/data/mock_crm.jsonl` in the container instead of Bitrix24.
+- **Step 9** for the test chat: `bash deploy/client.sh demo run --rm api leadagent redeliver test <chat id>`.
+- **Step 12** without Telegram: `POST /handoff/<conversation id>/reply` with the admin token (docs/13); the conversation id is shown by `GET /conversations?state=Handoff`.
+- **With Telegram:** put the token of an own test bot into `clients/demo/.env` and start `bash deploy/client.sh demo --profile telegram up -d`.
+- **What is different:** the prices are examples, the company is called ТеплоДемо, there are no buttons until `buttons` is filled in, no price list file is sent, and there is no deal with stages and a task, because these belong to Bitrix24. The words of the replies can differ, because the model writes a part of them.
+
+This variant was put together from the commands above on 25 December 2026; the complete dialogue of 20.2 was not run with it.
+
 ## 20.3 Rehearsal on 12 December 2026
 
 A full dialogue was run on the home server through the Telegram bot with the test Bitrix24 portal (building materials configuration, before the switch to RUKUS).
@@ -51,4 +69,4 @@ A full dialogue was run on the home server through the Telegram bot with the tes
 
 ## 20.4 Recording
 
-The demonstration is recorded as a screen video; the Bitrix24 deal and the terminal output of step 9 are kept as screenshots and linked in DIP-12.
+No recording exists yet. It will be made at the live demonstration: a screen video, screenshots of the Bitrix24 deal and of the terminal output of step 9, linked in DIP-12. Only invented customers and a test portal are shown.

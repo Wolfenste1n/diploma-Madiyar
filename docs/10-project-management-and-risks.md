@@ -1,10 +1,12 @@
 # 10. Project management and risks
 
+State on 25 December 2026. This section describes how the work is organised. The current plan, dates and progress are kept in one place, [docs/24](24-plan-and-progress.md), the milestones in [docs/22](22-project-charter.md) (section 22.8) and the risks with costs in [docs/23](23-risk-register.md).
+
 ## 10.1 Repository and tracker
 
-- Git repository: [github.com/Wolfenste1n/diploma-Madiyar](https://github.com/Wolfenste1n/diploma-Madiyar), version for this report: tag [prob-period-1](https://github.com/Wolfenste1n/diploma-Madiyar/tree/prob-period-1).
-- YouTrack project DIP: [madiyar-diploma.youtrack.cloud](https://madiyar-diploma.youtrack.cloud/dashboard?id=177-0).
-- Conventions: branch `DIP-<n>-<slug>`, commit message `DIP-<n>: <what changed>`, one pull request per task that references the YouTrack task and states how the work was checked; the supervisor reviews significant changes at checkpoints. Tags: `prob-period-1`, then one tag per later submission.
+- Git repository: [github.com/Wolfenste1n/diploma-Madiyar](https://github.com/Wolfenste1n/diploma-Madiyar). The version of pre-defense 1 is the tag [prob-period-1](https://github.com/Wolfenste1n/diploma-Madiyar/tree/prob-period-1); the next tag is `readiness-1`. What changed since then is listed in [CHANGELOG.md](../CHANGELOG.md).
+- YouTrack project DIP: [madiyar-diploma.youtrack.cloud](https://madiyar-diploma.youtrack.cloud/dashboard?id=177-0). The project is not public: a reader needs an account.
+- Conventions: branch `DIP-<n>-<slug>`, commit message `DIP-<n>: <what changed>`, a pull request that references the YouTrack task and states how the work was checked; the supervisor reviews significant changes at checkpoints. One tag per submission.
 
 ## 10.2 Responsibilities
 
@@ -12,69 +14,60 @@
 |---|---|
 | Student (Madiyar Kenzhebayev) | Analysis, design, code, evaluation, documentation, all YouTrack tasks |
 | Supervisor (Zhanna B. Sadirmekova) | Reviews key deliverables at agreed checkpoints |
-| Experts and client | Discussions, approval of requirements, anonymized dialogues |
+| Two representatives of the pilot client | Answers about the process and the rules, price list; later labels of a sample and consent for dialogues |
+| Domain experts | Discussions in October |
 
-## 10.3 Task plan (YouTrack project DIP)
+The contribution of the student with evidence is described in [docs/31](31-contribution-statement.md).
 
-<!-- widths: 8,46,10,12,12,12 -->
-| ID | Task | Priority | Due date | Assignee | State |
-|---|---|---|---|---|---|
-| DIP-1 | Create repository and README | Critical | 2026-10-13 | Student | see YouTrack |
-| DIP-2 | Set up YouTrack and create tasks | Critical | 2026-10-13 | Student | see YouTrack |
-| DIP-3 | Project proposal | Major | 2026-10-13 | Student | see YouTrack |
-| DIP-4 | Evidence: expert discussions and client agreement | Critical | 2026-10-20 | Student | see YouTrack |
-| DIP-5 | Literature review and source papers | Major | 2026-10-22 | Student | see YouTrack |
-| DIP-6 | Existing systems comparison | Major | 2026-10-22 | Student | see YouTrack |
-| DIP-7 | Technology comparison | Major | 2026-10-20 | Student | see YouTrack |
-| DIP-8 | Requirements specification | Critical | 2026-10-20 | Student | see YouTrack |
-| DIP-9 | Architecture diagrams | Major | 2026-10-22 | Student | see YouTrack |
-| DIP-10 | Prototype | Major | 2026-10-22 | Student | see YouTrack |
-| DIP-11 | Verification and evaluation plan | Major | 2026-10-22 | Student | see YouTrack |
-| DIP-12 | Process supervisor feedback | Normal | 2026-10-24 | Student | see YouTrack |
-| DIP-13 | Telegram gateway skeleton | Major | 2026-11-07 | Student | see YouTrack |
-| DIP-14 | Agent core: state machine and schema validation | Critical | 2026-11-21 | Student | see YouTrack |
-| DIP-15 | CRM adapter interface, mock CRM, Bitrix24 adapter | Major | 2026-11-28 | Student | see YouTrack |
-| DIP-16 | Dataset and labeling protocol | Major | 2026-12-05 | Student | see YouTrack |
-| DIP-17 | WhatsApp channel | Normal | 2026-12-12 | Student | see YouTrack |
-| DIP-18 | Baselines and evaluation harness | Major | 2026-12-19 | Student | see YouTrack |
-| DIP-19 | Documentation update for the local model and product documentation | Major | 2026-12-14 | Student | see YouTrack |
+## 10.3 Task plan
 
-The current state of every task, with expected outcome, acceptance criteria and links to commits, is kept in YouTrack; the plan is also stored as [DIP_task_plan.pdf](https://github.com/Wolfenste1n/diploma-Madiyar/blob/prob-period-1/docs/DIP_task_plan.pdf).
+The table that stood here was the plan of 24 October. It is kept in the tag `prob-period-1` and as [DIP_task_plan.pdf](DIP_task_plan.pdf). Its dates are compared with the fact in [docs/24, section 24.5](24-plan-and-progress.md#245-plan-and-fact-by-task); the full list of tasks with state, due date and pull request is the backlog in [docs/24, section 24.2](24-plan-and-progress.md#242-product-backlog).
+
+On 25 December 2026: 50 tasks, 28 done, 11 in review, 8 in progress, 3 open. Schedule index against the first plan: 14 of 18 tasks, SPI 0.78 (docs/24, section 24.8).
 
 ## 10.4 Milestones
 
-| Milestone | Date | Content |
+The dates and the exit conditions are those of docs/22, section 22.8.
+
+| Milestone | Date | State |
 |---|---|---|
-| Pre-defense 1 (probationary period 1) | 24 October 2026 | Analysis, requirements, architecture, prototype, evaluation plan, repository and tracker |
-| MVP core | November 2026 | Telegram gateway, agent core, mock CRM, Bitrix24 adapter |
-| Extensions | December 2026 | WhatsApp channel, injection tests |
-| Readiness assessment | January 2027 (date to be confirmed) | Core functionality, intermediate demo, tag `readiness-1` |
-| Pre-defense 2 | May 2027 | End-to-end MVP, baselines measured |
-| Final defense | June 2027 | Full evaluation, ablations, documentation |
+| Pre-defense 1 | 24 October 2026 | Done, tag `prob-period-1` |
+| Readiness assessment | January 2027, date to be confirmed; internal target 11 January | In progress |
+| WhatsApp iteration | Internal target 15 February 2027 | Planned |
+| Pre-defense 2 | May 2027 | Planned |
+| Final defense | June 2027 | Planned |
+
+What moved: the core of the system was planned for November and was finished on 14–21 December; WhatsApp was planned for 12 December and moved to 15 February. The reasons that are recorded are in docs/24, section 24.8.
 
 ## 10.5 Risks
 
-<!-- widths: 6,24,10,10,38,12 -->
-| ID | Risk | Likelihood | Impact | Mitigation | Level |
+This is the first, qualitative list (24 October and 8 December). The working register with probabilities, costs, triggers and the review of 25 December is docs/23; the last column shows where each risk is now.
+
+<!-- widths: 6,28,10,10,34,12 -->
+| ID | Risk | Likelihood | Impact | Mitigation | Now in docs/23 |
 |---|---|---|---|---|---|
-| R1 | The model invents prices or stock | Medium | High | Answers only from the knowledge base; handoff for quotes; unsupported-claim metric | High |
-| R2 | Prompt injection through customer text | Medium | High | Tool whitelist, no destructive CRM tools, output validation, probe set | High |
-| R3 | WhatsApp onboarding or template rules delay the channel | High | Medium | Telegram first; WhatsApp in the second iteration; aggregator as a fallback | Medium |
-| R4 | Not enough real dialogues for evaluation | Medium | High | Synthetic set reviewed by the author; limits stated honestly | Medium |
-| R5 | Personal data in dialogues | Medium | High | Anonymize before storage; written consent; configurable retention | High |
-| R6 | Client or experts unavailable | Medium | Medium | Use the second domain contact; document the limitation | Medium |
-| R7 | Scope too large for one student | Medium | High | MVP first; Instagram, photos, Kazakh stay stretch | Medium |
-| R8 | Local model latency above target | Medium | Medium | Model size and quantization chosen in E1 and E4; LLM on the GPU node; option H3 (12 GB GPU) | Medium |
-| R9 | Dependence on one model or vendor | Medium | Medium | LLM, channel and CRM behind interfaces; model chosen by configuration | Medium |
-| R10 | The local model is not good enough in Russian or Kazakh | Medium | High | Several candidates in E1; retrieval and validation; the gap to the reference model R1 is reported | High |
-| R11 | The GPU node is off during tests or the demo | Medium | Medium | Fallback 3–4B model on the home server; option H3 | Medium |
-| R12 | A model update changes results | Low | Medium | Model version and digest pinned and stored with every run | Low |
-| R13 | Real data reaches a rented GPU or the hosted reference model | Low | High | Separate evaluation config with synthetic sets only; set T1 never leaves own servers | Medium |
+| R1 | The model invents prices or stock | Medium | High | Prices written by code from the price list; reply checks; unsupported-claim metric | RK-01 |
+| R2 | Prompt injection through customer text | Medium | High | The model has no tools; only code writes to the CRM; output validation, probe set | RK-02 |
+| R3 | WhatsApp onboarding or template rules delay the channel | High | Medium | Telegram first; WhatsApp in the second iteration | RK-03 |
+| R4 | Not enough real dialogues for evaluation | Medium | High | Synthetic sets; limits stated openly | RK-04 |
+| R5 | Personal data in dialogues | Medium | High | Own server, limited storage time, deletion on request; written consent before real dialogues are used | RK-05 |
+| R6 | Client or experts unavailable | Medium | Medium | Two contacts at the client; document the limitation | RK-06, RK-18 |
+| R7 | Scope too large for one student | Medium | High | Work in iterations; Instagram and reading of photos stay out | RK-07 |
+| R8 | Local model latency above target | Medium | Medium | Model size chosen in E1; option H3 (12 GB GPU) | RK-08 |
+| R9 | Dependence on one model or vendor | Medium | Medium | LLM, channel and CRM behind interfaces; model chosen by configuration | here |
+| R10 | The local model is not good enough in Russian or Kazakh | Medium | High | Several candidates in E1; retrieval and validation; prepared Kazakh answers | RK-09 |
+| R11 | The computer with the model is off during tests or the demo | Medium | Medium | Since December the model runs on the home server itself; option H3 | RK-10, RK-11 |
+| R12 | A model update changes results | Low | Medium | Model version and digest pinned and stored with every answer | here |
+| R13 | Real data reaches a rented GPU or the hosted reference model | Low | High | Separate evaluation config with synthetic sets only; set T1 never leaves own servers | RK-05 |
 
 ## 10.6 Dependencies
 
-Bitrix24 plan with REST API and webhooks; WhatsApp Business account; GPU node available for tests; small budget for the hosted reference model and a rented GPU in experiments; written consent of the client for dialogue data; supervisor availability for checkpoints.
+Bitrix24 plan with REST API and webhooks (now a demo portal with a limited period); WhatsApp Business account; the home server; a small budget if a hosted reference model or a rented GPU is used in experiments; written consent of the client and its customers for dialogue data; supervisor availability for checkpoints.
 
 ## 10.7 Next steps
 
-Finish the remaining expert discussions and collect the client metrics; start the Telegram gateway and the agent core (DIP-13, DIP-14); keep every commit linked to a YouTrack task.
+1. Finish DIP-49 (corrections after the forty difficult dialogues) and DIP-50 (documents and the draft of the thesis text).
+2. Merge the ten waiting pull requests in order, enable the CI workflow, set the tag `readiness-1` (DIP-24).
+3. Move the demonstration to a new Bitrix24 portal before the present one ends (RK-12), rehearse and record it.
+4. Ask the two representatives of the client one common question about the rules (RK-18) and agree on the count of chats (DIP-28).
+5. Repeat the installation on a second machine (TC-22) and the measurement of the first reply with the present settings (TC-17).

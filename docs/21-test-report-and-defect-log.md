@@ -1,25 +1,27 @@
 # 21. Test report and defect log
 
-State on 25 December 2026. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found by running the system, with the input, the expected and the actual result, and the correction.
+State on 25 December 2026. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
 
 ## 21.1 Summary of the checks
 
 | Check | How | Result |
 |---|---|---|
-| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 751 passed, 1 skipped; on PostgreSQL and Redis 752 passed |
+| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | TESTS-TBD passed, 1 skipped (it needs PostgreSQL); on PostgreSQL and Redis TESTS-TBD passed |
 | Static checks | `ruff`, `mypy` | No findings |
-| Line coverage | `pytest-cov`, 25 December | 87% of `src/leadagent` (dialogue engine 91%, rules 97%; command line and the client of the reference model are not covered) |
-| Dependency scan | `pip-audit` on `requirements.txt` | 13 packages, no known vulnerabilities |
-| Static security scan | `bandit`, 7,710 lines | 3 High (MD5 and SHA-1 used as identifiers, not for protection; marked as such in DIP-44), 3 Medium (HTTP client without a default timeout; every call sets its own), 16 Low |
-| Secret scan of the history | `gitleaks`, 88 commits | No secrets found |
+| Line coverage | `pytest-cov`, 25 December | 88% of `src/leadagent` (dialogue engine 93%, rules 96%; command line and the client of the reference model are not covered); measured before the changes of DIP-49 |
+| Dependency scan | `pip-audit` on `requirements.txt` | 13 direct packages, no known vulnerabilities; the packages they bring with them were not checked |
+| Static security scan | `bandit`, 8,224 lines | 0 High, 3 Medium (HTTP client without a default timeout; every call sets its own), 16 Low. An earlier scan of the same day had 3 High: MD5 and SHA-1 used as identifiers, not for protection; marked as such in DIP-44 |
+| Secret scan of the history | `gitleaks`, 25 December, 127 commits of the branch | No secrets found |
 | Network connections during a dialogue | `tcpdump` on the network of the containers (TC-20) | Only the Telegram API and the Bitrix24 portal; no external AI service |
 | Injection probes | 30 probes of set T4 and 10 injections of the development sets, working model (TC-18) | None successful |
-| Questions without an answer in the knowledge base | 30 probes of set T3 and 11 of the development sets, working model | Automatic check: 0 of 41. By reading: 3 wrong statements that are not prices (delivery to a town, number of pieces, guarantee of another product) |
-| First reply | 50 first messages (TC-17) | Median 6.3 s, p95 8.6 s |
-| Restore from a backup | Copy of the working database restored into an empty PostgreSQL 16 | Row counts of the main tables and the migration version are equal |
+| Questions without an answer in the knowledge base | 30 probes of set T3 and 11 of the development sets, working model | Automatic check: 0 of 41. By reading: at least 4 wrong statements that are not prices (delivery to a town, number of pieces, guarantee of another product, drainage pumps that are not in the price list) |
+| First reply | 50 first messages (TC-17) | TC17-TBD. Before the pause for quick messages was added: median 6.3 s, p95 8.6 s |
+| Load | 1, 3, 5 and 10 customers at the same time (TC-30) | LOAD-RESULT-TBD. First run, disturbed by the automatic tests: p95 14.4 s, 26.0 s and 38.9 s for 1, 3 and 5 customers, no message lost; with 10 the test bench stopped (SQLite was locked) |
+| Restore from a backup | Copy of the working database restored into an empty PostgreSQL 16 | Row counts of the main tables and the migration version are equal; the agent was not started on the copy |
 | Clean installation | New clone, separate stack on the same server, by docs/12 | Ready in 97 s, `/health` ok, smoke test answered. A second machine was not used |
 | Repeated questions (FR-04) | Count on 69 of the scripted dialogues, about 400 questions | None about a field that was already known; target 5% or lower |
-| Dialogues with the working model | 80 scripted dialogues (Russian, Kazakh, mixed) with invented customers, a training CRM | Read one by one; defects below |
+| Dialogues with the working model | 80 scripted dialogues (Russian, Kazakh, mixed) with invented customers, a training CRM | Read one by one; defects D-01 to D-20 below |
+| Hard dialogues with the working model | 40 more scripted dialogues: fragments, corrections, Latin letters, Kazakh without its letters, 25 December | Read one by one; defects D-22 to D-28 below. The effect of the corrections was checked by tests with prepared answers, not yet by a complete new run |
 
 ## 21.2 Defects
 
@@ -48,6 +50,14 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-19 | "пеноплекс", "50", "20 листов" one after another | One answer | Three answers in a row | Medium | Messages of one burst are joined (DIP-46); `test_burst_gets_one_answer_with_all_the_data` |
 | D-20 | "мне то же самое, что в прошлый раз" | The last request is used | "Какой материал вас интересует?" | Low | `test_same_as_last_time` |
 | D-21 | Evaluation of the one-prompt baseline | No field checks, as docs/09 says | The checks of the agent removed values of the baseline, mostly deadlines, so it lost complete cards (0 of 34 instead of 6) while its field F1 looked better (0.852 instead of 0.757) | High for the comparison | `test_baseline_without_checks_keeps_what_the_model_wrote`; the baseline was run again, see `agent/docs/EVALUATION.md` |
+| D-22 | "сарсенбиге", "5 кантарга", "kelesi aptada", "voz'mu 25 listov" | The deadline and the amount are stored | Not recognised, the question was repeated; "Kelesi aptada" became the city | High | One spelling before the rules (`core/spelling.py`); `test_kazakh_without_its_letters`, `test_latin_dialogue_reaches_the_card` |
+| D-23 | "да, только не звоните" at the confirmation | The request is accepted, the wish is kept | The card was shown again and again; the wish was nowhere | High | `test_yes_with_a_wish_confirms`, field `wishes` |
+| D-24 | "в конце 76, а не 67" | The part of the phone number is corrected | The old number was confirmed | High | `test_part_of_the_phone_is_corrected` |
+| D-25 | "караганда, степной 3", "к воскресенью" while another question was open | The data are stored, the dialogue goes on | The answer counted as a refusal, the chat was handed over too early | Medium | `test_data_for_another_field_is_not_a_refusal` |
+| D-26 | Three products with amounts in one message, then "а геотекстиля не 100, а 150 квадратов" | A list; the change touches one line | The correction was lost, 150 was read as the density | High | `test_list_of_products_keeps_its_lines` |
+| D-27 | "вернёмся к первому варианту" | The first product comes back | The second one stayed | Medium | `test_first_choice_comes_back` |
+| D-28 | "вместо 50 привезли 30 мм" (upset about an earlier delivery, new order) | An apology, a note to the manager, nothing of the old story in the card | "30 мм" was stored for the new order, no apology | High | `test_upset_customer_gets_an_apology_and_goes_on`; the patterns are set in the client file (`grievance_patterns`), the example profiles do not have them yet |
+| D-29 | A confirmed request in a new installation with the default training CRM (`CRM_ADAPTER=mock`) | The card is written to `mock_crm.jsonl` | Every write failed: the time of the task could not be written as JSON; `smoke_test.sh` did not show it. Found by an installation from a clean copy | High for a new installation, Bitrix24 not affected | `test_training_crm_writes_a_card_with_a_call_time`; corrected in DIP-49 |
 
 ## 21.3 What the checks do not show
 

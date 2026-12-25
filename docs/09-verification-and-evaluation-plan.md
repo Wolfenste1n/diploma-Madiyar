@@ -1,5 +1,7 @@
 # 9. Verification and evaluation plan
 
+**Method in short.** Controlled comparison of systems on the same labelled dialogues. The customer turns are replayed in the same order; every system answers and fills its own lead card; a script compares the card, the class and the handoff with the labels. The unit of analysis is one dialogue for the card, the class and the handoff, one field for F1, and one reply for unsupported facts. The labels are written before the run; a set is used once as held-out and becomes a development set when its errors have been used for corrections.
+
 ## 9.1 Research questions
 
 1. How accurately does the agent extract lead fields from free-text dialogues?
@@ -20,7 +22,7 @@
 
 Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; agreement is reported as Cohen's kappa. Test sets are frozen before tuning; tuning uses only D. A set whose errors were used for corrections becomes a development set, and a new one is written for the final numbers.
 
-State on 25 December 2026: all dialogues are synthetic and have one set of labels; there is no second annotator yet, so agreement is not reported. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026; `insulation_test4` (45 dialogues) was fixed by its hash and run once on 25 December 2026. Both have since been used for corrections, so a new set is needed for the next numbers. The class of a synthetic dialogue is computed from the gold fields by the same rules as in the agent, so macro-F1 shows the effect of extraction errors, not agreement with a human; agreement needs classes given by the manager.
+State on 25 December 2026: all dialogues are synthetic and have one set of labels; there is no second annotator yet, so agreement is not reported. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026; `insulation_test4` (45 dialogues) was fixed by its hash and run once on 25 December 2026. Both have since been used for corrections, so a new set is needed for the next numbers. In the development sets the class is computed from the gold fields by the same rules as in the agent; in test3 and test4 it was written by hand from the rules of docs/18. In both cases macro-F1 shows mostly the effect of extraction errors, not agreement with a person from the business; that needs classes given by the manager.
 
 ## 9.3 Outcome metrics
 
@@ -70,8 +72,8 @@ Comparison of the agent with the baselines:
 - The agent and B2 use the same local model, pinned by name and digest (`qwen3.5:4b`, digest `d8b0f5e9760c`), the same quantization, context and temperature.
 - Results on real anonymized dialogues (T1) and on synthetic dialogues (D, T2–T4) are reported in separate tables and never averaged together, so that the behaviour on the client's own inquiries is visible.
 - Gold labels for T1 use the qualification rules agreed with the client's manager (section 18).
-- B1 asks the fixed questions of the same client profile (`fallback_questions` in the RUKUS configuration) in a fixed order, in the language of the customer, and applies the same class rules; B2 gets the same knowledge-base chunks and one prompt without the state machine and the reply checks, and it has no second attempt after an invalid answer. Values the customer did not write are dropped for B2 too (this helps B2). Its dialogue goes on until the customer agrees. Before 24 December 2026 B2 ran without the chunks and was told that all data were collected, so its earlier numbers must not be used to show the value of the engineering layers.
-- Each run records the commit, the model tag and digest, the prompt version, the full configuration, the SHA-256 of the dialogue sets, the profile and the knowledge base, hardware and software versions. Earlier results are kept.
+- B1 asks the fixed questions of the same client profile (`fallback_questions` in the RUKUS configuration) in a fixed order, in the language of the customer, and applies the same class rules; B2 gets the same knowledge-base chunks and one prompt without the state machine and the reply checks, and it has no second attempt after an invalid answer. The fields of B2 are not checked: what the model wrote is stored as it is. Until 25 December 2026 the bench dropped values the customer did not write for B2 too, against this plan (docs/21, D-21); B2 was run again on test3 and test4. Its dialogue goes on until the customer agrees. Before 24 December 2026 B2 ran without the chunks and was told that all data were collected, so its earlier numbers must not be used to show the value of the engineering layers.
+- Each run records the commit (in a container without git it must be given in `LEADAGENT_COMMIT`), the model tag and digest, the prompt version, the full configuration, the SHA-256 of the dialogue sets, the profile and the knowledge base, the Python version and the platform. Earlier results are kept. The runs of 24 and 25 December 2026 have `commit: null` in `summary.json`: the variable was not set. For test4 and the corrected B2 the commit is known from the frozen copy (`8dfb371`); for the other runs it is not. The commit, the versions of Ollama and of the driver and the commands are given in `environment.md` next to the results (`agent/docs/results/`).
 - Temperature is fixed; each configuration is run three times with different seeds; results are given as mean and range.
 - Shares are given as k of n with a Wilson 95% interval. Two systems are compared on the same dialogues with the exact McNemar test; without p < 0.05 the text says that the difference is not proven.
 - "Unsupported facts" is an automatic check: it finds prices, percentages, phone numbers, listed claims and promises that are not in the knowledge base. Zero means that the check found nothing. The reply filter of the agent uses the same patterns, so a low value for the agent shows that the filter works, not that nothing is invented; for a conclusion a sample of replies of all systems is read by a person who does not know which system wrote them.
@@ -91,3 +93,25 @@ Comparison of the agent with the baselines:
 ## 9.8 How the aim will be demonstrated
 
 The aim is shown by metrics measured on labeled dialogues and compared with B1–B3 and the reference R1. Plan: by pre-defense 2, the agent, A0, B1 and B2 measured on a new held-out set with the working model; at the final defense, E2–E5, ablations, the security run, error analysis and the reproducibility check.
+
+## 9.9 Threats to validity
+
+What can make the numbers better or worse than the truth, and what was done about it.
+
+| Kind | Threat | Effect | What was done, what is open |
+|---|---|---|---|
+| Construct | The labels of the class follow the written rules of docs/18, and the agent uses the same rules (in the development sets the class is even computed by them) | Accuracy and macro-F1 show how errors in the fields change the class, not agreement with a person | Said next to every number; labels of the client's manager are open |
+| Construct | The check of unsupported facts and the reply filter of the agent use the same patterns | A low value shows that the filter works, not that nothing is invented | Replies to 41 probes were read: at least 4 wrong statements (delivery, amount, guarantee, a product that is not in the list). A blind reading of replies of all systems is open |
+| Construct | B1 and B2 never set the mark "volume unknown", which can make a lead HOT | A part of their lower accuracy comes from the design of the bench | Said in `agent/docs/EVALUATION.md`; the main comparison is the complete card, not the class |
+| Internal | One person wrote the program, the dialogues and the labels | The dialogues may be easier for this agent than for others; the labels may repeat one opinion | test3 and test4 were written before their runs and without looking at the code; second pass over the labels; hash of the file before the run. The second pass was made by the same annotator, so kappa is not reported |
+| Internal | Keywords and rules were tuned on the development sets | Numbers on these sets are too high | They are never reported as final |
+| Internal | An error of the bench in B2 (docs/21, D-21) | The first numbers of B2 were wrong in both directions | Corrected, covered by a test, B2 was run again; similar errors in other parts are possible |
+| Internal | Time limit of one model call: 60 s in the bench, 30 s by default in the service (`LLM_TIMEOUT_S`) | A very slow answer counts as correct in the bench and becomes a handoff in the service | Turn p95 was 7.6 s, so the effect on test4 is probably small; it was not measured |
+| Conclusion | Few cases: 34 complete cards, 6 handoffs in test4, 16 and 5 in test3 | Wide intervals; differences in the class and the handoff are not proven | Wilson intervals, exact McNemar test, Holm correction for the three comparisons |
+| Conclusion | Repeats of one dialogue are not independent | Counting them as separate cases would make the intervals too narrow | Intervals use the first repeat only; repeats show the spread |
+| External | All dialogues are synthetic, one line of business, Russian and Kazakh | Real customers may write differently | Real dialogues (T1) need consent; no claim about real traffic is made |
+| External | One graphics card, one quantization, one model for the main comparison | Time and quality may differ elsewhere | E1 compared three models on 16 dialogues; E2 to E5 are open |
+| External | Load: replies were measured mostly one after another | With several customers at once the waiting time grows | TC-30 in docs/16 |
+| Reproducibility | The answers of the model are not fully deterministic; the versions of indirect Python packages were not saved | A repeat gives slightly different numbers | Three repeats with a range; model digest, hashes and settings are stored |
+
+Numbers from other papers are not compared directly with these results: the languages, the fields, the size of the models and the way of counting are different.

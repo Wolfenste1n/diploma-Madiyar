@@ -1,5 +1,7 @@
 # 1. Project proposal
 
+First version: October 2026 (tag `prob-period-1`). Updated on 25 December 2026 for the pilot client TOO «RUKUS» and for the work done since then.
+
 **Project title.** Development of an LLM Agent for Processing and Qualifying Leads from a Messaging Platform with CRM Integration
 
 - Russian: Разработка LLM-агента для обработки и квалификации лидов из мессенджера с интеграцией в CRM-систему
@@ -13,7 +15,14 @@
 
 ## 1.1 Problem statement
 
-Small businesses receive leads through messengers (Telegram, WhatsApp) in free text and at any hour. A manager reads each message, asks follow-up questions (what product, what size, how urgent, delivery or pickup) and copies the result into a CRM by hand. When the number of messages exceeds the manager's capacity, leads wait for a reply and CRM records are incomplete or missing. Rule-based chatbots cover only fixed scripts and fail on free-form questions. Commercial AI agents exist, but none of the reviewed products publishes a method for measuring the quality of lead qualification (section 4).
+Small businesses receive leads through messengers (Telegram, WhatsApp) in free text and at any hour. A manager reads each message, asks follow-up questions (what product, what size, how much, how urgent, which city) and copies the result into a CRM by hand. Two different situations were found (docs/02):
+
+- **Many messages.** The founder of a plumbing supplier and the founder of a marketing agency reported that a manager cannot answer everything in time, so leads wait. This is reported by them, not measured.
+- **Few but valuable requests.** The pilot client RUKUS sells to companies. Its two representatives estimate 6–10 and 0–2 new chats per month, and almost none of them is written into the CRM. Here the agent does not remove an overload. Its value is a complete record of every request, a first answer when nobody is at the phone, and the same questions and rules each time.
+
+Rule-based chatbots cover only fixed scripts and fail on free-form questions. Commercial AI agents exist, also in Kazakhstan, but none of the reviewed vendors publishes a measured quality of lead qualification together with the method and the data (section 4).
+
+**What follows for the project.** With so few requests a saving of working hours cannot be shown at this client. Success is therefore measured by the completeness and correctness of the card, the correct class, the handoff and the absence of invented prices (docs/09), and at the client by the share of requests that have a record in the CRM (docs/19).
 
 ## 1.2 Target users
 
@@ -23,7 +32,7 @@ Small businesses receive leads through messengers (Telegram, WhatsApp) in free t
 | Sales manager | Complete, prioritized lead cards; a handoff when a human is required | Works in the CRM (Bitrix24) |
 | Operator (LeadUp agency) | Control of questions, rules and quality | Configures rules and reads metrics |
 
-Pilot client: TOO «RUKUS» (Karaganda), a B2B supplier of technical thermal insulation (Rokaflex), Technonikol membranes and waterproofing, and XPS for installation and construction companies. The first pilot candidate, Altay Santeh Opt (plumbing and heating supplies), was replaced in December 2026 (section 11). The agent is adapted to the pilot through a configuration profile (categories, questions, classes, knowledge base); the engine does not change, so the same system can be set up for another business with a new profile.
+Pilot client: TOO «RUKUS» (Karaganda), a B2B supplier of technical thermal insulation (Rokaflex), Technonikol membranes and waterproofing, and XPS for installation and construction companies. The first candidate for the pilot, Altay Santeh Opt (plumbing and heating supplies), no longer takes part since December 2026 (section 11). The agent is adapted to the pilot through a configuration profile (categories, questions, classes, knowledge base); the engine does not change, so the same system can be set up for another business with a new profile.
 
 ## 1.3 Aim
 
@@ -34,13 +43,13 @@ Build and evaluate an LLM agent that qualifies leads from messengers and writes 
 1. Collect evidence about the process and requirements from the client and domain experts.
 2. Review the literature and existing systems; justify technology choices.
 3. Specify requirements with acceptance criteria; design the architecture.
-4. Implement an MVP: Telegram channel, agent core, CRM adapter (Bitrix24 and a mock CRM), human handoff.
+4. Implement the system: Telegram channel, agent core, CRM adapter (Bitrix24 and a mock CRM), human handoff.
 5. Add the WhatsApp channel (Cloud API).
 6. Evaluate the agent against baselines on at least 100 labeled dialogues and report the metrics.
 
 ## 1.5 Expected outcomes
 
-- A working MVP (Telegram, Bitrix24 adapter, handoff).
+- A working product: Telegram channel, Bitrix24 adapter, handoff, tools for the manager.
 - An evaluation report with metrics compared with baselines.
 - Documentation and a reproducible setup (this repository).
 
@@ -48,20 +57,22 @@ Build and evaluate an LLM agent that qualifies leads from messengers and writes 
 
 | In scope | Out of scope (this release) | Stretch goals |
 |---|---|---|
-| Telegram and WhatsApp, text dialogues (Russian first), one CRM adapter (Bitrix24), human handoff, evaluation | Instagram, TikTok, voice, building an own CRM, fine-tuning foundation models | Photo hints, follow-up reminders, Kazakh dialogues |
+| Telegram and WhatsApp; text dialogues, Russian first, Kazakh supported; one reminder to a silent customer; one CRM adapter (Bitrix24); human handoff; files forwarded to the manager; evaluation | Instagram, TikTok, voice, reading of files and photos, building an own CRM, fine-tuning foundation models | Hints from a photo of the product |
 
-The scope is delivered in two iterations:
+In October Kazakh dialogues and reminders were stretch goals. Both were built in December and are now part of the scope.
 
-| | Iteration 1: MVP | Iteration 2 |
+The work goes in two iterations. The state is that of 25 December 2026:
+
+| | Iteration 1 | Iteration 2 |
 |---|---|---|
-| Channel | Telegram bot | WhatsApp Business (Cloud API), with the manager still able to answer from the WhatsApp Business app |
-| Dialogue | Russian; questions only for missing fields; one lead card per chat | Kazakh questions; reminders inside the 24-hour messaging window |
-| CRM | Bitrix24 lead created and updated during the dialogue, status by dialogue stage; mock CRM for tests | Custom lead stages agreed with the client |
-| Handoff | On request, complaint, unanswerable question or error; the agent stays silent after handoff; manager commands in Telegram | Silence also when the manager replies from the WhatsApp Business app |
-| Reliability | Duplicate deliveries of the same message are ignored | Several clients on one server |
-| Evaluation | E1 (model selection), B1 and B2 on the same dialogues | E2–E5, ablations, security run |
+| Channel | Telegram bot: works | WhatsApp Business (Cloud API), with the manager still able to answer from the WhatsApp Business app: the adapter is tested with a fake server, a real number is missing |
+| Dialogue | Russian and Kazakh; questions only for missing fields; one card per request; one reminder: done | Reminders inside the 24-hour messaging window of WhatsApp |
+| CRM | Bitrix24 lead or deal created and updated during the dialogue, stage by the state of the dialogue; mock CRM for tests: done on a demo portal | Stages agreed with the client on his own portal |
+| Handoff | On request, complaint, file or error; the agent stays silent after the handoff; manager commands in Telegram: done | Silence also when the manager replies from the WhatsApp Business app |
+| Reliability | Repeated deliveries of the same message are ignored; several clients on one server: done | Measured with several customers at once and with real traffic |
+| Evaluation | Local models compared (E1, in progress), agent against B1 and B2 on the same dialogues, security probes: done on synthetic data | E2–E5, ablations, real dialogues if the client agrees |
 | Demonstration | One lead in Telegram from the first message to the card in Bitrix24 | The same in WhatsApp |
 
 ## 1.7 Engineering complexity and realism of the scope
 
-The engineering complexity lies in stateful dialogue management (an explicit state machine around the LLM), schema-constrained extraction with validation, tool use against a CRM through an adapter, guardrails against hallucination and prompt injection, asynchronous webhook processing and an evaluation harness with baselines. The scope is realistic for one student because the work is MVP-first: one pilot business, one CRM, one channel first (Telegram), and the remaining channels and features are separated as later iterations or stretch goals.
+The engineering complexity lies in stateful dialogue management (an explicit state machine around the LLM), schema-constrained extraction with validation, writing to a CRM through an adapter with retries and without duplicates, guardrails against hallucination and prompt injection, asynchronous webhook processing and an evaluation harness with baselines. The scope is realistic for one student because the work goes in iterations: one pilot business, one CRM and one channel first (Telegram); the other channel and the remaining functions are separated as a later iteration or stretch goals. What goes beyond a minimum version is listed in docs/22.

@@ -2,9 +2,9 @@
 
 Purpose: record the current process at the pilot client, TOO «RUKUS» (Karaganda), before the agent is switched on, so that the prototype can be compared with it (baseline B3 in section 9.4).
 
-The first-stage report describes two discussions with domain experts. This section adds what the experts could not give: how the pilot company's manager actually handles real inquiries today. At RUKUS most inquiries come to WhatsApp Business (directly or through the site form, which opens a WhatsApp chat), the rest by phone and e-mail; leads are kept in Bitrix24.
+The first-stage report describes two discussions with domain experts. This section adds what the experts could not give: how the pilot company's manager actually handles real inquiries today. At RUKUS most inquiries come to WhatsApp Business (directly or through the site form, which opens a WhatsApp chat), the rest by phone and e-mail; Bitrix24 is available, but by the answers in 19.5 almost no inquiry is recorded there.
 
-Status: **protocol ready, data not yet collected.**
+Status: **protocol ready, data not yet collected.** Section 19.5 has only estimates of two representatives, and they differ. Nothing in this document is a measurement.
 
 ## 19.1 What is measured
 
@@ -43,16 +43,25 @@ Status: **protocol ready, data not yet collected.**
 
 Confirmed by the manager: [name, date].
 
-## 19.5 Manager's own estimate (questionnaire, 14.12.2026)
+## 19.5 Estimates of the two representatives (questionnaires, 14 and 16 December 2026)
 
-Before the chats are counted, the manager gave his own estimate. It is not a measurement and is reported only as the starting point; the values in 19.4 replace it once the chats are counted.
+Before the chats are counted, two representatives of the client gave their own estimates. They are not measurements and are reported only as the starting point; the values in 19.4 replace them once the chats are counted.
 
-| Indicator | Manager's estimate |
-|---|---|
-| New inquiries in WhatsApp and Telegram | 6–10 per month |
-| Where new customers come from | Visits to companies, referrals, tenders |
-| Usual time to the first reply in working hours | Up to one hour |
-| Time from the first message to the commercial offer | The same day |
-| Inquiries recorded in Bitrix24 | Almost none; deals only, no leads |
+| Indicator | First representative (14 December) | Second representative (16 December) |
+|---|---|---|
+| New inquiries in WhatsApp and Telegram per month | 6–10 | Almost none (0–2) |
+| Where new customers come from | Visits to companies, referrals, tenders | Visits to companies, referrals; mostly customers from earlier work |
+| Usual time to the first reply in working hours | Up to one hour | At once if possible; later if the question is not urgent |
+| Time from the first message to the commercial offer | The same day | No figure: "the offer should not keep anyone waiting" (translated) |
+| Inquiries recorded in Bitrix24 | Almost none; deals only, no leads | Bitrix24 is not used |
+| Help with the count of chats | Yes; the history of the last 1–2 months may be used | Yes; the past can be written down from his words |
+| Up to 30 anonymised chats for the test set | Yes, after he has seen the result | Asked how it will look: **this is not a consent** |
 
-Agreed procedure: the manager is ready to help with the count; because of the low volume the chat history of the last 1–2 months may be used instead of waiting two weeks. Up to 30 chats may be anonymized for the test set T1 after the manager has seen the result.
+**The difference is important.** The estimates of the volume differ several times (6–10 against 0–2 per month). They may describe different phones or a different understanding of "new inquiry"; this was not checked. The documents of the project use 6–10 only where it is named as the estimate of the first representative.
+
+**Consequences for the measurement.**
+
+- With 0–10 inquiries a month two weeks give at most about five chats. A median of so few values says little. Therefore the chat history of the last 1–2 months of both representatives is counted, and the number of chats is reported next to every value.
+- The count needs the messages themselves. Values "from memory" stay in this section and do not go into 19.4.
+- A gain in working time cannot be shown with this volume. The comparison with the agent uses the share of inquiries with a complete record, the share without a reply and the time to the first reply, also outside working hours.
+- Anonymised chats are used only after a written consent of both representatives and of the customers (docs/28, docs/29). No real chat has been collected.

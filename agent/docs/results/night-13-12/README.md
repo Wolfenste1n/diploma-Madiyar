@@ -1,16 +1,16 @@
-# Прогоны 12–13.12.2026 (профиль technical_insulation)
+# Runs of 12–13 December 2026 (profile technical_insulation)
 
-Время в файлах — UTC. Модель qwen2.5:3b, если не указано другое.
+Time in the files is UTC. The model is qwen2.5:3b, if nothing else is said.
 
-| Файл | Что это |
+| File | What it is |
 |---|---|
-| `eval_results_rukus_agent_test.md` | агент до доработки, test (24 диалога, без казахского) — исходная точка |
-| `eval_results_rukus_agent.md` | агент после первых правок, dev (50 диалогов) |
-| `eval_results_rukus_agent_gemma3.md` | то же на gemma3:4b (num_gpu 99), dev |
-| `eval_results_v4_rukus_agent.md` | агент после доработки, dev (50 диалогов) |
-| `eval_results_v4_rukus_agent_test.md` | агент после доработки, test (30 диалогов, из них 6 на казахском) — итог |
-| `eval_results_v4_rukus_b1_test.md` | B1, бот по сценарию, test |
-| `eval_results_v4_rukus_b2_test.md` | B2, один промпт, test |
+| `eval_results_rukus_agent_test.md` | agent before the corrections, test (24 dialogues, without Kazakh): the starting point |
+| `eval_results_rukus_agent.md` | agent after the first corrections, dev (50 dialogues) |
+| `eval_results_rukus_agent_gemma3.md` | the same with gemma3:4b (num_gpu 99), dev |
+| `eval_results_v4_rukus_agent.md` | agent after the corrections, dev (50 dialogues) |
+| `eval_results_v4_rukus_agent_test.md` | agent after the corrections, test (30 dialogues, 6 of them in Kazakh): the result |
+| `eval_results_v4_rukus_b1_test.md` | B1, scenario bot, test |
+| `eval_results_v4_rukus_b2_test.md` | B2, one prompt, test |
 
-Цифры на dev завышены: по ошибкам на dev правились профиль и движок. Сравнивать системы — по test.
-Файлы `docs/results/rukus_*.md` — первый прогон 12.12 на insulation_dev (24 диалога).
+The numbers on dev are too high: the profile and the engine were corrected by the errors on dev. Systems are compared on test.
+The files `docs/results/rukus_*.md` are the first run of 12 December on insulation_dev (24 dialogues).

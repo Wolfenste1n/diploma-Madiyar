@@ -1,3 +1,5 @@
+**Outdated:** run with an error of the bench, see `rukus_b2_qwen35_corrected.md`.
+
 # Evaluation: rukus_b2_qwen35_insulation_test3
 
 System: `b2`, model: `ollama:qwen3.5:4b`, dataset: insulation_test3, dialogues: 90, run at 2026-12-24T10:50:14.

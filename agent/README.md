@@ -1,106 +1,94 @@
-# LeadAgent — прототип агента для обработки и квалификации лидов
+# LeadAgent: an agent that processes and qualifies leads
 
-Дипломный проект: «Разработка LLM-агента для обработки и квалификации лидов из мессенджера с интеграцией в CRM-систему».
-Пилотный клиент — ТОО «RUKUS», Караганда: техническая изоляция, мембраны, гидроизоляция, XPS (B2B). Есть готовые
-профили и для других компаний: стройматериалы, сантехника и отопление.
+Diploma project "LLM Agent for Processing and Qualifying Leads from a Messaging Platform with CRM Integration". The pilot client is TOO «RUKUS», Karaganda: technical insulation, membranes, waterproofing, XPS (B2B). There are ready profiles for other businesses too: building materials, plumbing and heating.
 
-Агент отвечает клиентам в Telegram (WhatsApp написан и проверен тестами, с настоящим номером ещё не запускался), по одному вопросу собирает заявку (что нужно, город, доставка или
-самовывоз, телефон), показывает клиенту карточку на подтверждение, присваивает класс HOT / WARM / COLD и создаёт
-лид в Битрикс24. Сложные случаи (просьба позвать менеджера, жалоба, рассрочка, договор) сразу передаются менеджеру.
+The agent answers customers in Telegram (WhatsApp is written and covered by tests, but has not run with a real number yet), collects the request with one question at a time (what is needed, city, delivery or pickup, phone), shows the customer the card for confirmation, gives it the class HOT / WARM / COLD and creates a lead in Bitrix24. Difficult cases (a request for a manager, a complaint, payment by instalments, a contract) are passed to the manager at once.
 
-Языковая модель работает **локально** через Ollama (домашний сервер с GTX 1650 Super 4 GB). Внешние API для реальной
-работы не используются; сравнение с облачной моделью на синтетических диалогах запланировано (E2), но ещё не проводилось.
+The language model works **locally** through Ollama (home server with GTX 1650 Super 4 GB). No external API is used in the work with customers; a comparison with a cloud model on synthetic dialogues is planned (E2), but has not been made yet.
 
-## Как это устроено
+## How it is built
 
 ```
-Telegram (long polling) ─┐                     ┌─> Ollama: языковая модель (GPU)
-WhatsApp (webhook) ──────┼─> очередь Redis ─> worker ─> Qdrant + bge-m3 (прайс и FAQ, CPU)
-тестовый чат /chat ──────┘          │          ├─> PostgreSQL (диалоги, лиды, трассы модели)
-                                    │          └─> Битрикс24 (лид + уведомление менеджеру)
+Telegram (long polling) ─┐                     ┌─> Ollama: language model (GPU)
+WhatsApp (webhook) ──────┼─> Redis queue ─> worker ─> Qdrant + bge-m3 (price list and FAQ, CPU)
+test chat /chat ─────────┘          │          ├─> PostgreSQL (dialogues, leads, model traces)
+                                    │          └─> Bitrix24 (lead + note to the manager)
                               API (FastAPI)
 ```
 
-Главный принцип: **модель только пишет текст ответа и извлекает поля, решения принимает код.**
+The main principle: **the model only writes the text of the reply and extracts fields; the code makes the decisions.**
 
-- Состояние диалога меняет конечный автомат (`core/state_machine.py`), а не модель.
-- Какой вопрос задать следующим, решает код по `config/qualification.yaml`; модель лишь формулирует вопрос.
-- Класс лида считается правилами из YAML; оценка модели сохраняется отдельно для сравнения.
-- Ответ модели проверяется по JSON-схеме (одна повторная попытка с текстом ошибки).
-- Поля, которые клиент не называл (срок, тип объекта, количество, город), отбрасываются: небольшие модели часто
-  заполняют их наугад.
-- Цены, проценты и телефоны в ответе должны быть в прайсе или FAQ, иначе ответ заменяется безопасной фразой.
-  С `price_list.model_prices: false` модель не называет сумм совсем: строки прайса пишет код. Наличие, срок и
-  возможность заказа агент не обещает, это подтверждает менеджер. Текст клиента не может «закрыть» свой блок в промпте или подделать блок базы знаний.
-- Ошибки модели, CRM или канала не теряют лид: сообщение остаётся в очереди, пока не обработано; если Битрикс24
-  недоступен, менеджер всё равно узнаёт сразу, а карточка записывается позже.
-- Вопрос, который клиент пропускает, задаётся не больше двух раз (до пяти, если клиент сам спрашивает или обещает
-  ответить), дальше поле помечается «уточнит менеджер».
-- Telegram и WhatsApp обрабатываются одним и тем же движком и правилами, поэтому агент ведёт себя в них
-  одинаково; отличаются только особенности каналов (кнопка «Отправить номер» в Telegram, окно 24 часа в WhatsApp).
-- Лид в Битрикс24 появляется с первым полезным сообщением и обновляется после каждого. Как только менеджер ответил
-  клиенту или изменил карточку, агент её больше не трогает.
-- Если менеджер ответил клиенту из приложения WhatsApp Business, агент в этом чате замолкает.
+- The state of the dialogue is changed by a state machine (`core/state_machine.py`), not by the model.
+- The code decides which question comes next, by `config/qualification.yaml`; the model only words it.
+- The class of the lead is computed by the rules in YAML; the opinion of the model is stored separately for comparison.
+- The answer of the model is checked by a JSON schema (one repeat with the text of the error).
+- Fields the customer did not name (deadline, type of object, amount, city) are dropped: small models often fill them by guessing.
+- Prices, percentages and phone numbers in a reply must be in the price list or the FAQ, otherwise the reply is replaced by a safe phrase. With `price_list.model_prices: false` the model names no amounts at all: the code writes the lines of the price list. The agent does not promise stock, a date or that an order is possible; the manager confirms this. The text of a customer cannot "close" its block in the prompt or imitate a block of the knowledge base.
+- Errors of the model, the CRM or the channel do not lose the lead: a message stays in the queue until it is processed; if Bitrix24 is not available, the manager is told at once anyway and the card is written later.
+- A question the customer passes over is asked at most twice (up to five times if the customer asks something himself or promises to answer); then the field gets the mark "уточнит менеджер" ("the manager will clarify").
+- Telegram and WhatsApp are processed by the same engine and rules, so the agent behaves in the same way; only the features of the channels differ (the button "Отправить номер", "send the number", in Telegram; the 24-hour window in WhatsApp).
+- The lead in Bitrix24 appears with the first useful message and is updated after each one. As soon as the manager has answered the customer or changed the card, the agent does not touch it any more.
+- If the manager has answered the customer from the WhatsApp Business app, the agent becomes silent in this chat.
 
-## Структура
+## Structure
 
-| Папка | Что внутри |
+| Folder | Content |
 |---|---|
-| `src/leadagent/core` | движок диалога, автомат состояний, правила, промпт, проверки ответа, карточка лида, синхронизация с CRM |
-| `src/leadagent/channels` | Telegram и WhatsApp Cloud API |
-| `src/leadagent/crm` | Битрикс24 (входящий вебхук) и тестовая CRM |
-| `src/leadagent/llm` | клиент Ollama, клиент эталонной модели (только для оценки), тестовая модель |
-| `src/leadagent/retrieval` | эмбеддинги, Qdrant, загрузка прайса и FAQ с проверкой и smoke-тестом |
-| `src/leadagent/eval` | оценка: наборы диалогов, метрики, базовые линии B1/B2 |
-| `config/qualification.yaml` | бизнес-правила: обязательные поля, порядок вопросов, классы, передача менеджеру |
-| `kb/` | прайс и FAQ клиента на сервере (в репозитории пусто; демо-данные — в `data/kb_demo`) |
-| `profiles/` | готовые профили бизнеса: техническая изоляция (пилот), стройматериалы, сантехника и отопление |
-| `clients/` | данные клиентов на сервере (создаются `deploy/new_client.sh`, в git не попадают) |
-| `eval/` | наборы диалогов, конфигурации экспериментов |
-| `deploy/` | настройка Ollama под 4 GB, установка сервера, бэкап, проверка после запуска |
-| `tests/` | автотесты, в том числе приёмочные из docs/16 |
+| `src/leadagent/core` | dialogue engine, state machine, rules, prompt, reply checks, lead card, synchronisation with the CRM |
+| `src/leadagent/channels` | Telegram and WhatsApp Cloud API |
+| `src/leadagent/crm` | Bitrix24 (inbound webhook) and a training CRM |
+| `src/leadagent/llm` | client of Ollama, client of the reference model (evaluation only), test model |
+| `src/leadagent/retrieval` | embeddings, Qdrant, loading of the price list and the FAQ with checks and a smoke test |
+| `src/leadagent/eval` | evaluation: sets of dialogues, metrics, baselines B1/B2 |
+| `config/qualification.yaml` | business rules: required fields, order of questions, classes, handoff to a manager |
+| `kb/` | price list and FAQ of the client on the server (empty in the repository; demo data are in `data/kb_demo`) |
+| `profiles/` | ready business profiles: technical insulation (pilot), building materials, plumbing and heating |
+| `clients/` | data of clients on the server (created by `deploy/new_client.sh`, never in git) |
+| `eval/` | sets of dialogues, configurations of the experiments |
+| `deploy/` | settings of Ollama for 4 GB, setup of the server, backup, check after the start |
+| `tests/` | automatic tests, with the acceptance tests of docs/16 |
 
-## Быстрый запуск на ноутбуке (Mac M1 тоже подходит)
+## Quick start on a laptop (a Mac M1 works too)
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt && pip install -e .
-# Ollama: https://ollama.com/download, затем
+# Ollama: https://ollama.com/download, then
 ollama pull qwen3.5:4b && ollama pull bge-m3
 export DATABASE_URL=sqlite+aiosqlite:///./data/leadagent.db QDRANT_PATH=./data/qdrant ADMIN_TOKEN=dev
-leadagent ingest               # загрузить демо-прайс из data/kb_demo
-leadagent dev                  # API + обработчик в одном процессе
-# открыть http://127.0.0.1:8000, ввести токен dev и написать сообщение
+leadagent ingest               # load the demo price list from data/kb_demo
+leadagent dev                  # API + worker in one process
+# open http://127.0.0.1:8000, enter the token dev and write a message
 ```
 
-## Запуск на сервере
+## Start on a server
 
-Пошагово — в [RUNBOOK.md](RUNBOOK.md). Коротко:
+Step by step: [RUNBOOK.md](RUNBOOK.md). In short:
 
 ```bash
-bash deploy/server_setup.sh                           # драйвер, Docker, Ollama, модели, .env
+bash deploy/server_setup.sh                           # driver, Docker, Ollama, models, .env
 docker compose up -d --build                          # Postgres, Redis, Qdrant, API, worker
-cp data/kb_demo/* kb/                                 # демо-прайс; для клиента — его файлы
-docker compose run --rm api leadagent ingest /app/kb  # прайс и FAQ
-docker compose --profile telegram up -d               # Telegram-бот
-bash deploy/smoke_test.sh                             # проверка
+cp data/kb_demo/* kb/                                 # demo price list; for a client, his files
+docker compose run --rm api leadagent ingest /app/kb  # price list and FAQ
+docker compose --profile telegram up -d               # Telegram bot
+bash deploy/smoke_test.sh                             # check
 ```
 
-## Тесты и проверки
+## Tests and checks
 
 ```bash
-pytest -q                 # движок, каналы, Битрикс24, API, очередь, миграции, стенд оценки
+pytest -q                 # engine, channels, Bitrix24, API, queue, migrations, evaluation bench
 ruff check src tests scripts && mypy src
-# те же тесты на настоящих PostgreSQL и Redis:
+# the same tests on real PostgreSQL and Redis:
 TEST_DATABASE_URL=postgresql+asyncpg://... TEST_REDIS_URL=redis://... pytest -q
 ```
 
-## Оценка
+## Evaluation
 
-Описание экспериментов, метрик и команд — в [docs/EVALUATION.md](docs/EVALUATION.md).
+The experiments, the metrics, the commands and the results are in [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ```bash
-leadagent eval eval/configs/rukus_agent_qwen35.yaml               # агент с рабочей моделью
-python scripts/bench_ollama.py --models qwen3.5:4b qwen3:4b       # скорость и память моделей
+leadagent eval eval/configs/rukus_agent_qwen35.yaml               # agent with the working model
+python scripts/bench_ollama.py --models qwen3.5:4b qwen3:4b       # speed and memory of the models
 python -m leadagent.eval.run --compare eval/results/rukus_agent_qwen35 eval/results/rukus_b1
 ```

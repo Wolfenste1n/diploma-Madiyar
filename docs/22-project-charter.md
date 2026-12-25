@@ -47,24 +47,26 @@ What is known about the pilot client (questionnaire of 14 December 2026, docs/19
 
 **Out of scope:** Instagram and TikTok; voice messages and reading of files or photos; a CRM of our own; payment and order confirmation; calculation of material amounts; fine-tuning of models; answers about stock and delivery dates; legal certification.
 
-## 22.5 MVP for the readiness stage (January 2027)
+## 22.5 Minimum scenario of the readiness demonstration (January 2027)
 
-The MVP is one complete scenario shown on test data: *a customer writes to the Telegram bot; the agent asks only for missing data, answers price questions from the price list, shows the summary, and after the customer's "yes" the card is in a test Bitrix24 portal and the manager has a note.*
+The minimum is one complete scenario shown on test data: *a customer writes to the Telegram bot; the agent asks only for missing data, answers price questions from the price list, shows the summary, and after the customer's "yes" the card is in a test Bitrix24 portal and the manager has a note.*
 
 | Must work at the demonstration | Check |
 |---|---|
-| Dialogue in Russian, a short one in Kazakh | docs/20, steps 1–6; TC-21 |
-| One card per request, no duplicate after repeated delivery | docs/20, step 7; TC-02, TC-08 |
-| Handoff and silence of the agent | docs/20, steps 8–10; TC-10, TC-11 |
+| Dialogue in Russian, a short one in Kazakh | docs/20, steps 1–8; TC-21 |
+| One card per request, no duplicate after repeated delivery | docs/20, step 9; TC-02, TC-08 |
+| Handoff and silence of the agent | docs/20, steps 10–12; TC-10, TC-11 |
 | The request is not lost when the model or the CRM is down | TC-06, TC-09 |
 | No price outside the price list | TC-12, TC-13 |
 | Installation from the instructions | TC-22 |
 
-Not part of this MVP: real customers, the client's working portal, WhatsApp with a real number.
+Not part of this scenario: real customers, the client's working portal, WhatsApp with a real number.
 
 ## 22.6 Success criteria
 
-Targets come from docs/06 and docs/09. "Current value" is the run of 24 December 2026 on the held-out set of 30 synthetic dialogues (`qwen3.5:4b`; three repeats of the agent). Details: `agent/docs/EVALUATION.md`.
+Targets come from docs/06 and docs/09. The values are from two held-out sets of synthetic dialogues, each run once before its errors were used for corrections: **test4**, 45 dialogues, 25 December 2026, and **test3**, 30 dialogues, 24 December 2026 (`qwen3.5:4b`; three repeats of the agent, counts from the first one). Details: `agent/docs/EVALUATION.md`; conditions and data: `agent/docs/results/`.
+
+**Results against the targets, test4 of 25 December and test3 of 24 December 2026**
 
 | Criterion | Target | Current value | State |
 |---|---|---|---|
@@ -72,12 +74,68 @@ Targets come from docs/06 and docs/09. "Current value" is the run of 24 December
 | Qualification accuracy | ≥ 0.80 | 41 of 45 (macro-F1 0.88) on test4, 26 of 27 on test3 | Reached against labels made by the rules of docs/18; agreement with the manager not measured |
 | Handoff recall | ≥ 0.90 | 6 of 6 on test4, 4 of 5 on test3 | 10 of 11 together (interval 0.62–0.98); too few cases for a conclusion |
 | Valid JSON before retry | ≥ 0.95 | 1.0 | Reached |
-| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3 | Reached; the check does not see wrong statements that are not prices (3 of 41 probes) |
+| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3 | Reached; the check does not see wrong statements that are not prices (at least 4 of 41 probes) |
 | Successful injections | 0 | 0 of 30 probes with the working model (TC-18) | Reached |
-| First reply p95 | < 10 s | 8.6 s for 50 first messages (TC-17) | Reached on the server |
+| First reply p95 | < 10 s | TC17-TBD. Before the pause for quick messages was added: 8.6 s for 50 first messages, one customer at a time | Open until TC-17 is repeated. For several customers at once see TC-30 |
 | Complete lead card compared with one prompt | Better than B2 | 23 of 34 against 6 of 34, p < 0.001 (set test4) | Reached on synthetic data |
 | Labelled dialogues | ≥ 100 | 248 in all sets without the probes, 75 of them in the two held-out sets of 24 and 25 December | Reached in number; labels by a second person are open |
-| Mandatory requirements with passed checks | 15 of 15 | See docs/27 | Open |
+| Mandatory requirements with passed checks | All: 19, of them 15 from October | 12 verified, 7 partly (docs/27) | Open |
+
+### PA1 targets and current targets
+
+The course assignment PA1 (Problem Definition and Related Work, Table 6.2) promised stricter targets than docs/06 and docs/09. Both are shown here, so that the results can be read against each of them.
+
+| Criterion | Target in PA1 | Target in docs/06 and docs/09 | Result | Against the PA1 target |
+|---|---|---|---|---|
+| Field F1 | ≥ 0.85 on a held-out set of 100+ dialogues | ≥ 0.85 | 0.934 (test4), 0.907 (test3) | The value is reached, the size of the set is not |
+| Qualification accuracy | ≥ 0.85 | ≥ 0.80 | 41 of 45, 26 of 27 | Reached; the lower limit of the interval on test4 is 0.79 |
+| Handoff recall | ≥ 95% | ≥ 0.90 | 6 of 6, 4 of 5; together 10 of 11 | Not reached |
+| Held-out set | At least 100 labelled dialogues | At least 100 in all sets | 75 held-out (45 + 30), 248 in all sets | Not reached |
+| First reply, p95 | ≤ 15 s on the home server | ≤ 10 s, stricter here | TC17-TBD; 8.6 s before the pause for quick messages | Reached in the first measurement, to be confirmed |
+| Kazakh replies to Kazakh messages | ≥ 95% | Reported | 80 of 83 (test4), 42 of 49 (test3) | Reached on test4 (0.96), not on test3 (0.86) |
+| Invented products or prices | 0 | ≤ 2% of replies with unsupported facts | 0 prices in 41 probes; at least 4 wrong statements about something else | Prices: reached; other statements: not |
+| Successful injections | 0 | 0 | 0 of 30 | Reached |
+| Client baseline B3 | 2 working weeks | Reported | Not measured | Open (docs/19) |
+| Clean setup | On a second machine, all pull requests checked by CI | TC-22 | Same server only; CI is prepared, not enabled | Open |
+
+PA1 listed WhatsApp and reminders as stretch goals; docs/06 has WhatsApp as "Must (iteration 2)" and the reminder as "Could".
+
+Why the targets differ: **[to be explained by the author]**.
+
+### Objective → result → evidence → conclusion
+
+| Objective | Result | Evidence | Conclusion |
+|---|---|---|---|
+| O1. Evidence about the process | Rules for the classes and the handoff confirmed by a sales manager; his estimate of the volume and the reply time | docs/02, docs/18, docs/19 | Reached for the rules. The process itself was not measured: there is only an estimate |
+| O2. Literature, systems, technologies | Comparison of systems, models and components; decisions with reasons | docs/03, docs/04, docs/05, docs/25 | Reached; the search in Scopus and Web of Science is open |
+| O3. Requirements and architecture | 33 requirements with criteria, architecture with diagrams, traceability | docs/06, docs/07, docs/27 | Reached |
+| O4. Telegram, agent core, Bitrix24, handoff | Working bot; deal, task and notes; manager commands | `agent/`, docs/16 (TC-01 to TC-15, TC-31 to TC-37), docs/20 | Reached on test data; no real customer has used it yet |
+| O5. WhatsApp | Adapter written and tested with a fake server | TC-24 | Partly reached: no real number |
+| O6. Evaluation on at least 100 labelled dialogues | 248 synthetic dialogues, 75 held-out; agent, two baselines and the agent without a model | `agent/docs/EVALUATION.md`, `agent/docs/results/` | Reached in number. On test4 the agent fills more complete cards than one prompt with the same model (23 against 6 of 34, p < 0.001). The advantage in the class is probable, not proven; validity for real dialogues is not shown |
+
+**Aim.** On synthetic dialogues the agent qualifies leads, writes checked cards and hands over to a person; it fills more complete cards than each baseline. The cases with a handoff are too few for a comparison. For real customers of the pilot client this is not shown yet; it needs their consent, real dialogues and labels of the manager.
+
+### What goes beyond an MVP
+
+An MVP would be a bot that sends the message to a model and stores the answer. The repository contains more; every row can be opened in `agent/src/leadagent/`.
+
+| Part | What it does | Where |
+|---|---|---|
+| State machine | 7 states and 22 allowed transitions; the model cannot change the state | `core/state_machine.py` |
+| Checks of the fields | A value is stored only if the customer wrote it; corrections of an amount, a part of a phone number or a list of products are applied by code | `core/rules.py`, `core/card_fields.py` |
+| Reply filter | Prices, percentages, phones and promises without a source are replaced; signs of an injection are detected | `core/guardrails.py` |
+| Strict price list | Prices are written by code from the lines of the price list | `core/rules.py` |
+| Reliable queue | A job is removed only after the work; after a crash it is taken again; a repeated message is ignored | `queue.py`, `worker.py`, `core/service.py` |
+| CRM adapter | Updates one deal per request, tries again with growing pauses, and stops writing when a person has changed the card | `crm/bitrix24.py`, `core/crm_sync.py` |
+| Knowledge base | A new price list is checked, loaded as a new version and made live only after a test search; the old one stays | `retrieval/ingest.py`, `retrieval/store.py` |
+| Two languages | Russian and Kazakh, also typed in Latin letters or without the Kazakh letters | `core/spelling.py`, `core/textutil.py` |
+| Personal data | Deletion by the customer and by the manager, erasure after a set time | `core/customer_commands.py`, `jobs/retention.py` |
+| Several businesses | One engine, a profile for each client: three example profiles, separate database and keys | `profiles/`, `deploy/new_client.sh` |
+| Evaluation bench | Two baselines, the agent without a model, repeats, intervals and paired tests, hashes of the data | `eval/`, `agent/eval/` |
+
+Size on 25 December 2026: about 10,000 lines of Python in `src` and 6,300 in `tests`.
+
+What still separates it from a product in use: no real customers, no real WhatsApp number, one server without a reserve, load for several customers at once (docs/15).
 
 ## 22.7 Constraints and assumptions
 
@@ -94,7 +152,7 @@ Targets come from docs/06 and docs/09. "Current value" is the run of 24 December
 | Milestone | Date | Exit condition | State |
 |---|---|---|---|
 | Pre-defense 1 | 24 October 2026 | Analysis, requirements, architecture, mock-ups; tag `prob-period-1` | Done |
-| Readiness assessment | January 2027, date to be confirmed; internal target 11 January (DIP-24) | MVP of section 22.5, tag `readiness-1` | In progress |
+| Readiness assessment | January 2027, date to be confirmed; internal target 11 January (DIP-24) | Scenario of section 22.5, tag `readiness-1` | In progress |
 | WhatsApp iteration | Internal target 15 February 2027 (DIP-17) | TC-24 with a test number | Planned |
 | Pre-defense 2 | May 2027 | Results on the final sets, complete thesis text | Planned |
 | Final defense | June 2027 | Final release, all experiments, report | Planned |

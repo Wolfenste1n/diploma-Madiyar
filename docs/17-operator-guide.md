@@ -1,6 +1,6 @@
 # 17. Operator guide
 
-For the business owner or the LeadUp operator. No programming is needed.
+Sections 17.1 to 17.4 are for the business owner, the manager and the LeadUp operator; section 17.5 is for the customer who writes to the bot. No programming is needed.
 
 ## 17.1 Update the price list or FAQ
 
@@ -19,7 +19,7 @@ Rules are in `qualification.yaml` of the client: required fields, what makes a l
 
 **What arrives.** The lead or deal appears in Bitrix24 with the first useful message and is updated after every message: fields, class, conversation. A note in Telegram comes when the customer asks for a person, complains, sends a file, asks something the agent must not decide, or confirms the request. If Bitrix24 is down, the note comes anyway and says that the card is not written yet. A file from Telegram is forwarded with the note.
 
-**How the deal looks in Bitrix24.** The title says what to do first: "ГОРЯЧАЯ: Пеноплекс 50 мм, 20 листов, Караганда". The card has three blocks: *Заявка* (class, what is needed, volume, city, deadline, what the customer asks for, what is missing), *Клиент* and *Сделка*. The comment holds only the conversation. When the request is confirmed or handed over, the deal gets a task "Позвонить клиенту" with a time: 15 minutes for a HOT request, two hours for the others, counted in working hours.
+**How the deal looks in Bitrix24.** The title says what to do first: "ГОРЯЧАЯ: Пеноплекс 50 мм, 20 листов, Караганда". The card has three blocks: *Заявка* (class, what is needed, volume, city, deadline, what the customer asks for (also his wishes, for example "звоните после шести"), what is missing), *Клиент* and *Сделка*. The comment holds only the conversation. When the request is confirmed or handed over, the deal gets a task "Позвонить клиенту" with a time: 15 minutes for a HOT request, two hours for the others, counted in working hours.
 
 | Stage | Who moves the deal there | Meaning |
 |---|---|---|
@@ -30,7 +30,7 @@ Rules are in `qualification.yaml` of the client: required fields, what makes a l
 
 The fields, the stages and the layout are created by one command on a new portal: `leadagent bitrix-setup` (it can be run again, nothing is doubled).
 
-**Buttons for the customer.** Under a question the customer sees ready answers ("50 мм", "На этой неделе", "Да, всё верно", "Исправить", "Позвать менеджера"). They are kept in `buttons` of the client file; an answer in his own words works as before.
+**Buttons for the customer.** Under a question the customer sees ready answers ("50 мм", "На этой неделе", "Да, всё верно", "Исправить", "Позвать менеджера"). They are kept in `buttons` of the client file (without this setting there are no buttons); an answer in his own words works as before.
 
 **Who may do it.** The manager's chat is set by the admin, or the manager sends `/login <code>` to the bot. `/managers` shows who receives requests, `/kick <last 4 digits>` removes a person.
 
@@ -58,3 +58,28 @@ The code is the 8 characters from the note; all of them are needed.
 - `GET /health` shows all parts as "ok".
 - The command `/chats` in the bot shows the last conversations.
 - `GET /metrics` (admin token) shows the number of dialogues, handoffs and invalid outputs for the day.
+
+## 17.5 For the customer
+
+This text can be given to customers as it is; the commands are the ones of the bot in Telegram.
+
+**Who answers.** The first reply says that a virtual assistant is writing. It names prices only from the price list of the company and collects the request; stock, delivery time, discounts and the final sum are confirmed by the manager.
+
+**How to write.** Write in Russian or in Kazakh, in your own words, in one message or in several short ones. Name the product and the size, the amount, the city and when you need it. Russian or Kazakh in Latin letters is understood too. Voice messages are not understood: please write text. A photo, a specification or another file is passed on to the manager.
+
+**Buttons.** Under some questions there are ready answers, for example "50 мм", "На этой неделе", "Да, всё верно", "Исправить", "Позвать менеджера". You can press one or write your own answer. When the bot asks for the phone, a button sends the number of your Telegram account; you can also type another number.
+
+**Before the request is accepted** the bot shows it and asks "Всё верно?". To change something, just write it: "нужно 250 листов", "в конце номера 76, а не 67". To cancel: "отмените, пожалуйста". Wishes such as "не звоните, пишите" or "звоните после шести" are written into the request for the manager.
+
+| Command | What it does |
+|---|---|
+| `/manager` | Calls the manager. The same happens when you write "Позовите менеджера" |
+| `/new` or `/start` | Starts a new conversation; the company keeps the earlier request |
+| `/stop` | The bot stops answering in this chat. "Позовите менеджера" still reaches a person |
+| `/continue` | The bot answers again |
+| `/delete` | Deletes the conversation and your data from the bot |
+| `/help` | Shows this list |
+
+**After you have called the manager** the bot is silent and the manager answers in the same chat, in working hours. If nobody answers for a time set by the company, the bot continues.
+
+**Your data.** `/delete` removes your name, your phone, the conversation and the request from the database of the bot at once. It does not remove the deal that is already in the CRM of the company and the messages in the Telegram chat itself: for the CRM write "удалите мои данные", then the manager does it; the chat is deleted in Telegram. Without a request the texts are deleted after 90 days and the name, the phone and the company name one year after your last message (the company can set other times).

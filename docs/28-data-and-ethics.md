@@ -15,11 +15,14 @@ State on 25 December 2026.
 | Use | `*_dev` for tuning; a set whose errors were used for corrections is no longer held-out (docs/09) |
 | Known bias | Dialogues are cleaner than real chats; most of them end with a complete request; prices and products of one client |
 | Licence | The licence of the repository |
+| Permission | See section 28.6: no real dialogue was collected, so no permission of customers was needed for these sets |
 | Knowledge base in the repository | A demonstration price list and FAQ. Prices and documents of the pilot client are not published |
 
 ## 28.2 Personal data in operation
 
 What is stored, where and for how long is described in docs/07 (section 7.9), docs/26 (section 26.7) and docs/13 (`RETENTION_DAYS`, `PERSONAL_DATA_DAYS`). In short: messages are deleted after 90 days, name, phone and lead fields one year after the last message, and a customer's data at once on request (`/delete`). The language model runs on the own server.
+
+The disk of the server and the copies of the database are **not encrypted**. They are protected by the login to the server and by the closed ports. Whoever takes the disk can read them, so encryption is to be decided before the first real customer.
 
 Before the first real customer the client must approve the consent text (docs/29) and Bitrix24 must confirm in writing where its data are stored.
 
@@ -52,3 +55,16 @@ The customer uses his own messenger, so text size, contrast and screen reader su
 Not supported: voice messages (the customer is asked to write), sign language, reading of photos.
 
 The test chat page is a tool of the administrator and is not shown to customers. Reviewed on 25 December against the criteria of WCAG 2.2 level AA that apply to it: labels of the fields, order of headings, visible keyboard focus, a live region for new messages, layout on a narrow screen, contrast (text 4.9:1 or higher, borders of the fields 3.6:1). A test with a screen reader was not made.
+
+## 28.6 Permissions
+
+State on 25 December 2026. "Written" means an answer in the questionnaire of the client.
+
+| Material | Used for | Permission |
+|---|---|---|
+| Name of the company TOO «RUKUS» | Documents and the defence | Written, from both representatives (14 and 16 December) |
+| Answers of the two representatives | docs/18, docs/19, without names and phone numbers | Given in the questionnaire for this project. A separate consent to quote them was not asked for |
+| Price list and other documents of the client | Knowledge base of the bot on the own server | Given to the author for the bot. Not published: the repository has invented example prices |
+| Real dialogues with customers | Nothing | **No permission.** One representative agreed on the condition that he sees the result first, the other one asked how it would look. The customers were not asked. No dialogue was collected |
+| Names of the two experts of October (docs/02) | Evidence of relevance | [MADIYAR: is there a consent to publish the names? If not, replace them with the roles] |
+| Scientific papers | Literature review | Only files whose licence allows it may be kept in the repository (papers/README.md) |

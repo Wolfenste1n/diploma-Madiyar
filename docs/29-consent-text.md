@@ -24,5 +24,6 @@
 
 - Whether continued writing is enough as consent, or a clear answer ("Согласен") is needed: question for the lawyer.
 - The full text in Kazakh, translated by a person who knows legal language.
-- The command "удалите мои данные" is now carried out by the manager with `/delete`; the agent passes such a message to him.
-- Written permission of the client and of the customers before real dialogues are used in the evaluation (set T1).
+- The customer can delete his data himself with the command `/delete` in Telegram. A message in free words ("удалите мои данные") is passed to the manager, who uses `/delete`; not every wording is recognised (docs/27, FR-17).
+- The term for the data in Bitrix24 and the country where they are stored: the client and a written answer of Bitrix24.
+- Written permission of the client and of the customers before real dialogues are used in the evaluation (set T1). It does not exist now: the two representatives of the client gave different answers (docs/19, section 19.5).
