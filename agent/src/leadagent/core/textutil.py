@@ -141,6 +141,7 @@ def slang_sizes(text: str) -> str:
     out = re.sub(r"(?i)(?<!\w)(?:полтин(?:ник|н?ый)?\w*|полтос\w*|пятидесятк\w*)", "50 мм", out)
     out = re.sub(r"(?i)(?<!\w)(двадцат|тридцат)к\w*", lambda m: "20 мм" if m.group(1).lower().startswith("дв") else "30 мм", out)
     out = re.sub(r"(?i)(?<!\w)сотк[аиу](?!\w)", "100 мм", out)
+    out = re.sub(r"(?i)(?<![\d.,])((?:[2-9]|1[0-5])0)\s*-?\s*(?:ка|ку|ки|очка|очку)(?!\w)", r"\1 мм", out)
     out = re.sub(r"(?i)(?<![\d.,xх×*])(\d{1,2}(?:[.,]5)?)\s*(?:см|сантиметр\w*)(?!\w)",
                  lambda m: f"{float(m.group(1).replace(',', '.')) * 10:g} мм", out)
     out = re.sub(r"(?i)(?<!\w)(жиырма|отыз|елу|жүз)(?:лік|лық|дік)(?!\w)", lambda m: f"{_SLANG_KK[m.group(1).lower()]} мм", out)
@@ -153,7 +154,7 @@ _NO_DELIVERY_RE = re.compile(r"(?i)(?:без\s+доставк\w*|доставк\
 
 def without_refused_delivery(text: str) -> tuple[str, bool]:
     """"Доставка не нужна, сам приеду": the refused words are taken out; True if there were any."""
-    out = _NO_DELIVERY_RE.sub(" ", text)
+    out = re.sub(r"(?i)(?:сво[юий]\w*\s+(?:машин|транспорт)\w*|(?:машин|транспорт)\w*\s+сво\w+)(?:\s+(?:отправ|пришл|подгон)\w*)?", " ", _NO_DELIVERY_RE.sub(" ", text))
     return out, out != text
 
 
@@ -366,7 +367,7 @@ def _dated(low: str, today: date) -> str:
         return "this_week" if _larger(m) <= 7 else "planning"
     m = re.search(rf"(?:через|в\s+течение|за)\s+{_N}{span}\s+недел", low) or re.search(rf"{_N}{span}\s+апта", low)
     if m:
-        return "this_week" if _larger(m) <= 1 and "через" not in low else "planning"
+        return "this_week" if _larger(m) <= 1 and "через" not in low and not re.search(r"к[еи][йи][іи]н", low) else "planning"
     if re.search(rf"недел\w*\s+через\s+{_N}", low):
         return "planning"
     m = re.search(r"(?<!\w)(?:к|до|на)\s+(\d{1,2})\.(\d{2})(?:\.\d{2,4})?(?![\d.]|\s*(?:мм|м|м2|м3|м²|м³|кв|куб|шт|лист|рул|пач|л|кг|т)\b)", low)

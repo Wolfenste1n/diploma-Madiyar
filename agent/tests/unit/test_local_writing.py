@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from leadagent.core.spelling import kazakh_tolerant, readable
+from leadagent.core.spelling import as_written, kazakh_tolerant, readable
 from leadagent.core.textutil import deadline_in, looks_like_question, slang_sizes, without_refused_delivery
 from leadagent.llm.scripted import make_output
 from tests.conftest import say
@@ -118,3 +118,41 @@ async def test_address_word_is_not_a_name_and_the_name_next_to_the_phone_wins(se
     llm.answers = [make_output("Принял.", intent="buy", name="Аға"), make_output("Принял.", intent="buy", name="Техник"), OK]
     assert not (await say(c, "Аға, пеноплекс бар ма")).fields.get("name")
     assert (await say(c, "8 700 130 03 30 Мұрат")).fields["name"] == "Мұрат"
+
+
+def test_brands_and_names_in_latin_letters() -> None:
+    assert readable("tehnoelast EPP 4mm bar ma") == "техноэласт эпп 4мм бар ма"
+    assert as_written("Даулет", ["8 701 123 45 67 Daulet"]) == "Daulet" and as_written("Асхат", ["меня зовут Асхат"]) == "Асхат"
+    assert readable("ДД! почём экструзия") == "Добрый день! почём экструзия" and slang_sizes("экструзия 40ка") == "экструзия 40 мм"
+    assert deadline_in("бір аптадан кейін", TODAY) == "planning" and without_refused_delivery("машину свою отправим")[1]
+
+
+async def test_cancel_after_the_request_is_accepted(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    c.rules.messages |= {"cancelled": "Заявку закрыл."}
+    await order(c, llm)
+    assert (await say(c, "да")).state == "Done"
+    r = await say(c, "Отменяйте, брат уже привёз")
+    assert r.qualification == "COLD" and r.reply == "Заявку закрыл." and any("отказался" in n for n in c.notifier.sent)
+
+
+async def test_easy_money_gets_no_questions_about_materials(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    c.rules.spam_patterns = [re.compile("(?i)заработок")]
+    c.rules.messages |= {"not_a_lead": "Спасибо, сообщение получили."}
+    r = await say(c, "Заработок 30 000 тг в день, пиши +")
+    assert r.reply == "Спасибо, сообщение получили." and not r.fields.get("product_category") and not llm.calls
+
+
+async def test_phone_and_story_stay_out_of_the_product(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс")] + [OK] * 3
+    await say(c, "Нужен пеноплекс")
+    r = await say(c, "8-700-100-20-30 Гульмира")
+    assert r.fields["product_details"] == "пеноплекс" and r.fields["phone"] == "+77001002030"
+
+
+async def test_question_about_a_named_product_is_an_interest(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Уточню.", intent="other")]
+    assert (await say(c, "На пеноплекс паспорт качества бар ма")).fields.get("intent") == "availability"

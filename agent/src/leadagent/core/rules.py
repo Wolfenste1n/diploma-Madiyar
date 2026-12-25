@@ -234,6 +234,8 @@ class Rules:
     fast_answers: bool = False
     # An upset customer who still orders: the agent apologises, tells the manager and goes on (messages.grievance).
     grievance_patterns: list[re.Pattern[str]] = field(default_factory=list)
+    # Offers of easy money and the like: a short answer, no questions about materials, nothing goes into the card.
+    spam_patterns: list[re.Pattern[str]] = field(default_factory=list)
     # The same question asked again is shorter.
     questions_again: dict[str, dict[str, str]] = field(default_factory=dict)
 
@@ -270,6 +272,7 @@ class Rules:
             handoff_request=pats(handoff.get("request_patterns")),
             handoff_complaint=pats(handoff.get("complaint_patterns")),
             grievance_patterns=pats(handoff.get("grievance_patterns")),
+            spam_patterns=pats(handoff.get("spam_patterns")),
             out_of_scope=pats(handoff.get("out_of_scope_patterns")),
             min_confidence=float(handoff.get("min_confidence", 0.35)),
             max_misunderstandings=int(handoff.get("max_misunderstandings", 2)),

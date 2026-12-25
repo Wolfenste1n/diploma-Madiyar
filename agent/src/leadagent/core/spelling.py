@@ -17,6 +17,8 @@ _LATIN_SURE = re.compile(
     r"|skidk\w+|krysh\w+|utepl\w+|minvat\w*|membran[auy]|mastik\w*|voz'?mu|verno|pravil'?no|sal[ea]m\w*|kerek|qansha|kansha|qancha|bagas\w+|ra[qkh]+met|kelesi"
     r"|apta\w*|q[ay]b[yi]rg\w+|shat[yi]r\w*|durys|d[uo]r[iy]s|qaptama|paraq|zhoq|joq|jok|aidan|keiin|jetk\w+|zhetk\w+|bere\w*siz\w*|magan|emes|zhaqs\w+|penopleks|tsena|cena|pochem|dlya)(?!\w)")
 _LATIN_KAZAKH = re.compile(r"(?i)(?<![\w@.])(?:sal[ea]m\w*|kerek|[qk]ansha|bagas\w+|kelesi|apta\w*|bar\s*ma|beresiz\w*|jetki\w+|zhetki\w+|ma[gğ]an|emes|aidan|keiin|r[ae][qkh]+met|durys|j[ao][qk]\w*)(?!\w)")
+_LATIN_PRODUCTS = {"epp": "эпп", "ekp": "экп", "pvh": "пвх", "pvx": "пвх", "tehnoelast": "техноэласт", "technoelast": "техноэласт", "uniflex": "унифлекс", "bipol": "биполь",
+                   "bipol'": "биполь", "roklait": "роклайт", "roklayt": "роклайт", "rocklight": "роклайт", "geotekstil": "геотекстиль", "geotekstil'": "геотекстиль", "penopleks": "пеноплекс"}
 _LATIN_SHORT = {"da", "net", "ia", "iya", "est", "est'", "bar", "ma", "na", "i", "po", "mne", "nam", "eto", "tak", "zhok"}
 _PAIRS = [("shch", "щ"), ("zh", "ж"), ("kh", "х"), ("ch", "ч"), ("sh", "ш"), ("ts", "ц"), ("yu", "ю"), ("ya", "я"), ("yo", "ё"), ("ye", "е"), ("ia", "ия")]
 _LETTERS = dict(zip("abcdefghijklmnopqrstuvwxz", ["а", "б", "к", "д", "е", "ф", "г", "х", "и", "ж", "к", "л", "м", "н", "о", "п", "қ", "р", "с", "т", "у", "в",
@@ -27,6 +29,8 @@ def _latin_word(word: str, kazakh: bool = False) -> str:
     low = word.lower().replace("’", "'")
     if low in ("ia", "iya"):
         return "иә"
+    if low in _LATIN_PRODUCTS:
+        return _LATIN_PRODUCTS[low]
     kazakh = kazakh or "q" in low
     if kazakh:
         low = low.replace("w", "sh")  # "kuwti"
@@ -47,12 +51,18 @@ def _latin_word(word: str, kazakh: bool = False) -> str:
     return out[:1].upper() + out[1:] if word[:1].isupper() else out
 
 
+def as_written(name: str, texts: list[str]) -> str:
+    """The name in the letters of the customer: "Даулет" back to "Daulet" when he typed it so."""
+    typed = {_latin_word(w, k): w for t in texts for w in re.findall(r"(?<![\w@.])[A-Z][a-z']{2,}(?![\w@])", t) for k in (True, False)}
+    return " ".join(typed.get(part, part) for part in name.split())
+
+
 def typed_in_latin(text: str) -> bool:
     """True for "penoplex 50 nado" and "ia, durys"; False for English, for brand names and for ordinary text."""
     if re.search(r"[а-яёәғқңөұүһі]", text or "", re.IGNORECASE):
         return False
     words = re.findall(r"[a-z']+", (text or "").lower())
-    return bool(_LATIN_SURE.search(text or "")) or (0 < len(words) <= 3 and all(w in _LATIN_SHORT for w in words))
+    return bool(_LATIN_SURE.search(text or "")) or bool(set(words) & _LATIN_PRODUCTS.keys()) or (0 < len(words) <= 3 and all(w in _LATIN_SHORT for w in words))
 
 
 def from_latin(text: str, keep: set[str] | frozenset[str] = frozenset()) -> str:
@@ -187,6 +197,7 @@ def sizes_in_words(text: str) -> str:
 
 def readable(text: str, latin: bool = False, keep: set[str] | frozenset[str] = frozenset()) -> str:
     """The message as the rules read it. latin: the customer has already written in Latin letters in this dialogue."""
+    text = re.sub(r"^\s*(?:ДД|дд|Дд)(?=[\s!,.])", "Добрый день", text)
     text = _LOOKALIKE_RE.sub(lambda m: m.group(0).translate(_LOOKALIKE), text)
     if re.search(r"[а-яё]", text, re.IGNORECASE) and _LATIN_SURE.search(text):
         text = from_latin(text, keep)

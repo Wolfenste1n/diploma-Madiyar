@@ -302,7 +302,16 @@ class Engine(CardFields):
         res.flags.append("after_done")
         reason = self.rules.handoff_reason(text)
         known = self.rules.quick_answer(text, t.language) if self._about_done(text) else ""
-        if reason != "complaint" and t.conv.state == State.CLOSED and self.rules.msg("cancelled") and re.search(r"(?i)отмен\w*", text):
+        if reason != "complaint" and t.conv.state == State.DONE and self._cancels(text, dict(t.lead.fields or {})):
+            # "Отменяйте, брат уже привёз" after "Заявка принята": nobody should call for nothing.
+            await self.notifier.notify(self._customer_wrote(t, text, "Клиент отказался от принятой заявки"))
+            t.lead.fields = {**(t.lead.fields or {}), "asks_terms": f"клиент отказался: «{' '.join(text.split())[:100]}»"}
+            t.lead.qualification = "COLD"
+            t.sync_reason = "updated"
+            res.fields, res.qualification = dict(t.lead.fields), "COLD"
+            res.flags.append("cancelled")
+            reply = self.rules.msg("cancelled", t.language)
+        elif reason != "complaint" and t.conv.state == State.CLOSED and self.rules.msg("cancelled") and re.search(r"(?i)отмен\w*", text):
             reply = self.rules.msg("cancelled", t.language)
         elif not reason and self.rules.only_agrees(text):
             reply = self.rules.msg("thanks_reply", t.language)
@@ -339,6 +348,7 @@ class Engine(CardFields):
             # "skolko stoit", "сарсенбиге": the rules, the model and the card get ordinary spelling; the message is stored as it came.
             latin = any(spelling.typed_in_latin(body) for d, body in t.history if d == "in")
             text = spelling.readable(text, latin, self.rules.latin_brands)
+            typed = [body or "" for d, body in t.history if d == "in"] + [(t.msg.body or "")]
             t.history = [(d, spelling.readable(body, latin, self.rules.latin_brands) if d == "in" else body) for d, body in t.history]
         t.language = textutil.detect_language_in_dialogue(text, t.contact.language) if text else t.contact.language or "ru"
 
@@ -442,6 +452,9 @@ class Engine(CardFields):
             reason = None  # "Не звоните, пишите в ватсап" does not ask for a person
         if self.options.use_state_machine:
             self._note_wish(fields, text, res)
+        if self.options.use_state_machine and not reason and any(p.search(text) for p in self.rules.spam_patterns) and not self.rules.category_hits(text):
+            res.flags.append("spam")
+            return await self._reply(t, res, self.rules.msg("not_a_lead", t.language) or self.rules.msg("off_topic", t.language), fields, state)
         if self.options.use_state_machine and reason != "complaint" and self.rules.grievance(text):
             return await self._sorry(t, res, fields, text, state)
         pending: str | None = None
@@ -530,6 +543,8 @@ class Engine(CardFields):
                      texts=[h[1] for h in t.history if h[0] == "in"] + [text])
         fields, before, dropped = self._read_fields(fields, out, heard, res)
         customer_texts = heard.texts
+        if self.options.use_state_machine and fields.get("name"):
+            fields["name"] = spelling.as_written(str(fields["name"]), typed)
         if "number_corrected" in res.flags and fields.get("phone"):
             t.contact.phone = fields["phone"]
         if pending:

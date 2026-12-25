@@ -247,6 +247,9 @@ class CardFields:
         if not details or (generic and "?" not in m.text and phrase not in details.lower()):
             fields["product_details"] = named
             res.flags.append("details_from_words")
+        elif not self.rules.category_hits(self.rules.fix_typos(details)) and not re.search(r"[^\W\d_]{4,}", details):
+            fields["product_details"] = f"{phrase[:1].upper()}{phrase[1:]} {details}"  # "50 мм", "4мм": the size without its product
+            res.flags.append("details_from_words")
 
     def _items_said(self, text: str) -> list[str]:
         """The lines of an order named at once: "пеноплекс 50 мм 30 листов, мастика 3 ведра" -> two; [] when it is not a list."""
@@ -370,6 +373,10 @@ class CardFields:
 
     def _read_intent(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """A purchase stays a purchase when a later message is short or asks about the product."""
+        if (self.rules.details_need and fields.get("intent") in ("", None, "other") and not before.get("intent") and self.rules.category_hits(m.fixed)
+                and textutil.looks_like_question(m.text)):
+            fields["intent"] = "availability"  # "Есть сертификат на праймер?" is an interest in the product
+            res.flags.append("cue:intent")
         if m.pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
             # "Выставьте счёт за 100 м трубки": a request for an invoice or a call about a product is a purchase.
             fields["intent"] = "buy"
@@ -717,7 +724,7 @@ class CardFields:
             return
         if len(named) > 1 and not textutil.looks_like_question(text) and len(text) <= 200 and any(
                 not any(re.search(p, new.lower()) for p in self.rules.category_keywords[c]) for c in named):
-            fields["product_details"] = _without_lead_in(goods)  # "пол пеноплекс 50, стены вату": both products
+            fields["product_details"] = _without_lead_in(goods) if len(goods) <= 90 else self._products_only(goods, named)  # "пол пеноплекс 50, стены вату": both products
             res.flags.append("details_from_words")
             return
         category = str(fields.get("product_category") or "")
@@ -748,13 +755,23 @@ class CardFields:
                 res.flags.append("cue:quantity")
         if names_product and self.rules.size_missing(fields) and re.search(self.rules.details_need[category]["pattern"], goods, re.IGNORECASE):
             # "Ладно, пол пеноплекс 50, стены вату": the model lost it, the words of the customer are better.
-            fields["product_details"] = _without_lead_in(goods)
+            fields["product_details"] = _without_lead_in(goods) if len(goods) <= 90 and "?" not in goods else self._products_only(goods, named)
             res.flags.append("details_from_words")
         elif not any(re.search(p, new.lower()) for pats in self.rules.category_keywords.values() for p in pats):
             product = self._product_word(" ".join(customer_texts).lower(), category)
             if product:
                 fields["product_details"] = f"{product[:1].upper()}{product[1:]}, {new}"
                 res.flags.append("details_product_added")
+
+    def _products_only(self, text: str, named: dict[str, int]) -> str:
+        """From a long message only the products and the size next to each: the name, the phone and the story stay out of the field."""
+        out = []
+        for category in named:
+            phrase = self._product_phrase(text.lower(), category)
+            size = re.search(rf"{re.escape(phrase)}\W{{0,3}}(\d+(?:[.,]\d+)?\s*(?:мм|г/м\S*))", text.lower()) if phrase else None
+            if phrase:
+                out.append(f"{phrase} {size.group(1)}" if size else phrase)
+        return ", ".join(out)
 
     def _item_of_price(self, fields: dict[str, Any], text: str, lang: str, res: TurnResult) -> None:
         """"Логикруф 1.5 сколько будет?": exactly one line of the price list fits, so this is the product."""
@@ -776,7 +793,7 @@ class CardFields:
                 res.flags.append("size_added")
                 return
             need = self.rules.details_need.get(str(fields.get("product_category") or ""), {}).get("pattern", "")
-            if need and re.search(need, text, re.IGNORECASE) and len(text.split()) <= 4 and not textutil.looks_like_question(text) and not (
+            if need and re.search(need, text, re.IGNORECASE) and not textutil.find_phone(text) and len(text.split()) <= 4 and not textutil.looks_like_question(text) and not (
                     self.rules.category_hits(text)):
                 fields["product_details"] = f"{det}, " + _without_lead_in(re.sub(rf"(?i)[\s,]*\d+(?:[.,]\d+)?\s*{UNIT_RE}", "", text)).strip(" ,.")  # "ЭКП, верхний", "оба слоя", "300 г/м²"
                 res.flags.append("size_added")
