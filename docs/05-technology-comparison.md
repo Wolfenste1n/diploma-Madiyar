@@ -15,7 +15,7 @@
 3. Reproducibility: a third party must be able to deploy the system and repeat the experiment. A fixed open-weight model file allows this; a hosted model may change.
 4. The hosted model is still useful as an upper reference for quality. It is used only in the evaluation and only on synthetic data (section 9).
 
-The concrete open-weight model is **not fixed yet**. It is chosen by experiment E1 (section 9) from candidates that meet the criteria in 5.3.
+The working model since 23 December 2026 is **qwen3.5:4b** (4-bit). It is chosen among the candidates of 5.3 that a 4 GB GPU can hold; the comparison on a new held-out set (E1, section 9) is still to be done.
 
 ## 5.2 Key technology decisions
 
@@ -23,7 +23,7 @@ The concrete open-weight model is **not fixed yet**. It is chosen by experiment 
 |---|---|---|---|
 | LLM placement | Hosted API; local open-weight model; hybrid | Local open-weight model; hosted model only as reference | Data stays local (NFR-04, NFR-09); reproducible runs; see 5.1 |
 | Inference server | Ollama; llama.cpp server; vLLM | Ollama | Runs quantized GGUF models on 4–8 GB GPUs; JSON-schema output; one command to switch models. vLLM gives higher throughput but needs more GPU memory, which one small business does not need |
-| Model size and format | 3–4B; 7–9B; 12–14B; 4-bit or 8-bit weights | 7–9B in 4-bit as the target, 3–4B as the fallback for the home server | Fits an 8 GB GPU with context; 4-bit weight quantization keeps most of the quality [17]; final choice by E1 and E4 |
+| Model size and format | 3–4B; 7–9B; 12–14B; 4-bit or 8-bit weights | 4B in 4-bit on the home server; 7–9B only for comparison on an 8 GB GPU | A 4B model with an 8k context fits a 4 GB GPU that is always on; 4-bit weight quantization keeps most of the quality [17]; the gap to 7–9B is measured in E1 and E4 |
 | Knowledge retrieval (RAG) | Long prompt with the whole catalogue; RAG over a vector store; fine-tuning | RAG | Answers about prices and stock must come from the client's data [4], [13]; few short chunks work better than long context [16]; fine-tuning is out of scope |
 | Vector store | Qdrant; PostgreSQL with pgvector; FAISS in memory | Qdrant | Payload filters (category, city), snapshots for backup, runs in Docker on the home server. pgvector would mean one service less and stays the fallback |
 | Embedding model | Multilingual open model (bge-m3); multilingual E5; embeddings through an API | bge-m3, local | Trained for more than 100 languages [15]; Russian is covered, Kazakh quality is checked in E3; runs locally (only dense vectors through Ollama); API embeddings would send data out |
@@ -57,7 +57,7 @@ Selection is then made on the development set by field F1, qualification macro-F
 | qwen3.5:4b | 0.929 | 0.769 | 1.0 | 10.3 / 11.9 | Apache-2.0 | Met |
 | qwen3:4b | 0.943 | 0.538 | 0.5 | 12.3 / 15.3 | Apache-2.0 | Met |
 
-qwen2.5:3b runs in the prototype because it is the fastest, but its licence does not allow commercial use, so it cannot be the final choice for a business. The candidate for the pilot release is qwen3.5:4b. The choice is made after the run on the held-out set; details are in `agent/docs/EVALUATION.md`.
+The two leaders do not differ on 16 dialogues, so the licence decides: qwen2.5:3b does not allow commercial use, qwen3.5:4b (Apache-2.0) does. On 23 December 2026 the prototype was moved to qwen3.5:4b with an 8k context, all layers on the GPU and the reasoning mode off. These are development numbers: the rules were tuned on the same dialogues. The choice is confirmed or changed after the run on a new held-out set; details are in `agent/docs/EVALUATION.md`.
 
 ## 5.4 Hardware and deployment options
 
@@ -70,8 +70,8 @@ Available hardware: home server (Ryzen 5 2600, 16 GB RAM, GTX 1650 Super 4 GB, U
 | H3. Upgraded home server | Used RTX 3060 12 GB in the home server (about 160–185 thousand tenge on OLX Astana, December 2026; the 500 W power supply is enough) | 7–9B, 12–14B borderline | 24/7 stand for the pilot and the defense | One-time cost |
 | H4. Rented GPU for experiments | Hourly cloud GPU, for example RTX A5000 24 GB at about $0.27/h or RTX 3090 at about $0.50/h (RunPod, December 2026) | Up to 30B in 4-bit | Lets E1 include larger models for a few dollars | External service: only synthetic data may be used there |
 
-**Chosen:** H2 for development and experiments now; H4 for a few hours to test larger candidates in E1; H3 only if E1 shows that 7–9B is good enough and a 24/7 stand is needed for the pilot. The MacBook and the laptop are used for a reproducibility check: a clean deployment from the README on a second machine.
+**Chosen:** H1 for the prototype and the pilot (the home server is always on and qwen3.5:4b fits it); H2 to compare 7–9B models; H4 for a few hours to test larger candidates in E1; H3 only if E1 shows that 7–9B is clearly better. The MacBook and the laptop are used for a reproducibility check: a clean deployment from the README on a second machine.
 
 ## 5.5 Conclusion on technologies
 
-The system keeps customer data on its own hardware and uses a quantized open-weight model behind an interface, so the model can be changed by configuration. Retrieval, schema validation and the state machine compensate for the smaller model, and the gap to a hosted model is measured, not assumed. Open questions: which model passes E1, whether 4-bit quality is enough (E4), and whether Kazakh dialogues reach the target.
+The system keeps customer data on its own hardware and uses a quantized open-weight model behind an interface, so the model can be changed by configuration. Retrieval, schema validation and the state machine compensate for the smaller model, and the gap to a hosted model is measured, not assumed. Open questions: whether qwen3.5:4b keeps its place on a held-out set, whether 4-bit quality is enough (E4), and whether Kazakh dialogues reach the target.

@@ -13,7 +13,7 @@ Requirements were approved by the clients. Priorities follow MoSCoW. Numeric thr
 | FR-04 | Run a qualification dialogue that asks only for missing fields | Must | A field already provided is asked again in at most 5% of 20 scripted scenarios | Scenario test |
 | FR-05 | Extract data into a typed lead schema and validate it | Must | 100% of stored leads pass validation; invalid output is retried, then flagged for a human | Schema test |
 | FR-06 | Classify the lead as HOT, WARM or COLD with a short rationale | Must | Accuracy and macro-F1 against human labels are reported | Evaluation |
-| FR-07 | Create or update the lead in the CRM through an adapter | Must | One CRM lead per chat with fields, summary and transcript link; no duplicates on repeated runs | Integration test (mock CRM, Bitrix24 sandbox) |
+| FR-07 | Create or update the lead in the CRM through an adapter | Must | One CRM lead or deal per request with fields, class and transcript; updated after every message until a manager takes it over; no duplicates on repeated runs | Integration test (mock CRM, Bitrix24 sandbox) |
 | FR-08 | Hand over to a human on triggers (explicit request, complaint, low confidence, out of scope, repeated misunderstanding) | Must | The manager is notified; the agent stops auto-replying until released; handoff recall is reported | Scenario test, evaluation |
 | FR-09 | Answer FAQ from a knowledge base without inventing prices or stock | Should | Unsupported-claim rate on the FAQ set at or below the target | Evaluation |
 | FR-10 | Operator edits fields, rules and the knowledge base without code changes | Should | A configuration change takes effect after reload | Manual test |
@@ -38,9 +38,11 @@ Requirements were approved by the clients. Priorities follow MoSCoW. Numeric thr
 | NFR-09 | Data locality | Must | No customer data is sent to external AI services; the hosted reference model is used only in the evaluation on synthetic data | Code inspection, configuration check |
 | NFR-10 | Hardware | Should | The production setup runs on a single consumer GPU with at most 8 GB of memory (initial target) | Experiment E5 |
 
-## 6.3 Lead schema (draft)
+## 6.3 Lead schema
 
-`name`, `phone`, `channel`, `intent` (buy, price, availability, consultation, other), `product_category`, `product_details` (sizes, connection type, quantity), `project_type` (apartment, house, commercial), `urgency` (today, this week, planning), `fulfilment` (delivery, pickup), `city`, `budget` (optional), `qualification` (HOT, WARM, COLD), `confidence`, `missing_fields[]`, `handoff_required`, `summary`.
+Extracted by the model and checked by code: `intent` (buy, price, availability, consultation, other), `product_category` (list of the client profile), `product_details`, `quantity`, `project_type` (apartment, house, commercial), `urgency` (today, this_week, planning), `fulfilment` (delivery, pickup), `city`, `budget`, `name`, `phone`, `company`. An empty value means "not known"; "уточнит менеджер" means that the customer did not answer or does not know.
+
+Computed by code: `qualification` (HOT, WARM, COLD), `missing_fields`, `summary`. The class proposed by the model and its `confidence` are stored for comparison only.
 
 ## 6.4 Verifiability
 

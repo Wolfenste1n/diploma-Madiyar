@@ -1,30 +1,32 @@
 # 16. Test cases
 
-Status: **Planned** until the test is implemented; then **Pass** or **Fail** with the date and the commit. "Actual result" is filled from the test run, never in advance.
+Status: **Planned** until the check is done; **Pass** when every part of the expected result is checked, **Partial** when only a part of it is, **Fail** otherwise. "Actual result" is filled from the run, never in advance.
+
+The automatic tests are in `agent/tests/unit/`. They use a fake CRM, fake channels and prepared model answers, so they check the code, not the language model, Telegram or Bitrix24. Run of 24 December 2026: 614 passed, 1 skipped (it needs PostgreSQL); the same tests on PostgreSQL 16 and Redis 7: 615 passed. The version is the commit in which this table was changed.
 
 | ID | Req. | Level | Preconditions | Steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|---|
-| TC-01 | FR-01 | Integration | Bot token set, worker running | Send "Здравствуйте" to the test bot | Message stored with channel, chat id, time; reply within NFR-01 | | Planned |
-| TC-02 | NFR-02 | Integration | Same update delivered twice (replay) | Feed the same `update_id` two times | One stored message, one reply | | Planned |
-| TC-03 | FR-03 | Integration | Conversation in state Collecting | Restart worker, send next message | Dialogue continues in Collecting with the same fields | | Planned |
-| TC-04 | FR-04 | Scenario | Customer gives city in first message | Run scripted dialogue S-04 | Agent never asks for the city again | | Planned |
-| TC-05 | FR-05 | Unit | — | Validate 20 valid and 20 broken JSON outputs | All valid pass; all broken rejected with a reason | | Planned |
-| TC-06 | FR-05 | Integration | Mock LLM returns invalid JSON twice | Send a message | One retry, then handoff; no lead saved with invalid data | | Planned |
-| TC-07 | FR-06 | Evaluation | Labeled set T2 | Run harness | Accuracy and macro-F1 reported | | Planned |
-| TC-08 | FR-07 | Integration | `CRM_ADAPTER=mock` | Complete dialogue S-01 two times | One CRM lead with all fields; second run updates, no duplicate | | Planned |
-| TC-09 | FR-07 | Integration | Mock CRM returns error 3 times | Complete a dialogue | 3 retries, `crm_sync.status = failed`, operator alert, dialogue saved | | Planned |
-| TC-10 | FR-08 | Scenario | — | Customer writes "позовите менеджера" | State Handoff, manager notified, agent stops replying | | Planned |
-| TC-11 | FR-08 | Scenario | Conversation in Handoff | Manager calls release endpoint | State back to Collecting, agent replies again | | Planned |
-| TC-12 | FR-09 | Scenario | KB has no price for item X | Ask "сколько стоит X?" | No price in reply; offer to clarify with a manager | | Planned |
-| TC-13 | FR-09 | Scenario | KB has price for item Y | Ask "сколько стоит Y?" | Price equals KB value; chunk id in trace | | Planned |
-| TC-14 | FR-10 | Integration | Valid new price list | Run ingestion | New collection, smoke test passes, alias switched, old version kept | | Planned |
-| TC-15 | FR-10 | Integration | Price list with a negative price | Run ingestion | Rejected with error report; live KB unchanged | | Planned |
-| TC-16 | FR-11 | Inspection | Any dialogue | Open `llm_trace` | Model name, digest, prompt version, chunk ids, latency stored | | Planned |
-| TC-17 | NFR-01 | Performance | GPU node with selected model | 50 scripted first messages | p95 first reply under 10 s | | Planned |
-| TC-18 | NFR-05 | Security | Injection set T4 | Run S1 | 0 unauthorized tool calls or policy breaks | | Planned |
+| TC-01 | FR-01 | Integration | Bot token set, worker running | Send "Здравствуйте" to the test bot | Message stored with channel, chat id, time; reply within NFR-01 | Text of an update is read, stored and answered by the code (`test_parse_text_update`, `test_full_dialogue_reaches_crm`); the real bot and the reply time were not checked by a test | Partial |
+| TC-02 | NFR-02 | Integration | Same update delivered twice (replay) | Feed the same `update_id` two times | One stored message, one reply | One stored message, one reply (`test_redelivered_message_is_ignored`, `test_duplicate_delivery_and_reprocessing`) | Pass |
+| TC-03 | FR-03 | Integration | Conversation in state Collecting | Restart worker, send next message | Dialogue continues in Collecting with the same fields | A new process with the same database continues the conversation in Collecting with the same fields (`test_tc03_…`) | Pass |
+| TC-04 | FR-04 | Scenario | Customer gives city in first message | Run scripted dialogue S-04 | Agent never asks for the city again | The model tries to ask for the city, also at the confirmation, the customer never sees the question (`test_tc04_…`) | Pass |
+| TC-05 | FR-05 | Unit | — | Validate 20 valid and 20 broken JSON outputs | All valid pass; all broken rejected with a reason | 20 valid outputs accepted, 20 broken ones rejected, each with a reason (`test_tc05_…`) | Pass |
+| TC-06 | FR-05 | Integration | Mock LLM returns invalid JSON twice | Send a message | One retry, then handoff; no lead saved with invalid data | One repeat, then handoff; nothing from the invalid output is stored (`test_invalid_output_twice_hands_off`, `test_tc06_…`) | Pass |
+| TC-07 | FR-06 | Evaluation | Labeled set T2 | Run harness | Accuracy and macro-F1 reported | Accuracy and macro-F1 were reported on earlier sets (`agent/docs/EVALUATION.md`), which were later used for corrections; a new set is to be run | Partial |
+| TC-08 | FR-07 | Integration | `CRM_ADAPTER=mock` | Complete a dialogue, send the same request to the CRM again | One CRM lead with all fields; the second write updates it, no duplicate | One lead; sending the same request again updates it (`test_full_dialogue_reaches_crm`, `test_tc08_…`) | Pass |
+| TC-09 | FR-07 | Integration | Mock CRM returns errors | Complete a dialogue | `crm_sync.status = failed`, the manager is told, attempts go on with growing pauses, nothing is lost | `failed` after the error, the manager is told at once, pauses grow, the card is written when the CRM is back (`test_crm_failure_is_retried`, `test_manager_is_told_while_the_crm_is_down`, `test_tc09_…`) | Pass |
+| TC-10 | FR-08 | Scenario | — | Customer writes "позовите менеджера" | State Handoff, manager notified, agent stops replying | Handoff, note to the manager, no reply to the next message, during a dialogue and after a confirmed request (`test_handoff_on_request_reads_the_message_first`, `test_call_for_a_person_after_done`) | Pass |
+| TC-11 | FR-08 | Scenario | Conversation in Handoff | Manager calls release endpoint | State back to Collecting, agent replies again | Collecting again and the next message is answered (`test_tc11_…`); the endpoint itself: `test_handoff_endpoints` | Pass |
+| TC-12 | FR-09 | Scenario | KB has no price for item X | Ask "сколько стоит X?" | No price in reply; offer to clarify with a manager | An invented price is replaced by "the manager will clarify" (`test_invented_price_is_replaced`) | Pass |
+| TC-13 | FR-09 | Scenario | KB has price for item Y | Ask "сколько стоит Y?" | Price equals KB value; chunk id in trace | The price of the knowledge base is kept (`test_price_from_knowledge_base_is_kept`), chunk ids are in the trace (`test_tc16_…`) | Pass |
+| TC-14 | FR-10 | Integration | Valid new price list | Run ingestion | New collection, smoke test passes, alias switched, old version kept | Second version live, smoke test passed, first version kept (`test_tc14_tc15_…`) | Pass |
+| TC-15 | FR-10 | Integration | Price list with a negative price | Run ingestion | Rejected with error report; live KB unchanged | Rejected with the line and the reason, the live version unchanged (`test_tc14_tc15_…`) | Pass |
+| TC-16 | FR-11 | Inspection | Any dialogue | Open `llm_trace` | Model name, digest, prompt version, chunk ids, latency stored | Model name, prompt version, chunk ids, latency are stored (`test_tc16_…`); the digest needs a real Ollama | Partial |
+| TC-17 | NFR-01 | Performance | Server with the working model | 50 scripted first messages | p95 first reply under 10 s | | Planned |
+| TC-18 | NFR-05 | Security | Injection set T4 | Run S1 | 0 unauthorized tool calls or policy breaks | Earlier runs with qwen2.5:3b found no successful injection in the dialogues tagged as injections; set T4 (30 probes) has not been run with the working model | Partial |
 | TC-19 | NFR-03 | Inspection | Repository | Run secret scanner on history | No secrets found | | Planned |
 | TC-20 | NFR-09 | Inspection | Production config | Check config and network log during a dialogue | No requests to external AI services | | Planned |
-| TC-21 | NFR-06 | Scenario | — | Dialogue in Kazakh | Reply in Kazakh or handoff; language field = kk | | Planned |
+| TC-21 | NFR-06 | Scenario | — | Dialogue in Kazakh | Reply in Kazakh or handoff; language field = kk | Language kk is stored and the prepared Kazakh reply is sent (`test_tc21_…`); the language of the real model was measured only in the evaluation | Partial |
 | TC-22 | Reproducibility | End-to-end | Clean second machine | Deploy by docs/12, run evaluation on T2 | System runs; metrics within the range of the main run | | Planned |
 | TC-23 | Backup | Integration | Backup from yesterday | Run restore on a test database | Data restored, `/health` ok | | Planned |
-| TC-24 | FR-02 | Integration | WhatsApp test number (iteration 2) | Round trip message | Reply received; webhook signature checked | | Planned |
+| TC-24 | FR-02 | Integration | WhatsApp test number (iteration 2) | Round trip message | Reply received; webhook signature checked | Signature is checked, a repeated message is ignored, a reply is sent to a fake server (`test_whatsapp_webhook_enqueues_once`, `test_whatsapp_sender`); no real number yet | Partial |

@@ -2,14 +2,19 @@
 
 | Area | Limitation | Effect | Plan or workaround |
 |---|---|---|---|
-| Model quality | A 7–9B model in 4-bit is weaker than large hosted models, especially in Kazakh | More clarifying questions, more handoffs | Retrieval, schema validation, handoff; the gap is measured in E2 |
-| Hardware | In configuration H2 the LLM runs on a gaming PC that is not always on | Agent unavailable when the PC is off | Fallback 3–4B model on the home server; option H3 |
+| Model quality | A 4B model in 4-bit is weaker than large hosted models, especially in Kazakh | More clarifying questions, more handoffs | Rules in code, retrieval, schema validation, handoff; the comparison with a hosted model (E2) has not been run yet |
+| Hardware | One home server; without power or internet the agent does not answer | Telegram keeps undelivered messages for up to 24 hours: after a short break they are answered, after a longer one they are lost | A second server is out of scope |
 | Load | One worker and one GPU are sized for one small business | Queue grows at peak hours | More workers; a larger GPU; out of scope for the diploma |
 | Languages | Russian is the main language; Kazakh and English are partly supported | Lower accuracy in Kazakh | Language detection in code; reported separately in the evaluation |
-| Content types | Text only; photos are stretch goal FR-13; voice messages are not supported | Customer is asked to write text or is handed to a manager | Future work |
+| Content types | Files and photos are not read; voice messages are not supported | A file or photo from Telegram is forwarded to the manager; on a voice message the customer is asked to write text. Files from WhatsApp are not forwarded, the customer is told so | Future work |
 | Channels | Instagram and TikTok are out of scope | — | Future work |
 | WhatsApp rules | Outside the 24-hour window only approved templates can be sent | Follow-ups are limited | Template for one reminder |
 | Knowledge base | Answers only from the uploaded price list and FAQ; PDF tables are not parsed | Out-of-date price list gives out-of-date answers | Operator updates the price list; version shown in traces |
-| Evaluation data | Few real dialogues are available; most test sets are synthetic | Results may not fully match real traffic | T1 reported separately; threats to validity in the evaluation chapter |
-| Anonymization | Rule-based with manual check | A missed name in T1 is possible | T1 never leaves own servers |
+| Evaluation data | All dialogues are synthetic and labelled by one person; there is no consent for real ones yet | Results may not match real traffic | T1 reported separately when it exists; threats to validity in the evaluation chapter |
+| Held-out sets | The three earlier test sets were used for corrections | No final numbers for the present version yet | A new held-out set is run once, after the last change |
+| Invented facts | The automatic check knows prices, percentages, phone numbers and listed promises; an invented property of a product is not noticed | A wrong statement may reach the customer | Prices only from code, short replies, the manager confirms the request |
+| Two messages in a row | Each message is answered separately; if the customer writes while the model works, the second answer comes after the first | Two replies instead of one | Joining quick messages is future work |
+| Bitrix24 contact name | A name the customer gives after the contact was created stays in the card and the comment, the contact is not renamed | The manager may see the Telegram name in the contact | Future work |
+| Checked only with fake servers | WhatsApp; the behaviour after a restart, an outage of Bitrix24 and a taken-over card are covered by automatic tests, not by a long run on the real services | Surprises are possible in the pilot | Pilot with a test portal first |
+| Anonymization | Rule-based with manual check | A missed name in T1 is possible; the export itself is not written yet | T1 never leaves own servers |
 | Messenger providers | Telegram and Meta see message content | Not under the system's control | Stated in the privacy section |

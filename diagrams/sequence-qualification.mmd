@@ -36,7 +36,9 @@ sequenceDiagram
   W->>G: validate JSON and policy
   alt valid
     G-->>W: ok
-  else invalid schema or unsupported price
+  else unsupported price or promise
+    G-->>W: the sentence is replaced by a safe text
+  else invalid schema
     W->>L: retry once with the error message
     opt still invalid
       W->>M: handoff notification (invalid output)
@@ -44,13 +46,16 @@ sequenceDiagram
   end
   W->>W: update state (code decides transition)
   W->>TG: reply to customer
-  opt state = Done or handoff trigger
-    W->>CRM: upsert lead (key: channel + chat id)
+  opt handoff trigger or confirmed request
+    W->>M: notification (also when Bitrix24 is down)
+  end
+  opt a product or a phone is known and the card is not taken by the manager
+    W->>CRM: create or update the card (after every message)
     alt Bitrix24 answers
-      CRM-->>W: crm_lead_id
+      CRM-->>W: CRM id, state of the card
+    else a person has changed the card
+      CRM-->>W: the card belongs to the manager, no more writes
     else error
-      CRM->>CRM: retry 3 times with backoff
-      CRM-->>W: failed, sync status saved, operator alerted
+      CRM-->>W: failed, next attempt in 1, 2, 4 ... 60 min
     end
-    W->>M: new lead or handoff notification
   end

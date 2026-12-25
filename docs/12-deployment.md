@@ -1,75 +1,83 @@
 # 12. Deployment (administrator guide)
 
-This guide deploys the system in configuration H2 (section 5.4): services on the home server, the LLM on a GPU node. A single machine with a GPU of at least 8 GB can run both parts; then `LLM_BASE_URL` points to `localhost`.
+This guide deploys the system on one machine (option H1, section 5.4): the services in Docker Compose, the language model in Ollama on the same host. The detailed step-by-step guide in Russian is [agent/RUNBOOK.md](../agent/RUNBOOK.md); this section is the short version. All commands are run in the folder `agent/`.
 
 ## 12.1 Requirements
 
-| Item | Home server | GPU node |
+| Item | Home server | Gaming PC (optional, comparison runs) |
 |---|---|---|
 | OS | Ubuntu 24.04 LTS or newer | Ubuntu, Windows 11 or macOS (Apple Silicon) |
 | CPU / RAM | 4 cores, 16 GB | any recent, 16 GB or more |
-| GPU | optional (4 GB is enough for embeddings) | 8 GB VRAM for a 7–9B model in 4-bit |
+| GPU | NVIDIA with 4 GB for a 4B model in 4-bit | 8 GB for a 7–9B model in 4-bit |
 | Disk | SSD with 30 GB free | SSD with 20 GB free for model files |
-| Software | Docker Engine with Compose, NVIDIA driver (if GPU), Ollama, git | Ollama, NVIDIA driver |
+| Software | Docker Engine with Compose, NVIDIA driver, Ollama, git | Ollama, NVIDIA driver |
 | Network | Internet for Telegram and Bitrix24; Tailscale for remote admin | same local network or Tailscale |
 
-## 12.2 Steps on the home server
+Without a GPU the system starts too, but a reply takes much longer.
 
-1. Install Docker Engine and the Compose plugin, NVIDIA driver (if a GPU is present) and Ollama.
-2. Clone the repository and create the configuration:
-   ```
-   git clone https://github.com/Wolfenste1n/diploma-Madiyar.git
-   cd diploma-Madiyar
-   cp config/.env.example .env
-   ```
-3. Fill in `.env` (all variables are listed in [docs/13](13-interfaces-and-api.md#133-configuration)). Never commit this file.
-4. Pull the embedding model: `ollama pull bge-m3`.
-5. Start the services: `docker compose up -d`. Check: `docker compose ps` shows app, worker, postgres, redis and qdrant as running.
-6. Create the database schema: `docker compose exec app python -m migrations.apply`.
-7. Load the demo knowledge base: `docker compose exec app python -m retrieval.ingest data/kb_demo/`. The command prints the number of chunks and the result of the smoke test.
-8. Health check: `curl http://localhost:8000/health` returns `{"status":"ok"}` with the status of PostgreSQL, Redis, Qdrant and the LLM.
+## 12.2 Steps on the server
 
-## 12.3 Steps on the GPU node
+1. Clone the repository and go to the application: `git clone https://github.com/Wolfenste1n/diploma-Madiyar.git && cd diploma-Madiyar/agent`.
+2. Install Docker, Ollama and the models: `bash deploy/server_setup.sh`. The script also creates `.env` with random passwords. By hand: `cp .env.example .env`, set `ADMIN_TOKEN` and `POSTGRES_PASSWORD`, then `ollama pull bge-m3` and `ollama pull qwen3.5:4b`. Never commit `.env`; the variables are listed in [docs/13](13-interfaces-and-api.md#133-configuration).
+3. Put a price list and an FAQ into `kb/` (format in `kb/README.md`). For a demonstration: `cp data/kb_demo/* kb/`.
+4. Start the services: `docker compose up -d --build`. The service `migrate` creates the database schema and stops. Check: `docker compose ps` shows `api`, `worker`, `postgres`, `redis` and `qdrant` as running.
+5. Load the knowledge base: `docker compose run --rm api leadagent ingest /app/kb`. The command prints the number of products and FAQ answers and the errors with line numbers.
+6. Check: `docker compose run --rm api leadagent check` and `bash deploy/smoke_test.sh`. `curl http://127.0.0.1:8000/health` returns `"status": "ok"` with the status of the database, the queue, the model and the knowledge base. The overall status does not depend on the knowledge base, so look at `knowledge_base` separately: `empty` means that step 5 was not done.
 
-1. Install Ollama and pull the model chosen in experiment E1: `ollama pull <MODEL_NAME>`. Record the model digest from `ollama list` in `.env` as `MODEL_DIGEST`.
-2. Let Ollama listen on the local network: set `OLLAMA_HOST=0.0.0.0:11434` for the Ollama service.
-3. Allow port 11434 only from the home server address or the Tailscale network in the firewall. Never forward this port on the router.
-4. On the home server, set `LLM_BASE_URL=http://<gpu-node-address>:11434` and restart: `docker compose restart app worker`.
+Several clients on one server: `bash deploy/new_client.sh <name> <profile>`, then every command goes through `bash deploy/client.sh <name> …`. Each client has its own containers, database and settings in `clients/<name>/`, which is not in git.
+
+## 12.3 A model on another computer (optional)
+
+1. Install Ollama there, pull the model, let Ollama listen on the local network (`OLLAMA_HOST=0.0.0.0:11434`).
+2. Allow port 11434 only from the server or the Tailscale network. Never forward this port on the router.
+3. On the server set `LLM_BASE_URL=http://<address>:11434` and restart: `docker compose up -d`.
 
 ## 12.4 Telegram
 
 1. Create a bot with @BotFather and put the token into `TELEGRAM_BOT_TOKEN`.
-2. The worker uses long polling, so no public address is needed.
-3. Send a message to the bot; the reply and a new row in `conversation` confirm the setup.
+2. Start the poller: `docker compose --profile telegram up -d`. It uses long polling, so no public address is needed.
+3. The manager writes to the bot; his chat id from `docker compose logs telegram` goes into `MANAGER_TELEGRAM_CHAT_ID`. Or set `MANAGER_LOGIN_CODE` (at least 8 characters), then the manager sends `/login <code>`.
+4. Send a message from another account; the reply and `/chats` in the manager's chat confirm the setup.
 
 ## 12.5 Bitrix24
 
-1. In Bitrix24 create an inbound webhook with the `crm` scope and put the URL into `BITRIX24_WEBHOOK_URL`.
-2. For tests set `CRM_ADAPTER=mock`; for the pilot `CRM_ADAPTER=bitrix24`.
+1. In Bitrix24 create an inbound webhook with the scopes `crm` and `im` and put the URL into `BITRIX24_WEBHOOK_URL`.
+2. For tests set `CRM_ADAPTER=mock`; for the pilot `CRM_ADAPTER=bitrix24`. If the portal works without leads (Simple CRM mode), set `BITRIX24_ENTITY=deal` or `auto`.
 
 ## 12.6 Backups and restore
 
-- A systemd timer runs `scripts/backup.sh` daily: `pg_dump` of PostgreSQL and a Qdrant snapshot are copied to the HDD; the last 14 copies are kept.
-- Restore: `scripts/restore.sh <date>`; the restore is tested once per month.
+- `bash deploy/backup.sh` saves the database with `pg_dump` into `~/leadagent-backups` (or `BACKUP_DIR`) and deletes copies older than 14 days; for a client stack: `bash deploy/backup.sh <client>`. The line for cron is in the file.
+- The knowledge base is not copied: it is loaded again from `kb/` with `leadagent ingest`. Copies of `kb/`, `config/` and `.env` are kept separately by the administrator.
+- Restore: stop `api`, `worker` and `telegram`, then `docker compose exec -T postgres pg_restore -U leadagent -d leadagent --clean --if-exists < FILE.dump` and start them again. A restore on a test database is test case TC-23 and has not been done yet.
 
 ## 12.7 Running the tests and the evaluation
 
+The tests are not part of the image. They run on any computer with Python 3.12 or newer:
+
 ```
-docker compose exec app pytest                      # unit and integration tests
-docker compose exec app pytest tests/e2e            # scripted dialogues
-docker compose exec app python -m eval.run --config eval/configs/local.yaml
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt && pip install -e .
+pytest -q
+ruff check src tests && mypy src
 ```
 
-The evaluation writes results to `eval/results/<run-id>/` with the full configuration of the run.
+The evaluation needs Ollama, except the configurations `oracle` and `b1`:
+
+```
+leadagent eval eval/configs/rukus_agent_qwen35.yaml
+python -m leadagent.eval.run --compare eval/results/rukus_agent_qwen35 eval/results/rukus_b1
+```
+
+Results are written to `eval/results/<name>/` with the full configuration of the run; an earlier result with the same name is kept under a name with its date.
 
 ## 12.8 Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| `/health` shows `llm: down` | GPU node is on; `curl $LLM_BASE_URL/api/tags` from the home server; firewall rule |
-| Replies are slow | `ollama ps` on the GPU node shows 100% GPU; if not, the model does not fit in VRAM |
-| Bot does not answer | `docker compose logs worker`; token in `.env`; only one polling process per bot |
-| Lead not in Bitrix24 | table `crm_sync` (`status`, `last_error`); webhook URL and scope |
+| `/health` shows `llm: down` | Ollama is running; `curl $LLM_BASE_URL/api/tags`; firewall rule |
+| Replies are slow | `ollama ps` shows 100% GPU; if not, the model does not fit in VRAM |
+| Bot does not answer | `docker compose logs telegram worker`; token in `.env`; only one polling process per bot |
+| Lead not in Bitrix24 | table `crm_sync` (`status`, `last_error`, `next_try_at`); webhook URL and scope. `status = manager` means that a person took the card over and the agent does not write to it |
 
 ## 12.9 Maintenance
 
@@ -78,6 +86,7 @@ The server is updated in a quiet hour, always after a backup. The step-by-step p
 | Date | What was done | Result |
 |---|---|---|
 | 21.12.2026 | System packages, NVIDIA driver 595 → 620.73.04, Ollama 0.40.14 → 0.40.25, monitoring images. Images of PostgreSQL, Redis and Qdrant unchanged | After the reboot all containers run, no failed services, `/health` is ok; qwen2.5:3b is 100% on the GPU, about 74 tokens/s in a single short request |
+| 23.12.2026 | The bot moved from qwen2.5:3b to qwen3.5:4b (8k context, all layers on the GPU, reasoning off) | `/health` is ok, five test dialogues through `/chat` finished as expected |
 
 Lessons:
 

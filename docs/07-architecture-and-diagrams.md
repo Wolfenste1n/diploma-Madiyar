@@ -4,9 +4,11 @@
 
 The system is a server-side agent that runs on own hardware. Telegram updates are received by long polling and WhatsApp messages by a webhook. The channel adapter normalizes a message and puts a job into a Redis queue, so the channel gets a fast reply even when the model is slow.
 
+The worker removes a job from the queue only after the work is done. A message that was left unanswered after a crash is found again at the start and once a minute.
+
 A worker loads the dialogue state and history from PostgreSQL. The prompt builder asks the retriever for the few most relevant knowledge-base chunks: the question is turned into a vector by a local embedding model (bge-m3) and searched in Qdrant. The prompt (qualification script, retrieved chunks, short history) goes to the LLM client, which calls a quantized open-weight model in Ollama. The model address and name are configuration values, so the model can run on the home server or on a separate GPU node.
 
-The model proposes the next reply and the extracted fields as JSON that must follow the lead schema. Code, not the model, decides state transitions. Guardrails validate the JSON and the policy (no price or stock that is not in the retrieved chunks, only whitelisted tools). When the dialogue is complete or a handoff trigger fires, the CRM adapter creates or updates the lead in Bitrix24 and the manager is notified. Every step is stored as a trace for the evaluation.
+The model proposes the next reply and the extracted fields as JSON that must follow the lead schema. Code, not the model, decides state transitions. Guardrails validate the JSON and the policy: no price that is not in the price list, no promise of stock, delivery date or quantity. With `price_list.model_prices: false` the model names no sums at all; price lines are written by code. The CRM adapter creates the lead or deal in Bitrix24 with the first useful message and updates it after every message. The manager is notified when a handoff trigger fires or the request is confirmed, even if Bitrix24 is down. As soon as the manager answers the customer or changes the card, the agent leaves the card alone. Every step is stored as a trace for the evaluation.
 
 No customer data is sent to external AI services. The hosted reference model exists only in the offline evaluation harness and receives only synthetic dialogues.
 
@@ -49,11 +51,11 @@ Source: `diagrams/component.mmd`
 Source: `diagrams/deployment.mmd`
 
 - **Purpose:** shows nodes, environment, network and dependencies.
-- **Elements:** home server with Docker services (FastAPI app and workers, Redis, PostgreSQL, Qdrant, embeddings, backups); GPU node (gaming PC with RTX 3070) running the LLM; external Telegram, Meta and Bitrix24; a rented GPU used only for experiments.
-- **Why:** option H2 from section 5.4: the target model size (7–9B) without buying hardware; the services that must always be on stay on the home server.
-- **Alternatives:** H1 (all on the home server, small model), H3 (12 GB GPU in the home server), cloud VPS (rejected: customer data would leave own servers).
-- **Limitations:** the GPU node must be on for tests and the demo; fallback is a 3–4B model on the home server.
-- **Implementation:** `docker-compose.yml` on the home server; Ollama on the GPU node listens only on the local network and Tailscale; firewall rules allow no access from the internet.
+- **Elements:** home server with Docker services (API, worker, Telegram poller, Redis, PostgreSQL, Qdrant), Ollama with the working model and the embeddings, database backups; GPU node (gaming PC with RTX 3070) for comparison runs; external Telegram, Meta and Bitrix24; a rented GPU used only for experiments.
+- **Why:** option H1 from section 5.4: everything that serves customers is on one machine that is always on.
+- **Alternatives:** H2 (a 7–9B model on the gaming PC, which must then stay on), H3 (12 GB GPU in the home server), cloud VPS (rejected: customer data would leave own servers).
+- **Limitations:** 4 GB of GPU memory allow one 4B model and one request at a time.
+- **Implementation:** `agent/docker-compose.yml`; Ollama listens only on the local network and Tailscale; firewall rules allow no access from the internet.
 
 ## 7.6 Sequence diagram: qualification of an incoming message
 
@@ -65,12 +67,12 @@ Source: `diagrams/sequence-qualification.mmd`
 - **Elements:** customer, Telegram, channel adapter, queue, worker, retriever, LLM, guardrails, CRM adapter, manager.
 - **Why:** the risky points are a slow or failed LLM, invalid JSON, a CRM error and duplicate updates. Each has an explicit rule:
   - duplicate `update_id` is ignored;
-  - LLM timeout 30 s, one retry, then a polite message and handoff;
+  - LLM timeout (30 s by default), one retry, then a polite message and handoff;
   - invalid output: one retry with the validation error, then handoff;
-  - CRM error: three retries with backoff, then the sync is marked as failed and the operator is alerted; the dialogue is not lost.
+  - CRM error: the manager is told about the customer at once; the sync is marked as failed and the card is sent again after 1, 2, 4 … 60 minutes. If the request did not need the manager yet, he is warned after the third failed attempt; the attempts go on. The dialogue is not lost.
 - **Alternatives:** synchronous processing in the webhook (rejected: the webhook would time out while the model runs).
 - **Limitations:** timeout and retry values are initial and are tuned after E5.
-- **Implementation:** `core/worker.py`, `llm/client.py` (timeout, retry), `crm/bitrix24.py` (backoff), `channels/telegram.py` (dedup).
+- **Implementation:** `worker.py`, `core/engine.py` and `llm/ollama.py` (timeout, retry), `core/crm_sync.py` (retries), `crm/bitrix24.py`, `channels/telegram.py` (dedup).
 
 ## 7.7 State diagram: dialogue life cycle
 
@@ -83,6 +85,7 @@ Source: `diagrams/state-dialogue.mmd`
 - **Why:** the state machine lives in code, so the model cannot skip confirmation or write to the CRM too early [5], [20]. Every handoff trigger is a named event and can be counted in the evaluation (handoff recall).
 - **Failures:** invalid output twice and an unavailable LLM both lead to Handoff, never to a stuck dialogue.
 - **Alternatives:** let the model decide the next step (rejected, not testable); a fixed decision tree (this is baseline B1).
+- **After Done:** a request for a person or a complaint moves the chat to Handoff; when the manager gives it back it returns to Done.
 - **Limitations:** a new request after Done starts a new conversation for the same contact; the 24 h and 72 h timers are configuration values and depend on channel rules (WhatsApp 24-hour window).
 - **Implementation:** `core/state_machine.py` with a transition table; `conversation.state` and `state_version` in PostgreSQL.
 
@@ -93,17 +96,19 @@ Source: `diagrams/state-dialogue.mmd`
 Source: `diagrams/er.mmd`
 
 - **Purpose:** shows entities, keys, relations and data integrity.
-- **Entities:** CONTACT, CONVERSATION, MESSAGE, LEAD, HANDOFF, CRM_SYNC, LLM_TRACE, KB_DOCUMENT.
+- **Entities:** CONTACT, CONVERSATION, MESSAGE, LEAD, HANDOFF, CRM_SYNC, MANAGER_NOTE, LLM_TRACE, KB_DOCUMENT.
 - **Integrity rules:**
   - `(channel, external_chat_id)` is unique in CONTACT: one contact per chat;
   - `channel_message_id` is unique: repeated deliveries are stored once;
   - LEAD has a unique `conversation_id`: one lead card per conversation;
   - `state_version` is an optimistic lock: two workers cannot change the same conversation at once;
-  - CRM_SYNC keeps the CRM id, so a repeated run updates the same Bitrix24 lead and does not create a duplicate.
+  - CRM_SYNC keeps the CRM id, so a repeated run updates the same Bitrix24 lead and does not create a duplicate;
+  - `CRM_SYNC.fingerprint` is the state of the card after our last write. If Bitrix24 shows another state, a person has changed the card and the agent does not write to it any more;
+  - `CRM_SYNC.note` and `next_try_at` keep the notification that must still reach the manager and the time of the next attempt; MANAGER_NOTE does the same for messages that could not be sent in Telegram.
 - **Why:** LLM_TRACE stores the model name and digest, prompt version and retrieved chunk ids for every call; this makes every answer reproducible and gives the data for the evaluation.
 - **Alternatives:** a document store (MongoDB); rejected because the relations and unique keys above are the main integrity guarantees.
 - **Limitations:** vectors are stored in Qdrant, not in PostgreSQL; `retrieved_chunk_ids` refers to Qdrant points and is not a foreign key. Evaluation results are stored as files (JSONL) next to the code, not in the database.
-- **Implementation:** SQL migrations in `migrations/`; schema version in LEAD for changes of the lead schema.
+- **Implementation:** Alembic migrations in `agent/migrations/`; schema version in LEAD for changes of the lead schema.
 
 ## 7.9 Data flow diagram
 
@@ -116,7 +121,7 @@ Source: `diagrams/data-flow.mmd`
 - **Evaluation flow:** real dialogues are exported only with the client's consent, anonymized and checked by hand (set T1). Synthetic sets (D, T2–T4) are written by the author. Only synthetic sets may go to the hosted reference model.
 - **Retention:** a scheduled job deletes old messages after a configured number of days (NFR-04).
 - **Limitations:** anonymization is rule-based plus a manual check; a missed name in T1 is possible, so T1 never leaves own servers.
-- **Implementation:** `eval/anonymize.py`, `eval/datasets/`, retention job in `jobs/retention.py`.
+- **Implementation:** `eval/datasets/`, retention job in `jobs/retention.py`. The export and anonymization of T1 is not written yet: there is no consent for real dialogues.
 
 ## 7.10 Activity diagram: knowledge-base update
 

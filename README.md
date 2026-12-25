@@ -13,19 +13,19 @@
 
 Small businesses receive leads in Telegram and WhatsApp. One manager cannot answer every message quickly, so leads wait, arrive with missing data or never reach the CRM. The agent talks to the customer, collects the data needed for qualification, classifies the lead (HOT, WARM, COLD), writes a structured lead card to Bitrix24 and hands the chat to a manager when needed.
 
-Pilot domain: plumbing and heating supplies (Altay Santeh Opt, Astana).
+Pilot client: TOO «RUKUS», Karaganda (technical insulation, membranes, waterproofing, XPS; B2B). The first analysis was made for a plumbing and heating supplier; the client changed in December 2026 ([docs/11](docs/11-supervisor-feedback.md), [docs/18](docs/18-qualification-rules.md)). Profiles for other businesses are in `agent/profiles/`.
 
 ## Functionality
 
-- Text dialogues in Telegram (WhatsApp in iteration 2), Russian first.
-- Questions only for missing lead fields; answers about products, prices and stock only from the client's knowledge base.
-- Lead card as validated JSON; one Bitrix24 lead per chat, no duplicates.
+- Text dialogues in Telegram, Russian first, Kazakh supported. The WhatsApp Cloud API adapter is written and covered by tests with a fake server; it has not been used with a real number yet.
+- Questions only for missing lead fields; prices only from the client's price list; stock, delivery dates and orders are never promised, the manager confirms them.
+- Lead card as validated JSON; one Bitrix24 lead or deal per request, updated after every message until a manager takes it over.
 - Handoff to a manager on request, complaint, low confidence or errors.
 - Traces of every model call and an evaluation harness with baselines.
 
 ## Architecture in short
 
-Local open-weight LLM in Ollama, retrieval with bge-m3 and Qdrant, Python and FastAPI, PostgreSQL, Redis queue, Telegram Bot API, WhatsApp Cloud API, Bitrix24 REST API. No customer data goes to external AI services; a hosted model is used only as a reference in the evaluation on synthetic data. Details: [docs/05](docs/05-technology-comparison.md), [docs/07](docs/07-architecture-and-diagrams.md).
+Local open-weight LLM in Ollama, retrieval with bge-m3 and Qdrant, Python and FastAPI, PostgreSQL, Redis queue, Telegram Bot API, WhatsApp Cloud API, Bitrix24 REST API. No customer data goes to external AI services; a comparison with a hosted reference model on synthetic data is planned (E2) and has not been run yet. Details: [docs/05](docs/05-technology-comparison.md), [docs/07](docs/07-architecture-and-diagrams.md).
 
 ## Quick start
 
@@ -33,12 +33,20 @@ Full instructions: [docs/12-deployment.md](docs/12-deployment.md).
 
 ```
 git clone https://github.com/Wolfenste1n/diploma-Madiyar.git
-cd diploma-Madiyar
-cp config/.env.example .env        # fill in tokens and LLM_BASE_URL
-docker compose up -d               # app, workers, PostgreSQL, Redis, Qdrant
-ollama pull bge-m3 && ollama pull <MODEL_NAME>
-docker compose exec app python -m retrieval.ingest data/kb_demo/
-docker compose exec app pytest
+cd diploma-Madiyar/agent
+cp .env.example .env               # set ADMIN_TOKEN and POSTGRES_PASSWORD; tokens of the channels can wait
+cp data/kb_demo/* kb/              # demo price list and FAQ
+ollama pull bge-m3 && ollama pull qwen3.5:4b
+docker compose up -d --build       # PostgreSQL, Redis, Qdrant, migrations, API, worker
+docker compose run --rm api leadagent ingest /app/kb
+bash deploy/smoke_test.sh          # health and one test message
+```
+
+Tests run outside the containers and need neither a GPU nor tokens:
+
+```
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt && pip install -e . && pytest -q
 ```
 
 ## Documentation
@@ -71,11 +79,16 @@ docker compose exec app pytest
 ```
 docs/        documentation listed above
 diagrams/    Mermaid sources (*.mmd) and PNG exports
-src/         application code: channels/, core/, retrieval/, llm/, crm/, eval/, jobs/
-tests/       unit, integration and end-to-end tests, test data
-migrations/  database schema
-config/      .env.example with placeholder values only
-data/        demo knowledge base (no real customer data)
+prototype/   early mock-ups
+agent/       the application
+  src/leadagent/   channels/, core/, retrieval/, llm/, crm/, db/, jobs/, eval/
+  tests/           automatic tests
+  migrations/      database schema (Alembic)
+  config/          business rules (YAML); profiles/ has ready sets for several businesses
+  data/kb_demo/    demo knowledge base (no real customer data)
+  eval/            evaluation dialogues and experiment configurations
+  deploy/          installation, client stacks, backup
+  RUNBOOK.md       step-by-step guide for the server (in Russian)
 ```
 
 ## Status and releases
@@ -83,11 +96,11 @@ data/        demo knowledge base (no real customer data)
 | Tag | Content |
 |---|---|
 | `prob-period-1` | Analysis and design (October 2026) |
-| `readiness-1` | Planned: core functionality and intermediate demo (December 2026 – January 2027) |
-| `pre-defense-2`, `final` | Planned |
+| `pre-defense-2` | Planned: core functionality, evaluation on a new held-out set |
+| `final-pre-defense` | Planned |
 
 ## Working conventions
 
 - Every work item is a YouTrack task `DIP-<n>`; branch `DIP-<n>-<slug>`; commit `DIP-<n>: <what changed>`.
 - Changes go through a pull request that references the task and states how the work was checked.
-- Secrets and personal data are never committed; only `config/.env.example` with placeholders.
+- Secrets and personal data are never committed; only `agent/.env.example` with placeholders.
