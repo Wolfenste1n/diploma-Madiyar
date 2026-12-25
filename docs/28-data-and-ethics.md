@@ -6,12 +6,12 @@ State on 25 December 2026.
 
 | Question | Answer |
 |---|---|
-| What is in the sets | Dialogues between a customer and the agent, with the expected fields, the handoff and, in `insulation_test3`, the class |
+| What is in the sets | Dialogues between a customer and the agent, with the expected fields, the handoff and, in `insulation_test3` and `insulation_test4`, the class |
 | Where | `agent/eval/datasets/*.yaml` |
 | Origin | All dialogues are synthetic. No message of a real customer is included |
 | People in the data | Invented. Names are common first names, phone numbers are examples |
 | Languages | Russian, Kazakh, mixed; about one third is Kazakh or mixed in the pilot sets |
-| Labels | One set of labels by the rules of docs/18. `insulation_test3` was checked in a second blind pass (class and handoff 30 of 30, intent 28 of 30). The client's manager has not labelled the sets, so agreement with a person is not known |
+| Labels | One set of labels by the rules of docs/18. `insulation_test3` was checked in a second blind pass (class and handoff 30 of 30, intent 28 of 30), `insulation_test4` in a second pass (45 of 45), both by the same annotator. The client's manager has not labelled the sets, so agreement with a person is not known |
 | Use | `*_dev` for tuning; a set whose errors were used for corrections is no longer held-out (docs/09) |
 | Known bias | Dialogues are cleaner than real chats; most of them end with a complete request; prices and products of one client |
 | Licence | The licence of the repository |

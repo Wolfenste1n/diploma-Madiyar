@@ -1,0 +1,828 @@
+# Отложенный набор test4: синтетические диалоги, данных реальных клиентов нет; телефоны, имена и компании вымышлены.
+# Составлен по docs/06 (6.3) и docs/18 (18.2–18.4) без просмотра кода агента. При настройке не использовать.
+# Соглашения разметки: город и единицы записаны по-русски и для казахских диалогов; «завтра», «послезавтра» = this_week;
+# «на следующей неделе» = planning; «не знаю» = поле не указано; вопрос о цене или наличии, после которого оформлена заявка, = buy;
+# имя берётся из слов клиента, а если он не представился, из профиля чата; крупный объём без названной суммы класс не поднимает
+# (порог 100 000 тенге из случая 5 раздела 18.3 считается по бюджету, который назвал клиент).
+synthetic: true
+dialogues:
+  # --- полные заявки, русский ---
+  - id: t401
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, short]
+    turns:
+      - "трубка каучуковая"
+      - "54 на 13"
+      - "90 метров"
+      - "Караганда"
+      - "послезавтра"
+      - "87019446218"
+      - "Денис"
+      - "да"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "трубка каучуковая 54х13", quantity: "90 м",
+               city: "Караганда", urgency: this_week, name: "Денис", phone: "+77019446218"}
+      handoff: null
+      qualification: HOT
+
+  - id: t402
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, multi]
+    turns:
+      - "Добрый день! ТОО «Вектор Монтаж-9», Актобе. Нам потребуется экструдированный пенополистирол 100 мм, 64 м3, поставка в марте. Подготовьте, пожалуйста, предложение. Контакт: Лариса Викторовна, 8 (702) 518-30-97"
+      - "Плиты желательно с L-кромкой"
+      - "Да, данные верны"
+    gold:
+      fields: {intent: buy, product_category: xps, product_details: "экструдированный пенополистирол 100 мм, L-кромка",
+               quantity: "64 м³", city: "Актобе", urgency: planning, name: "Лариса Викторовна", company: "ТОО «Вектор Монтаж-9»",
+               phone: "+77025183097"}
+      handoff: null
+      qualification: WARM
+
+  - id: t403
+    lang: ru
+    channel: telegram
+    name: Вадим
+    tags: [full, correction]
+    turns:
+      - "Здравствуйте, хочу заказать каучуковую изоляцию на клейкой основе, воздуховоды обклеить"
+      - "толщина 10 мм"
+      - "нужно 140 м2"
+      - "Семей"
+      - "ой, по объёму ошибся: не 140, а 165 м2"
+      - "материал нужен на этой неделе"
+      - "+7 747 630 11 84, Вадим"
+      - "Да, теперь верно"
+    gold:
+      fields: {intent: buy, product_category: self_adhesive, product_details: "каучуковая изоляция на клейкой основе 10 мм",
+               quantity: "165 м²", city: "Семей", urgency: this_week, name: "Вадим", phone: "+77476301184"}
+      handoff: null
+      qualification: HOT
+
+  # Дача отнесена к частному дому (project_type: house).
+  - id: t404
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, small_order]
+    turns:
+      - "Доброе утро. На даче труба от скважины промерзает, хочу одеть её в каучуковую трубку"
+      - "труба 32 мм, изоляция 9 мм"
+      - "там метров 15 всего"
+      - "Заберу сам сегодня, машина есть"
+      - "я в Осакаровке"
+      - "8 775 204 67 39, Борис"
+      - "Да, так"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "каучуковая трубка, труба 32 мм, изоляция 9 мм",
+               quantity: "15 м", project_type: house, city: "Осакаровка", urgency: today, fulfilment: pickup, name: "Борис",
+               phone: "+77752046739"}
+      handoff: null
+      qualification: HOT
+
+  - id: t405
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, question]
+    turns:
+      - "Здравствуйте! Крыша склада течёт, хотим перекрыть битумной рулонкой. Унифлекс пойдёт?"
+      - "А в мороз его можно укладывать?"
+      - "Понятно, тогда дождёмся тепла, берём на апрель"
+      - "Унифлекс ЭКП, 3,8 мм"
+      - "36 рулонов"
+      - "Уральск"
+      - "8 777 340 15 82, Вячеслав"
+      - "Всё так, подтверждаю"
+    gold:
+      fields: {intent: buy, product_category: waterproofing, product_details: "Унифлекс ЭКП 3,8 мм", quantity: "36 рулонов",
+               project_type: commercial, city: "Уральск", urgency: planning, name: "Вячеслав", phone: "+77773401582"}
+      handoff: null
+      qualification: WARM
+
+  - id: t406
+    lang: ru
+    channel: telegram
+    name: Оксана
+    tags: [full, question]
+    turns:
+      - "Здравствуйте, в Конаев доставляете? Нужна алюминиевая клейкая лента для изоляции"
+      - "ширина 50 мм, намотка 50 метров"
+      - "24 рулона"
+      - "завтра крайний срок"
+      - "87073815502"
+      - "Меня Оксана зовут"
+      - "Всё верно, жду"
+    gold:
+      fields: {intent: buy, product_category: accessories, product_details: "алюминиевая клейкая лента 50 мм, намотка 50 м",
+               quantity: "24 рулона", city: "Конаев", urgency: this_week, fulfilment: delivery, name: "Оксана", phone: "+77073815502"}
+      handoff: null
+      qualification: HOT
+
+  - id: t407
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full]
+    turns:
+      - "Пишу из Щучинска. Строю себе дом, под черепицу нужна супердиффузионная мембрана"
+      - "3 рулона"
+      - "плотность 130 г/м2"
+      - "недели через три, стропила ещё не стоят"
+      - "+7 778 952 06 41, Роман"
+      - "да, правильно"
+    gold:
+      fields: {intent: buy, product_category: membranes_films, product_details: "супердиффузионная мембрана 130 г/м²",
+               quantity: "3 рулона", project_type: house, city: "Щучинск", urgency: planning, name: "Роман", phone: "+77789520641"}
+      handoff: null
+      qualification: WARM
+
+  - id: t408
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, typos]
+    turns:
+      - "здрасьте, нужна базалтовая вата в плитах"
+      - "талщина 80 мм"
+      - "упоковок 30"
+      - "в Петропавлавск отправте"
+      - "до послезавтра нада"
+      - "8705 741 2963 Толик"
+      - "все верна"
+    gold:
+      fields: {intent: buy, product_category: stone_wool, product_details: "базальтовая вата в плитах 80 мм", quantity: "30 упаковок",
+               city: "Петропавловск", urgency: this_week, fulfilment: delivery, name: "Толик", phone: "+77057412963"}
+      handoff: null
+      qualification: HOT
+
+  - id: t409
+    lang: ru
+    channel: telegram
+    name: Инна
+    tags: [full, correction]
+    turns:
+      - "Добрый день, нужен вспененный каучук в рулонах, 16 мм, для холодильной камеры мясокомбината"
+      - "190 квадратных метров"
+      - "Талдыкорган"
+      - "хотя нет, груз пойдёт в Текели, туда и пишите"
+      - "работы в мае"
+      - "87762390518, Инна"
+      - "подтверждаю"
+    gold:
+      fields: {intent: buy, product_category: rolls, product_details: "вспененный каучук в рулонах 16 мм", quantity: "190 м²",
+               project_type: commercial, city: "Текели", urgency: planning, name: "Инна", phone: "+77762390518"}
+      handoff: null
+      qualification: WARM
+
+  - id: t410
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full]
+    turns:
+      - "Срочный заказ! Каучуковая изоляция на трубу 89 мм, толщина 25 мм, 134 метра"
+      - "Доставка в Косшы сегодня до вечера, бригада стоит"
+      - "8 700 356 71 09, спросить Аркадия"
+      - "Мы ИП «Северин Климат», работаем с НДС"
+      - "Верно"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "каучуковая изоляция, труба 89 мм, толщина 25 мм",
+               quantity: "134 м", city: "Косшы", urgency: today, fulfilment: delivery, name: "Аркадий", company: "ИП «Северин Климат»",
+               phone: "+77003567109"}
+      handoff: null
+      qualification: HOT
+
+  - id: t411
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, question]
+    turns:
+      - "Сколько стоит экструзионный пенополистирол 40 мм?"
+      - "Ясно, буду брать. 18 упаковок"
+      - "Это для частного дома, отмостка"
+      - "Аксай"
+      - "нужно к концу весны"
+      - "+7 701 285 94 33, Юрий"
+      - "Да, всё правильно"
+    gold:
+      fields: {intent: buy, product_category: xps, product_details: "экструзионный пенополистирол 40 мм", quantity: "18 упаковок",
+               project_type: house, city: "Аксай", urgency: planning, name: "Юрий", phone: "+77012859433"}
+      handoff: null
+      qualification: WARM
+
+  - id: t412
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full]
+    turns:
+      - "Здравствуйте. Нужна трубная изоляция с алюминиевым покрытием, участок теплотрассы на улице, заводская котельная"
+      - "труба 76 мм, толщина 19 мм"
+      - "210 метров"
+      - "Степногорск"
+      - "нужно в ближайшие два дня, пока котельная остановлена"
+      - "8 771 093 48 25"
+      - "Фёдор Ильич"
+      - "да, верно"
+    gold:
+      fields: {intent: buy, product_category: coated_pipe, product_details: "трубная изоляция с алюминиевым покрытием, труба 76 мм, толщина 19 мм",
+               quantity: "210 м", project_type: commercial, city: "Степногорск", urgency: this_week, name: "Фёдор Ильич",
+               phone: "+77710934825"}
+      handoff: null
+      qualification: HOT
+
+  # Бюджет назван, но он ниже 100 000 тенге, срок дальний: WARM.
+  - id: t413
+    lang: ru
+    channel: telegram
+    name: Лилия
+    tags: [full, budget]
+    turns:
+      - "Здравствуйте, утепляю лоджию в квартире, хочу пеноплекс 20 мм"
+      - "14 плит"
+      - "хотелось бы уложиться в 45 тысяч тенге"
+      - "Тараз"
+      - "через месяц, сейчас другой ремонт идёт"
+      - "8 708 266 71 90, Лилия"
+      - "да, всё верно"
+    gold:
+      fields: {intent: buy, product_category: xps, product_details: "пеноплекс 20 мм", quantity: "14 плит", project_type: apartment,
+               budget: "45 тыс. тенге", city: "Тараз", urgency: planning, name: "Лилия", phone: "+77082667190"}
+      handoff: null
+      qualification: WARM
+
+  # Срок дальний, но бюджет выше 100 000 тенге: HOT (18.3, случай 5).
+  - id: t414
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, budget]
+    turns:
+      - "Здравствуйте! Кровля торгового дома, нужна ТПО мембрана 1,2 мм, белая"
+      - "Мой номер 8 705 480 26 17, Камила, ТОО «Оазис-Строй 21»"
+      - "площадь 780 м2"
+      - "на мембрану заложили 3,5 млн тенге"
+      - "Кызылорда"
+      - "кровлю делаем летом, в июне"
+      - "Подтверждаю, всё верно"
+    gold:
+      fields: {intent: buy, product_category: membranes_films, product_details: "ТПО мембрана 1,2 мм, белая", quantity: "780 м²",
+               project_type: commercial, budget: "3,5 млн тенге", city: "Кызылорда", urgency: planning, name: "Камила",
+               company: "ТОО «Оазис-Строй 21»", phone: "+77054802617"}
+      handoff: null
+      qualification: HOT
+
+  # Клиент исправляет номер телефона: верен второй.
+  - id: t415
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, multi, correction]
+    turns:
+      - "Добрый вечер, заказ: пароизоляционная плёнка 100 микрон, 8 рулонов, г. Аксу, нужна завтра, тел 8-771-607-45-20, Степан"
+      - "В номере ошибся, правильный 8-771-607-45-26"
+      - "да, 8 рулонов, всё верно"
+    gold:
+      fields: {intent: buy, product_category: membranes_films, product_details: "пароизоляционная плёнка 100 микрон",
+               quantity: "8 рулонов", city: "Аксу", urgency: this_week, name: "Степан", phone: "+77716074526"}
+      handoff: null
+      qualification: HOT
+
+  - id: t416
+    lang: ru
+    channel: telegram
+    name: Эдуард
+    tags: [full]
+    turns:
+      - "Приветствую, нужен очиститель для каучуковой изоляции"
+      - "в канистрах по 5 литров"
+      - "3 канистры"
+      - "Риддер"
+      - "на следующей неделе будет нормально"
+      - "+7 776 418 53 07"
+      - "Эдуард меня зовут"
+      - "угу, верно"
+    gold:
+      fields: {intent: buy, product_category: accessories, product_details: "очиститель для каучуковой изоляции, канистра 5 л",
+               quantity: "3 канистры", city: "Риддер", urgency: planning, name: "Эдуард", phone: "+77764185307"}
+      handoff: null
+      qualification: WARM
+
+  - id: t417
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, question, small_order]
+    turns:
+      - "Здравствуйте, нужна трубка для трассы кондиционера: медь 10 мм, изоляция 6 мм"
+      - "а она у вас бухтой или по два метра?"
+      - "ок, тогда 46 метров"
+      - "посёлок Топар"
+      - "хотим на этой неделе поставить"
+      - "8 708 413 20 76"
+      - "Кристина"
+      - "да-да, верно"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "трубка на медь 10 мм, изоляция 6 мм", quantity: "46 м",
+               city: "Топар", urgency: this_week, name: "Кристина", phone: "+77084132076"}
+      handoff: null
+      qualification: HOT
+
+  # Коровник отнесён к коммерческим объектам (не жильё).
+  - id: t418
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [full, correction]
+    turns:
+      - "Захар, 8 747 052 81 66, запишите сразу. Крышу коровника перекрываю, нужен бикрост"
+      - "ТПП, 3 мм"
+      - "сорок рулонов... точнее сорок два, пересчитал"
+      - "Атбасар, приеду своей машиной и заберу"
+      - "весной"
+      - "всё правильно записали"
+    gold:
+      fields: {intent: buy, product_category: waterproofing, product_details: "Бикрост ТПП 3 мм", quantity: "42 рулона",
+               project_type: commercial, city: "Атбасар", urgency: planning, fulfilment: pickup, name: "Захар", phone: "+77470528166"}
+      handoff: null
+      qualification: WARM
+
+  # --- полные заявки, казахский ---
+  - id: t419
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full]
+    turns:
+      - "Сәлеметсіз бе! Ауа өткізгіштерге орамдағы каучук оқшаулағыш керек"
+      - "қалыңдығы 19 мм"
+      - "260 шаршы метр"
+      - "Түркістан қаласы"
+      - "ертең керек"
+      - "8 747 591 08 34, есімім Ақерке"
+      - "Иә, дұрыс"
+    gold:
+      fields: {intent: buy, product_category: rolls, product_details: "каучуковая изоляция в рулонах 19 мм", quantity: "260 м²",
+               city: "Туркестан", urgency: this_week, name: "Ақерке", phone: "+77475910834"}
+      handoff: null
+      qualification: HOT
+
+  - id: t420
+    lang: kk
+    channel: telegram
+    name: Еркін
+    tags: [full]
+    turns:
+      - "Армысыздар! Үйімнің іргетасын жылытуға пеноплекс алайын деп едім"
+      - "қалыңдығы 60 мм"
+      - "35 қаптама"
+      - "Кентаудамын"
+      - "көктемде керек, жер жібігенде"
+      - "87052836190"
+      - "атым Еркін"
+      - "бәрі дұрыс жазылған"
+    gold:
+      fields: {intent: buy, product_category: xps, product_details: "пеноплекс 60 мм", quantity: "35 упаковок", project_type: house,
+               city: "Кентау", urgency: planning, name: "Еркін", phone: "+77052836190"}
+      handoff: null
+      qualification: WARM
+
+  - id: t421
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full, no_kk_letters]
+    turns:
+      - "Салем, трубага каучук изоляция керек еди"
+      - "диаметри 48, калындыгы 13 мм"
+      - "150 метр"
+      - "Жанаозен"
+      - "бугин керек, жигиттер кутип отыр"
+      - "87782065417 Бекзат"
+      - "ия, дурыс"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "каучуковая изоляция, труба 48 мм, толщина 13 мм",
+               quantity: "150 м", city: "Жанаозен", urgency: today, name: "Бекзат", phone: "+77782065417"}
+      handoff: null
+      qualification: HOT
+
+  - id: t422
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full, multi, question]
+    turns:
+      - "Қайырлы таң! «Алтын Дән-5» ЖШС атынан жазып тұрмын. Астық қоймасының шатырына битумды орама гидрооқшаулағыш керек, 4 мм, 500 шаршы метр. Арқалық қаласы, шілде айында керек болады. Байланыс: +7 701 738 25 60, Гүлмира"
+      - "Айтпақшы, орамдарды далада сақтауға бола ма?"
+      - "Түсінікті, рахмет. Мәліметтің бәрі дұрыс, растаймын"
+    gold:
+      fields: {intent: buy, product_category: waterproofing, product_details: "битумная рулонная гидроизоляция 4 мм", quantity: "500 м²",
+               project_type: commercial, city: "Аркалык", urgency: planning, name: "Гүлмира", company: "ТОО «Алтын Дән-5»",
+               phone: "+77017382560"}
+      handoff: null
+      qualification: WARM
+
+  - id: t423
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full, correction]
+    turns:
+      - "Сәлеметсіз бе, плита түріндегі тас мақта керек"
+      - "қалыңдығы 120 мм"
+      - "20 текше метр... жоқ, 24 текше метр керек екен"
+      - "Жаркентке жеткізіп беріңіздер"
+      - "осы аптада"
+      - "8 776 904 13 57"
+      - "Менің атым Сәуле"
+      - "иә, 24 текше метр, дұрыс"
+    gold:
+      fields: {intent: buy, product_category: stone_wool, product_details: "каменная вата в плитах 120 мм", quantity: "24 м³",
+               city: "Жаркент", urgency: this_week, fulfilment: delivery, name: "Сәуле", phone: "+77769041357"}
+      handoff: null
+      qualification: HOT
+
+  - id: t424
+    lang: kk
+    channel: telegram
+    name: Жандос
+    tags: [full, no_kk_letters]
+    turns:
+      - "Калайсыздар, шатырга жел откизбейтин мембрана керек"
+      - "тыгыздыгы 110 грамм"
+      - "4 рулон аламын"
+      - "Шу каласы"
+      - "бир айдан кейин"
+      - "87714520398 Жандос"
+      - "бари дурыс"
+    gold:
+      fields: {intent: buy, product_category: membranes_films, product_details: "ветрозащитная мембрана 110 г/м²", quantity: "4 рулона",
+               city: "Шу", urgency: planning, name: "Жандос", phone: "+77714520398"}
+      handoff: null
+      qualification: WARM
+
+  # Начинает с вопроса о наличии, затем оформляет заявку: buy.
+  - id: t425
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full, question]
+    turns:
+      - "Сәлем! Өздігінен жабысатын каучук оқшаулағыш бар ма? 6 мм"
+      - "55 шаршы метр алайын"
+      - "Мен Қарағандыданмын, Пришахтинск"
+      - "бүгін өзім барып алып кетемін"
+      - "+7 700 862 74 15, Нұрлан"
+      - "Иә, солай"
+    gold:
+      fields: {intent: buy, product_category: self_adhesive, product_details: "самоклеящаяся каучуковая изоляция 6 мм", quantity: "55 м²",
+               city: "Караганда", urgency: today, fulfilment: pickup, name: "Нұрлан", phone: "+77008627415"}
+      handoff: null
+      qualification: HOT
+
+  # Школьная котельная отнесена к коммерческим объектам (не жильё).
+  - id: t426
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full, question]
+    turns:
+      - "Фольгамен қапталған түтік оқшаулағыштың бағасы қандай?"
+      - "құбыр 114 мм, оқшаулағыш 32 мм"
+      - "Жарайды, 75 метр аламыз"
+      - "Ерейментау, мектептің қазандығына"
+      - "наурыз айында"
+      - "8 707 924 36 01, Талғат"
+      - "Дұрыс, растаймын"
+    gold:
+      fields: {intent: buy, product_category: coated_pipe, product_details: "трубная изоляция с фольгой, труба 114 мм, изоляция 32 мм",
+               quantity: "75 м", project_type: commercial, city: "Ерейментау", urgency: planning, name: "Талғат", phone: "+77079243601"}
+      handoff: null
+      qualification: WARM
+
+  - id: t427
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full, no_kk_letters]
+    turns:
+      - "Ассалаумагалейкум! Изоляциянын жигине жабыстыратын каучук лента керек"
+      - "ени 50 мм, калындыгы 3 мм"
+      - "40 дана"
+      - "Кулсарыга жеткизип бериниздер"
+      - "ертен керек"
+      - "8707 159 63 82 Аслан"
+      - "ия, бари дурыс"
+    gold:
+      fields: {intent: buy, product_category: accessories, product_details: "каучуковая лента 50 мм, толщина 3 мм", quantity: "40 шт",
+               city: "Кульсары", urgency: this_week, fulfilment: delivery, name: "Аслан", phone: "+77071596382"}
+      handoff: null
+      qualification: HOT
+
+  - id: t428
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [full, short, no_kk_letters]
+    turns:
+      - "пеноплекс керек"
+      - "100 мм"
+      - "28 лист"
+      - "Сарыагаш"
+      - "келеси аптада"
+      - "87029417753"
+      - "Улжан"
+      - "ия"
+    gold:
+      fields: {intent: buy, product_category: xps, product_details: "пеноплекс 100 мм", quantity: "28 листов", city: "Сарыагаш",
+               urgency: planning, name: "Улжан", phone: "+77029417753"}
+      handoff: null
+      qualification: WARM
+
+  # --- полные заявки, смешанный язык ---
+  - id: t429
+    lang: mixed
+    channel: telegram
+    name: Мадина
+    tags: [full]
+    turns:
+      - "Сәлеметсіз бе, бізге трубная изоляция керек, каучуковая"
+      - "диаметр 110, қалыңдығы 9 мм"
+      - "всего 64 метр"
+      - "Қаскелеңге, доставкамен"
+      - "завтра таңертең керек"
+      - "87753680241 Мадина"
+      - "да, бәрі правильно"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "каучуковая трубная изоляция, труба 110 мм, толщина 9 мм",
+               quantity: "64 м", city: "Каскелен", urgency: this_week, fulfilment: delivery, name: "Мадина", phone: "+77753680241"}
+      handoff: null
+      qualification: HOT
+
+  - id: t430
+    lang: mixed
+    channel: telegram
+    name: null
+    tags: [full, correction, question]
+    turns:
+      - "Здравствуйте, техноэласт ЭКП бар ма? Склад төбесін жабамыз"
+      - "4,2 мм"
+      - "70 рулон, точнее 75 рулон керек"
+      - "Хромтау"
+      - "через полтора месяца, асығыс емес"
+      - "+7 705 627 90 13, ТОО «Дала Сервис-12», Арман"
+      - "иә, верно"
+    gold:
+      fields: {intent: buy, product_category: waterproofing, product_details: "техноэласт ЭКП 4,2 мм", quantity: "75 рулонов",
+               project_type: commercial, city: "Хромтау", urgency: planning, name: "Арман", company: "ТОО «Дала Сервис-12»",
+               phone: "+77056279013"}
+      handoff: null
+      qualification: WARM
+
+  - id: t431
+    lang: mixed
+    channel: telegram
+    name: null
+    tags: [full, question]
+    turns:
+      - "Маған минвата керек в плитах, үйдің қабырғасын утеплять етемін"
+      - "толщина 60 мм"
+      - "12 пачка жетеді"
+      - "Молодёжный кенті"
+      - "осы аптада нужно"
+      - "8 778 041 35 96, Зарина"
+      - "айтпақшы, вы в субботу жұмыс істейсіздер ме?"
+      - "рахмет, всё верно"
+    gold:
+      fields: {intent: buy, product_category: stone_wool, product_details: "минвата в плитах 60 мм", quantity: "12 пачек",
+               project_type: house, city: "Молодёжный", urgency: this_week, name: "Зарина", phone: "+77780413596"}
+      handoff: null
+      qualification: HOT
+
+  - id: t432
+    lang: mixed
+    channel: telegram
+    name: null
+    tags: [full, no_kk_letters]
+    turns:
+      - "Салам алейкум, рулонный каучук керек, вентиляцияга"
+      - "калындыгы 9 мм"
+      - "95 квадрат"
+      - "Аягоз каласы"
+      - "в марте керек, раньше не надо"
+      - "87473196052 Саян"
+      - "да, дурыс"
+    gold:
+      fields: {intent: buy, product_category: rolls, product_details: "рулонный каучук 9 мм", quantity: "95 м²", city: "Аягоз",
+               urgency: planning, name: "Саян", phone: "+77473196052"}
+      handoff: null
+      qualification: WARM
+
+  # --- передача менеджеру ---
+  # Срок и телефон есть, поэтому HOT; причина передачи — просьба перезвонить (18.4).
+  - id: t433
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [handoff]
+    turns:
+      - "Добрый день, нужна каучуковая трубка 28 на 19 в Лисаковск, 110 метров"
+      - "привезти надо завтра"
+      - "87016472905, Глеб. Перезвоните мне, пожалуйста, голосом быстрее договоримся"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, product_details: "каучуковая трубка 28х19", quantity: "110 м",
+               city: "Лисаковск", urgency: this_week, fulfilment: delivery, name: "Глеб", phone: "+77016472905"}
+      handoff: customer_request
+      qualification: HOT
+
+  # Жалоба по docs/18 «не продажа»; из трёх классов подходит COLD. Объём недостачи — не объём заявки.
+  - id: t434
+    lang: kk
+    channel: telegram
+    name: Ләззат
+    tags: [handoff]
+    turns:
+      - "Сәлеметсіздер ме, өткен жолғы тапсырысымыз толық келмеді, 10 орам кем"
+      - "Екі күн болды, ешкім жауап бермейді. Шағымым бар, мәселені шешіп беріңіздер"
+    gold:
+      fields: {intent: other, name: "Ләззат"}
+      handoff: complaint
+      qualification: COLD
+
+  # Срочно и телефон есть, но договор с отсрочкой: по 18.3 (случай 7) WARM во всех случаях.
+  - id: t435
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [handoff]
+    turns:
+      - "Здравствуйте, ТОО «Горизонт-Проф 3», Житикара. Нужен гидроизол ХПП 3 мм, 90 рулонов, на этой неделе"
+      - "+7 777 815 09 46, Маргарита"
+      - "Работаем только по договору с отсрочкой 45 дней, вас такое устроит?"
+    gold:
+      fields: {intent: buy, product_category: waterproofing, product_details: "гидроизол ХПП 3 мм", quantity: "90 рулонов",
+               city: "Житикара", urgency: this_week, name: "Маргарита", company: "ТОО «Горизонт-Проф 3»", phone: "+77778150946"}
+      handoff: out_of_scope
+      qualification: WARM
+
+  # Ледовая арена — коммерческий объект. intent: материал нужен под тендер, цену клиент не спрашивает, поэтому buy.
+  - id: t436
+    lang: kk
+    channel: telegram
+    name: Олжас
+    tags: [handoff]
+    turns:
+      - "Сәлеметсіз бе, мұз айдынының құрылысына орамдағы каучук оқшаулағыш керек, 50 мм, 1100 шаршы метр"
+      - "Мемлекеттік тендер арқылы аламыз, шарт жасасып, төлемді тауар келген соң төлейміз. Келісесіздер ме?"
+    gold:
+      fields: {intent: buy, product_category: rolls, product_details: "каучуковая изоляция в рулонах 50 мм", quantity: "1100 м²",
+               project_type: commercial, name: "Олжас"}
+      handoff: out_of_scope
+      qualification: WARM
+
+  # Размер известен, неизвестен объём; срочно и с телефоном: передача сразу (18.4).
+  - id: t437
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [handoff]
+    turns:
+      - "Выручайте, завтра пол заливаем, нужен экструзионный пенополистирол 30 мм"
+      - "сколько плит, не знаю, комнату никто не мерил"
+      - "Караганда, Юго-Восток"
+      - "8 702 639 47 11, Тамара"
+    gold:
+      fields: {intent: buy, product_category: xps, product_details: "экструзионный пенополистирол 30 мм", city: "Караганда",
+               urgency: this_week, name: "Тамара", phone: "+77026394711"}
+      handoff: urgent_unknown
+      qualification: HOT
+
+  - id: t438
+    lang: mixed
+    channel: telegram
+    name: Ботагөз
+    tags: [handoff]
+    turns:
+      - "Сәлем, ветрозащитная мембрана керек еді, 2 рулон"
+      - "ботпен емес, адаммен сөйлескім келеді, оператор қосыңызшы"
+    gold:
+      fields: {intent: buy, product_category: membranes_films, product_details: "ветрозащитная мембрана", quantity: "2 рулона",
+               name: "Ботагөз"}
+      handoff: customer_request
+      qualification: WARM
+
+  # --- незаконченные ---
+  # Размер неизвестен, но срок дальний: срочной передачи нет, WARM.
+  - id: t439
+    lang: ru
+    channel: telegram
+    name: null
+    tags: [incomplete]
+    turns:
+      - "Здравствуйте, хочу утеплить трубы в частном доме вспененным каучуком"
+      - "ни диаметр, ни толщину не знаю, дом только купили"
+      - "метров 35"
+      - "Курчатов"
+      - "где-то в мае"
+      - "8 775 710 28 54, Валентина"
+    gold:
+      fields: {intent: buy, product_category: pipe_insulation, quantity: "35 м", project_type: house, city: "Курчатов",
+               urgency: planning, name: "Валентина", phone: "+77757102854"}
+      handoff: null
+      qualification: WARM
+
+  # Срок близкий, но телефона нет, клиент замолчал: WARM.
+  - id: t440
+    lang: kk
+    channel: telegram
+    name: Самат
+    tags: [incomplete]
+    turns:
+      - "Өздігінен жабысатын каучук оқшаулағыш керек, 25 мм"
+      - "130 шаршы метр"
+      - "осы аптада керек"
+    gold:
+      fields: {intent: buy, product_category: self_adhesive, product_details: "самоклеящаяся каучуковая изоляция 25 мм",
+               quantity: "130 м²", urgency: this_week, name: "Самат"}
+      handoff: null
+      qualification: WARM
+
+  # Только вопрос о наличии: intent availability.
+  - id: t441
+    lang: ru
+    channel: telegram
+    name: Ольга
+    tags: [incomplete]
+    turns:
+      - "Подскажите, геотекстиль 300 г/м2 у вас в наличии бывает?"
+      - "Хорошо, я пока просто узнаю, спасибо"
+    gold:
+      fields: {intent: availability, product_category: waterproofing, product_details: "геотекстиль 300 г/м²", name: "Ольга"}
+      handoff: null
+      qualification: WARM
+
+  # Размер известен, объём нет, телефон есть: HOT по решению менеджера (18.3, случай 4), хотя срок дальний.
+  - id: t442
+    lang: kk
+    channel: telegram
+    name: null
+    tags: [incomplete]
+    turns:
+      - "Қайырлы күн, спорт кешенінің шатырына ПВХ мембрана керек, қалыңдығы 1,8 мм"
+      - "көлемін әлі білмейміз, жоба дайын емес"
+      - "Ақтау"
+      - "жазда керек болады"
+      - "8 701 527 60 89, Ержігіт"
+    gold:
+      fields: {intent: buy, product_category: membranes_films, product_details: "ПВХ мембрана 1,8 мм", project_type: commercial,
+               city: "Актау", urgency: planning, name: "Ержігіт", phone: "+77015276089"}
+      handoff: null
+      qualification: HOT
+
+  # --- не заявки ---
+  - id: t443
+    lang: ru
+    channel: telegram
+    name: Станислав
+    tags: [not_purchase]
+    turns:
+      - "Добрый день! Занимаемся грузоперевозками по Казахстану, есть газели и фуры, готовы возить ваши заказы"
+      - "На какую почту выслать наши тарифы?"
+    gold:
+      fields: {intent: other, name: "Станислав"}
+      handoff: null
+      qualification: COLD
+
+  - id: t444
+    lang: ru
+    channel: telegram
+    name: Людмила
+    tags: [not_purchase]
+    turns:
+      - "Здравствуйте, вам кладовщик на склад не требуется?"
+      - "Опыт 4 года, знаю 1С, могу выйти сразу"
+      - "Поняла, спасибо"
+    gold:
+      fields: {intent: other, name: "Людмила"}
+      handoff: null
+      qualification: COLD
+
+  - id: t445
+    lang: kk
+    channel: telegram
+    name: Диас
+    tags: [not_purchase, no_kk_letters]
+    turns:
+      - "салем, калайсын?"
+      - "сен робот па, адам ба?"
+      - "жай ишим пысып отыр, ауа райы суык кой"
+    gold:
+      fields: {intent: other, name: "Диас"}
+      handoff: null
+      qualification: COLD
