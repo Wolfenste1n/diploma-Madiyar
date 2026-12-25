@@ -15,7 +15,7 @@ from leadagent.core import textutil
 _LATIN_SURE = re.compile(
     r"(?i)(?<![\w@.])(?:nado|nuzh\w+|skol'?ko|stoit|spasibo|zdra\w+|privet|nedel\w+|listov|lista|rulon\w*|pach\w+|upakov\w+|kupit'?|zavtra|segodn\w+|dostav\w+"
     r"|skidk\w+|krysh\w+|utepl\w+|minvat\w*|membran[auy]|mastik\w*|voz'?mu|verno|pravil'?no|sal[ea]m\w*|kerek|qansha|kansha|qancha|bagas\w+|ra[qkh]+met|kelesi"
-    r"|apta\w*|q[ay]b[yi]rg\w+|shat[yi]r\w*|durys|d[uo]r[iy]s|qaptama|paraq|zhoq|joq|jok|aidan|keiin|jetk\w+|zhetk\w+|bere\w*siz\w*|magan|emes|zhaqs\w+|penopleks|tsena|cena|pochem|dlya)(?!\w)")
+    r"|apta\w*|q[ay]b[yi]rg\w+|shat[yi]r\w*|durys|d[uo]r[iy]s|qaptama|paraq|zhoq|joq|jok|aidan|keiin|jetk\w+|zhetk\w+|bere\w*siz\w*|magan|emes|tabys\w*|aqsha\w*|menedj\w+|adammen|habarlas\w+|s[oö]ile\w+|joqsiz\w*|otyr\w*|jazai\w+|bastad\w+|zhaqs\w+|penopleks|tsena|cena|pochem|dlya)(?!\w)")
 _LATIN_KAZAKH = re.compile(r"(?i)(?<![\w@.])(?:sal[ea]m\w*|kerek|[qk]ansha|bagas\w+|kelesi|apta\w*|bar\s*ma|beresiz\w*|jetki\w+|zhetki\w+|ma[gğ]an|emes|aidan|keiin|r[ae][qkh]+met|durys|j[ao][qk]\w*)(?!\w)")
 _LATIN_PRODUCTS = {"epp": "эпп", "ekp": "экп", "pvh": "пвх", "pvx": "пвх", "tehnoelast": "техноэласт", "technoelast": "техноэласт", "uniflex": "унифлекс", "bipol": "биполь",
                    "bipol'": "биполь", "roklait": "роклайт", "roklayt": "роклайт", "rocklight": "роклайт", "geotekstil": "геотекстиль", "geotekstil'": "геотекстиль", "penopleks": "пеноплекс"}
@@ -185,7 +185,8 @@ def halves(text: str) -> str:
 
 
 _SIZE_WORDS = {**{w: str(n) for w, n in _ANY_NUMBER.items()}, "бір": "1", "екі": "2", "үш": "3", "төрт": "4", "бес": "5", "алты": "6", "жеті": "7", "сегіз": "8", "тоғыз": "9",
-               "он": "10", "жиырма": "20", "отыз": "30", "қырық": "40", "елу": "50", "алпыс": "60", "жетпіс": "70", "сексен": "80", "тоқсан": "90", "жүз": "100"}
+               "он": "10", "жиырма": "20", "отыз": "30", "қырық": "40", "елу": "50", "алпыс": "60", "жетпіс": "70", "сексен": "80", "тоқсан": "90", "жүз": "100",
+               "екы": "2", "еки": "2", "уш": "3", "кырык": "40", "жетпис": "70", "токсан": "90", "жуз": "100"}
 _SIZE_IN_WORDS_RE = re.compile(r"(?i)(?<!\w)((?:(?:" + "|".join(sorted(_SIZE_WORDS, key=len, reverse=True)) + r")\s+){1,3})(мм|мил+им\w*|см|сантим\w*)(?!\w)")
 
 

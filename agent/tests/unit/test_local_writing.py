@@ -156,3 +156,26 @@ async def test_question_about_a_named_product_is_an_interest(seller: Shop) -> No
     c, llm = seller
     llm.answers = [make_output("Уточню.", intent="other")]
     assert (await say(c, "На пеноплекс паспорт качества бар ма")).fields.get("intent") == "availability"
+
+
+async def test_weight_of_a_bucket_is_not_the_amount(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Жақсы.", intent="buy", product_category="waterproofing", product_details="мастика", quantity="5 шелек"), make_output("Жақсы.", intent="buy", quantity="20 кг")]
+    await say(c, "мастика керек 5 шелек")
+    r = await say(c, "20 кг болса")
+    assert r.fields["quantity"] == "5 шелек" and "20 кг" in r.fields["product_details"]
+
+
+def test_more_ways_to_agree() -> None:
+    assert all(RULES.confirmation(x) is True for x in ("теперь верно", "Барлығы дұрыс", "ия солай", "иә, соны")) and readable("калындыгы жуз миллиметр").endswith("100 мм")
+
+
+async def test_metres_are_not_square_metres(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"), make_output("Принял.", intent="buy", quantity="20 м²")]
+    await say(c, "Нужен пеноплекс 50 мм")
+    assert "метр" in (await say(c, "метров 20")).fields["quantity"]
+
+
+def test_latin_kazakh_about_money_and_a_person_is_read() -> None:
+    assert readable("menedjer bar ma? adammen soileseiin").startswith("менеджер бар ма? адаммен") and "табыс" in readable("Kunine 30 000 tg tabys!")

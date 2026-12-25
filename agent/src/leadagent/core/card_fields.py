@@ -188,12 +188,18 @@ class CardFields:
         said = self.rules.quantity_in(m.text, asked=True) if m.asked == "quantity" and not self.rules.unit_missing(before) else ""
         if not said and fields.get("quantity") != before.get("quantity") and "?" not in m.text:
             said = self.rules.quantity_in(m.text)  # "он екі пачка" read by the model as 2
+        if said and re.search(r"метр", said) and re.search(r"(?:м2|м²|м3|м³|кв)", str(fields.get("quantity") or "").lower()) and not re.search(r"(?i)м2|м²|м3|м³|кв|куб|шаршы|текше", m.text):
+            fields["quantity"] = said  # "метров 20" is not 20 м²
         if said and "quantity_from_words" not in res.flags and re.findall(r"\d+", said) != re.findall(r"\d+", str(fields.get("quantity") or "")):
             fields["quantity"] = said  # "жиырма бес парақ" is 25 sheets, whatever the model has made of it
             res.flags.append("cue:quantity")
         if _SIDES_RE.search(m.text) and fields.get("quantity") != before.get("quantity") and not re.search(r"(?i)\d\s*(?:рулон|лист|пач|упак|штук|шт\b|қапта|пара[қғ])", m.text):
             fields["quantity"] = _without_lead_in(m.text)  # "дом 10 на 8, высота стен 3 метра": the sides, the manager counts the area
             res.flags.append("quantity_from_words")
+        weight = re.fullmatch(r"\s*\d+(?:[.,]\d+)?\s*(?:кг|л|литр\w*)\.?\s*", str(fields.get("quantity") or ""), re.IGNORECASE)
+        if weight and not m.correcting and re.search(r"(?i)\d\s*(?:вед[её]р|ведр|шелек|банк|мешк|рулон|пач|шт|канистр|баллон)", str(before.get("quantity") or "")):
+            fields["quantity"] = before["quantity"]  # "20 кг болса" after "5 шелек": the size of one bucket, not the amount
+            res.flags.append("pack_size")
         if before.get("quantity") and re.search(r"(?i)парти(?:ями|и)\s+по", m.text):
             fields["quantity"] = before["quantity"]  # "тремя партиями по 500" is how to deliver, not how much
         if re.search(r"(?i)точнее|вернее|дәлірек", m.text) and (qty := self.rules.quantity_in(m.text)):
@@ -373,7 +379,7 @@ class CardFields:
 
     def _read_intent(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """A purchase stays a purchase when a later message is short or asks about the product."""
-        if (self.rules.details_need and fields.get("intent") in ("", None, "other") and not before.get("intent") and self.rules.category_hits(m.fixed)
+        if (self.rules.details_need and fields.get("intent") in ("", None, "other") and before.get("intent") in ("", None, "other") and self.rules.category_hits(m.fixed)
                 and textutil.looks_like_question(m.text)):
             fields["intent"] = "availability"  # "Есть сертификат на праймер?" is an interest in the product
             res.flags.append("cue:intent")
