@@ -1,0 +1,24 @@
+%%{init: {"flowchart": {"nodeSpacing": 12, "rankSpacing": 90, "padding": 8, "wrappingWidth": 420}}}%%
+flowchart LR
+  WRK["worker.py<br/>takes a job, locks<br/>the conversation"]
+  API["api.py, commands<br/>test chat, reply,<br/>release, close"]
+  ENG["core/engine.py<br/>one dialogue turn:<br/>calls the parts<br/>in this order"]
+  S1["1. core/spelling.py: Latin typing and missing Kazakh letters"]
+  S2["2. core/rules.py: complaint, cancel, confirmation, next question"]
+  S3["3. retrieval/retriever.py: chunks of the knowledge base"]
+  S4["4. core/prompt.py: rules, known fields, chunks, history"]
+  S5["5. llm/base.py, LLMClient: reply and fields as JSON"]
+  S6["6. core/lead_schema.py: second check of the JSON"]
+  S7["7. core/card_fields.py: values the customer did not write are dropped"]
+  S8["8. core/guardrails.py: prices, percents, phones, promises in the reply"]
+  S9["9. core/state_machine.py: next state from the table"]
+  S10["10. channels/base.py, ChannelSender: reply and buttons"]
+  S11["11. core/crm_sync.py: card in the CRM, repeats"]
+  NOT["core/notify.py<br/>notes and files<br/>for the manager"]
+  CFG["qualification.yaml<br/>profile of the client"]
+  WRK --> ENG
+  API --> ENG
+  ENG --> S1 & S2 & S3 & S4 & S5 & S6 & S7 & S8 & S9 & S10 & S11
+  S11 --> NOT
+  ENG -->|"files, questions"| NOT
+  CFG -.->|"read at the start"| S2

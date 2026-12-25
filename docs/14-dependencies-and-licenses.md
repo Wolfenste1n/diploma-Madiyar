@@ -1,31 +1,38 @@
 # 14. External dependencies and licences
 
-Python packages are pinned in `agent/requirements.txt`; container images are set in `agent/docker-compose.yml` (Qdrant by an exact version, PostgreSQL and Redis by the major version, cloudflared by `latest`, it is used only for the optional WhatsApp tunnel). This table is updated with every release tag. Licences were taken from the projects' own repositories or model cards.
+Python packages are pinned in `agent/requirements.txt`; container images are set in `agent/docker-compose.yml` and `agent/Dockerfile`: Qdrant and cloudflared by an exact version, PostgreSQL, Redis and Python by the major or minor version. Packages that these packages need themselves are not pinned. This table is updated with every release tag. Licences were taken from the projects' own repositories or model cards.
 
 ## 14.1 Software
 
-| Component | Role | Licence |
-|---|---|---|
-| Python 3.12 | Language | PSF License |
-| FastAPI | HTTP API | MIT |
-| Uvicorn | ASGI server | BSD-3-Clause |
-| Pydantic | Schemas and validation | MIT |
-| httpx | HTTP client (Ollama, Bitrix24, Telegram) | BSD-3-Clause |
-| SQLAlchemy, Alembic | Database access and migrations | MIT |
-| asyncpg | PostgreSQL driver | Apache-2.0 |
-| aiosqlite | SQLite driver for tests and a laptop | MIT |
-| redis-py | Redis client | MIT |
-| PyYAML | Configuration files | MIT |
-| openpyxl | Price lists in xlsx | MIT |
-| pydantic-settings | Settings from environment variables | MIT |
-| qdrant-client | Vector store client | Apache-2.0 |
-| pytest, respx, fakeredis, ruff, mypy | Tests and static checks (not in the image) | MIT; respx and fakeredis BSD-3-Clause |
-| PostgreSQL 16 | Database | PostgreSQL License |
-| Redis 7 (image `redis:7-alpine`) | Job queue | From 7.4: RSALv2 or SSPLv1 (up to 7.2 BSD-3-Clause). Used unmodified on own server; Valkey (BSD-3-Clause) is a replacement if needed |
-| Qdrant | Vector store | Apache-2.0 |
-| Ollama | Local model server | MIT |
-| Docker Engine and Compose | Containers | Apache-2.0 |
-| Tailscale client | Admin access | BSD-3-Clause (client); service under Tailscale terms |
+| Component | Version | Role | Licence |
+|---|---|---|---|
+| Python (image `python:3.12-slim`) | 3.12 | Language | PSF License |
+| FastAPI | 0.166.0 | HTTP API | MIT |
+| Uvicorn | 0.54.0 | ASGI server | BSD-3-Clause |
+| Pydantic | 2.13.5 | Schemas and validation | MIT |
+| pydantic-settings | 2.16.4 | Settings from environment variables | MIT |
+| httpx | 0.29.0 | HTTP client (Ollama, Bitrix24, Telegram, WhatsApp) | BSD-3-Clause |
+| SQLAlchemy | 2.0.59 | Database access | MIT |
+| Alembic | 1.20.1 | Database migrations | MIT |
+| asyncpg | 0.32.0 | PostgreSQL driver | Apache-2.0 |
+| aiosqlite | 0.22.1 | SQLite driver for tests, the evaluation and a laptop | MIT |
+| redis-py | 7.4.1 | Redis client | MIT |
+| qdrant-client | 1.20.0 | Vector store client | Apache-2.0 |
+| PyYAML | 6.0.3 | Configuration files | MIT |
+| openpyxl | 3.1.5 | Price lists in xlsx | MIT |
+| pytest 9.1.1, ruff 0.17.6, mypy 2.3.1 | see left | Tests and static checks (not in the image) | MIT |
+| pytest-asyncio 1.5.0, types-PyYAML 6.0.12 | see left | Tests and static checks (not in the image) | Apache-2.0 |
+| respx 0.23.1, fakeredis 2.41.0 | see left | Fake HTTP and Redis for tests (not in the image) | BSD-3-Clause |
+| PostgreSQL (image `postgres:16-alpine`) | 16 | Database | PostgreSQL License |
+| Redis (image `redis:7-alpine`) | 7 | Job queue and locks | From 7.4: RSALv2 or SSPLv1 (up to 7.2 BSD-3-Clause). Used unmodified on own server; Valkey (BSD-3-Clause) is a replacement if needed |
+| Qdrant (image `qdrant/qdrant`) | v1.20.3 | Vector store | Apache-2.0 |
+| cloudflared (image `cloudflare/cloudflared`) | 2026.12.2 | Optional tunnel for the WhatsApp webhook | Apache-2.0; the service under Cloudflare terms |
+| Ollama | 0.40.25 on the server (docs/12) | Local model server | MIT |
+| Docker Engine and Compose | current packages of the server | Containers | Apache-2.0 |
+| Tailscale client | current package of the server | Admin access | BSD-3-Clause (client); service under Tailscale terms |
+| Mermaid | 11.17.2 | Pictures of the diagrams in `diagrams/` (not a part of the system) | MIT |
+
+The lowest allowed versions are in `agent/pyproject.toml`; the image and the tests use the exact versions of `agent/requirements.txt` and `agent/requirements-dev.txt`.
 
 ## 14.2 Models
 
@@ -44,7 +51,9 @@ Python packages are pinned in `agent/requirements.txt`; container images are set
 |---|---|---|
 | Telegram Bot API | Channel | Telegram Bot API terms |
 | WhatsApp Cloud API | Channel (iteration 2) | Meta WhatsApp Business terms, messaging policy, 24-hour window |
-| Bitrix24 | CRM | Client's Bitrix24 subscription; REST API terms |
+| Bitrix24 | CRM | Demo portal during the development, later the client's own subscription; REST API terms |
+| Cloudflare Tunnel | Optional public address for the WhatsApp webhook | Cloudflare terms |
+| Tailscale | Admin access to the server | Tailscale terms |
 
 ## 14.4 Own code
 

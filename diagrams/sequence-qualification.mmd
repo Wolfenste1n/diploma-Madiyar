@@ -1,61 +1,57 @@
+%%{init: {"sequence": {"useMaxWidth": false, "actorMargin": 12, "width": 138, "height": 44, "boxMargin": 6, "messageMargin": 26, "noteMargin": 6, "wrap": true, "wrapPadding": 6, "mirrorActors": true, "bottomMarginAdj": 30}}}%%
 sequenceDiagram
   autonumber
   actor C as Customer
   participant TG as Telegram
-  participant AD as Channel adapter
-  participant Q as Redis queue
-  participant W as Worker (conversation manager)
-  participant R as Retriever (bge-m3, Qdrant)
-  participant L as LLM (Ollama)
-  participant G as Guardrails
-  participant CRM as CRM adapter (Bitrix24)
+  participant AD as Poller
+  participant DB as PostgreSQL
+  participant Q as Redis
+  participant W as Worker, engine
+  participant R as Retriever
+  participant L as LLM, Ollama
+  participant CRM as Bitrix24
   actor M as Manager
-
   C->>TG: message
-  AD->>TG: getUpdates (long polling)
-  TG-->>AD: update (update_id)
-  alt update_id already processed
-    AD-->>AD: ignore duplicate
-  else new update
-    AD->>Q: enqueue job (message saved)
+  AD->>TG: getUpdates
+  TG-->>AD: update
+  AD->>DB: store the message
+  alt key already stored
+    DB-->>AD: duplicate
+  else new message
+    AD->>Q: job
+    AD->>TG: typing
   end
-  Q->>W: job
-  W->>TG: send "typing..."
-  W->>R: search(question, top_k)
-  R-->>W: chunks with ids
-  W->>L: prompt + chunks + JSON schema (timeout 30 s)
-  alt reply within timeout
-    L-->>W: JSON (reply, lead fields)
-  else timeout or error
-    W->>L: retry once
-    opt second failure
-      W->>TG: "A manager will answer you soon"
-      W->>M: handoff notification (LLM unavailable)
+  Q->>W: job, kept until ack
+  W->>Q: lock the chat
+  W->>DB: join quick messages, read history
+  alt complaint or file
+    Note over W: Handoff without the model
+  else any other message
+    W->>R: search, top 3
+    R-->>W: chunks or nothing
+    opt not a plain value
+      loop at most 2 attempts
+        W->>L: prompt and JSON schema, 30 s
+        L-->>W: JSON or error
+      end
+      Note over W,L: no valid answer: Handoff
     end
+    Note over W: check fields and reply, class, next state
   end
-  W->>G: validate JSON and policy
-  alt valid
-    G-->>W: ok
-  else unsupported price or promise
-    G-->>W: the sentence is replaced by a safe text
-  else invalid schema
-    W->>L: retry once with the error message
-    opt still invalid
-      W->>M: handoff notification (invalid output)
-    end
-  end
-  W->>W: update state (code decides transition)
-  W->>TG: reply to customer
-  opt handoff trigger or confirmed request
-    W->>M: notification (also when Bitrix24 is down)
-  end
-  opt a product or a phone is known and the card is not taken by the manager
-    W->>CRM: create or update the card (after every message)
-    alt Bitrix24 answers
-      CRM-->>W: CRM id, state of the card
-    else a person has changed the card
-      CRM-->>W: the card belongs to the manager, no more writes
+  W->>TG: reply, at most 2 attempts
+  TG-->>C: reply
+  W->>DB: save reply, lead, trace, crm_sync
+  opt it is an inquiry, handoff, confirmed
+    W->>CRM: read the card, compare, write
+    alt written
+      CRM-->>W: id, status ok
+    else changed by a person
+      CRM-->>W: status manager, no more writes
     else error
-      CRM-->>W: failed, next attempt in 1, 2, 4 ... 60 min
+      CRM-->>W: status failed, again in 1, 2, 4 ... 60 min
+    end
+    opt note is due
+      W->>M: note in Telegram and Bitrix24
     end
   end
+  W->>Q: ack

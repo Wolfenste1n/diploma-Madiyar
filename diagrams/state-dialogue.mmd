@@ -1,28 +1,24 @@
+%%{init: {"state": {"nodeSpacing": 60, "rankSpacing": 60}}}%%
 stateDiagram-v2
-  direction LR
-  [*] --> New: first message
-  New --> Collecting: greeting sent
-  Collecting --> Collecting: next
-  Collecting --> Confirming: all required fields present
-  Confirming --> Done: customer confirms / CRM upsert
-  Confirming --> Collecting: customer corrects a field
-  Collecting --> Handoff: handoff trigger
-  Confirming --> Handoff: handoff trigger
-  Handoff --> Collecting: manager releases chat
-  Handoff --> Done: manager closes lead
-  Done --> Handoff: customer asks for a person or complains
-  Collecting --> Silent: no reply for 24 h
-  Collecting --> Closed: customer cancels
-  Confirming --> Closed: customer cancels
-  Silent --> Collecting: customer answers
-  Silent --> Closed: no reply after follow-up (72 h)
+  direction TB
+  [*] --> New
+  New --> Collecting: greeted
+  Collecting --> Collecting: field_extracted
+  Collecting --> Confirming: all_required_present
+  Confirming --> Collecting: corrected
+  Confirming --> Done: confirmed
+  New --> Handoff: handoff
+  Collecting --> Handoff: handoff
+  Confirming --> Handoff: handoff
+  Handoff --> Collecting: manager_released
+  Handoff --> Done: manager_closed, back_to_done
+  Done --> Handoff: called_after_done
+  Collecting --> Silent: no_reply
+  Confirming --> Silent: no_reply
+  Silent --> Collecting: customer_replied
+  Silent --> Closed: followup_expired, manager_closed
+  New --> Closed: manager_closed
+  Collecting --> Closed: cancelled, manager_closed
+  Confirming --> Closed: cancelled, manager_closed
   Done --> [*]
   Closed --> [*]
-
-  note right of Handoff
-    Triggers: explicit request, complaint,
-    confidence below threshold, out of scope,
-    two misunderstandings in a row,
-    invalid output twice, LLM unavailable.
-    Agent does not auto-reply here.
-  end note

@@ -6,17 +6,18 @@ The project has no own graphical interface except a test chat page for the admin
 
 | Method and path | Purpose | Access |
 |---|---|---|
-| `GET /health` | Status of the database, the queue, the LLM and the knowledge base; `?deep=true` also asks the CRM | server only |
-| `GET /` | Test chat page (`DEMO_UI`) | server only; needs the admin token to write |
-| `POST /chat` | Test entry: one message in, reply and lead card out; used by tests and the demo without a messenger | server only, admin token |
-| `POST /webhooks/whatsapp` | Incoming WhatsApp messages (Meta webhook, signature checked) | public through the tunnel |
-| `POST /kb/reload` | Start the knowledge-base update pipeline | admin token |
-| `GET /conversations?state=Handoff` | Last conversations with their lead fields | admin token |
-| `POST /handoff/{conversation_id}/reply` | Answer the customer as the manager | admin token |
-| `POST /handoff/{conversation_id}/release` | Manager returns the chat to the agent | admin token |
+| `GET /health` (also `HEAD`) | Status of the database, the queue, the LLM and the knowledge base; `?deep=true` also asks the CRM. The overall `status` is `ok` or `degraded` and depends on the first three | no token |
+| `GET /` | Test chat page; exists only with `DEMO_UI=true` | page without a token; writing in it needs the admin token |
+| `POST /chat` | Test entry: one message in, reply and lead card out, without the queue; used by tests and the demo without a messenger | admin token |
+| `GET /webhooks/whatsapp` | Check of the webhook address by Meta: answers with `hub.challenge` when `hub.verify_token` is right, otherwise 403 | verify token |
+| `POST /webhooks/whatsapp` | Incoming WhatsApp messages and the messages the manager writes in the WhatsApp Business app; wrong signature: 401 | signature `X-Hub-Signature-256` |
+| `POST /kb/reload` | Run the knowledge-base update (docs/07, section 7.10); returns the report with errors and warnings | admin token |
+| `GET /conversations?state=Handoff&limit=50` | Last conversations with their lead fields, at most 200; without `state` in all states | admin token |
+| `POST /handoff/{conversation_id}/reply` | Answer the customer as the manager, body `{"text": "…"}`; the agent steps back in this chat. 404 if the conversation does not exist | admin token |
+| `POST /handoff/{conversation_id}/release` | Return the chat to the agent; 409 if the chat is not in Handoff | admin token |
 | `GET /metrics?hours=24` | Conversations by state, leads by class, handoffs by reason, CRM status, valid outputs, latency, blocked replies | admin token |
 
-The admin token is sent in the header `X-Admin-Token`. The port is published only on 127.0.0.1.
+The admin token is sent in the header `X-Admin-Token`; without it the answer is 401. The port is published only on 127.0.0.1. The optional tunnel for WhatsApp leads to the same service, so with the tunnel all routes can be reached from outside: the token protects the routes with data, `/health` is open, and `DEMO_UI` should be off. FastAPI also serves the generated description of the API at `/docs`, `/redoc` and `/openapi.json`. The routes are defined in `agent/src/leadagent/api.py`.
 
 Example `POST /chat` (the text of the reply and the numbers are an illustration):
 
@@ -70,10 +71,16 @@ All settings are environment variables in `.env` (example with placeholders: `ag
 | `CRM_ADAPTER`, `BITRIX24_WEBHOOK_URL` | `mock` or `bitrix24`; inbound webhook URL | secret |
 | `BITRIX24_ENTITY`, `CRM_SYNC_MODE` | `lead`, `deal` or `auto`; `progressive` (after every message) or `final` | `lead`, `progressive` |
 | `QUALIFICATION_CONFIG` | Business rules of the client | `config/qualification.yaml` |
-| `RETENTION_DAYS` | Days before old messages are deleted | `90` |
-| `JOIN_MESSAGES_S` | Seconds of silence after which short messages sent one after another are answered together; `0` answers each one | `2.5` |
-| `PERSONAL_DATA_DAYS` | Days without a message after which the name, the phone and the lead fields are erased; `0` switches it off | `365` |
-| `ADMIN_TOKEN` | Token for admin endpoints | secret |
+| `RETENTION_DAYS` | Days after which messages and traces of finished or abandoned conversations are deleted | `90` |
+| `JOIN_MESSAGES_S` | Seconds of silence after which short messages sent one after another are answered together; the pause is shorter after a message that looks finished (a question, a phone, five words or more); `0` answers each one | `2.5` |
+| `PERSONAL_DATA_DAYS` | Days without a message after which the name, the phone, the chat number and, in the lead card, the company and the quotes of the customer (terms, wishes) are erased; product, amount and class stay for statistics; `0` switches it off | `365` |
+| `ADMIN_TOKEN` | Token for admin endpoints; in production at least 16 characters, otherwise the API does not start | secret |
+| `DEMO_UI` | Test chat page at `/` | `true` |
+| `EMBED_ON_CPU` | The embedding model runs on the CPU, the memory of the graphics card stays free for the LLM | `true` |
+| `BITRIX24_MANAGER_USER_ID`, `BITRIX24_SOURCE_ID` | Responsible person and source of the card | |
+| `BITRIX24_STATUS_MAP`, `BITRIX24_DEAL_STAGE_MAP`, `BITRIX24_CUSTOM_FIELDS` | State of the dialogue → status or stage; own fields of the portal (JSON) | |
+| `CRM_MAX_ATTEMPTS` | Failed writes after which the manager is warned; the attempts go on | `3` |
+| `CLOUDFLARE_TUNNEL_TOKEN` | Tunnel for the WhatsApp webhook | secret |
 
 Settings of the client profile (YAML) that change what the agent may say or when it writes to the manager:
 
@@ -103,28 +110,48 @@ Settings of the client profile (YAML) that change what the agent may say or when
 ## 13.4 Internal interfaces
 
 ```python
-class LLMClient(Protocol):
+class LLMClient(Protocol):                                                      # llm/base.py
     async def generate(self, messages: list[ChatMessage], schema: dict | None, timeout_s: float) -> LLMResult: ...
     async def health(self) -> dict: ...
     # LLMResult: text, model, digest, latency_ms, tokens_in, tokens_out, error
 
-class CRMAdapter(Protocol):
+class CRMAdapter(Protocol):                                                     # crm/base.py
     async def upsert_lead(self, card: LeadCard, crm_lead_id: str | None = None) -> str: ...   # returns the CRM id
     async def notify_manager(self, text: str, crm_lead_id: str | None = None) -> None: ...
     async def health(self) -> dict: ...
 
-class ChannelSender(Protocol):
+class ChannelSender(Protocol):                                                  # channels/base.py
     async def send(self, msg: OutboundMessage) -> str | None: ...                             # returns the message id
     async def typing(self, chat_id: str, reply_to: str | None = None) -> None: ...
+
+class Embedder(Protocol):                                                       # retrieval/embed.py
+    async def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+class JobQueue(Protocol):                                                       # queue.py
+    async def put(self, job: dict) -> None: ...
+    async def get(self, timeout: float = 5.0) -> tuple[dict, str] | None: ...                 # job and its token
+    async def ack(self, token: str) -> None: ...                                              # after the work
+    async def recover(self) -> int: ...                                                       # unfinished jobs, at the start
+    def lock(self, key: str, ttl_s: int = 120): ...                                           # one conversation at a time
+    async def ping(self) -> bool: ...
+    async def close(self) -> None: ...
 ```
 
-Implementations: `OllamaClient`, `ReferenceClient` (evaluation only) and `ScriptedLLM` (tests) for `LLMClient`; `Bitrix24CRM` and `MockCRM`; Telegram, WhatsApp and `CollectingSender` (tests) for `ChannelSender`. `Retriever.search(query)` returns the chunks from Qdrant.
+| Interface | Working implementation | Tests, evaluation, single process |
+|---|---|---|
+| `LLMClient` | `OllamaClient` | `ScriptedLLM`; `ReferenceClient` (hosted model, evaluation only) |
+| `CRMAdapter` | `Bitrix24CRM` | `MockCRM` |
+| `ChannelSender` | `TelegramSender`, `WhatsAppSender` | `CollectingSender` (also `/chat`) |
+| `Embedder` | `OllamaEmbedder` | `HashEmbedder` |
+| `JobQueue` | `RedisQueue` | `MemoryQueue` |
+
+`Retriever.search(query)` returns the chunks from Qdrant.
 
 ## 13.5 External APIs used
 
 | API | Calls | Source |
 |---|---|---|
-| Telegram Bot API | `getUpdates`, `sendMessage`, `sendChatAction`, `copyMessage` (a file for the manager) | [23] |
-| WhatsApp Cloud API | webhook for messages, `messages` endpoint for replies, templates outside the 24-hour window | [22] |
-| Bitrix24 REST API | `crm.lead.*` or `crm.deal.*` with `crm.contact.*` (`add`, `update`, `get`, `list`), `crm.duplicate.findbycomm` (contact by phone), `crm.settings.mode.get`, `im.notify.*` (manager notification), `crm.activity.todo.add` (a task to call the customer); once at the setup: `crm.deal.userfield.*`, `crm.status.*`, `crm.deal.details.configuration.*` | [24] |
-| Ollama API | `/api/chat` with `format` (JSON schema), `/api/embed`, `/api/tags` | Ollama documentation |
+| Telegram Bot API | `getUpdates`, `sendMessage`, `sendChatAction`, `copyMessage` (a file for the manager), `sendDocument` (the price list in the welcome message, if configured), `setMyCommands`, `getMe`, `deleteWebhook` | [23] |
+| WhatsApp Cloud API | webhook for messages, `messages` endpoint for replies and the read mark. Only free text within the 24-hour window is sent; templates for the time after it are not implemented | [22] |
+| Bitrix24 REST API | `crm.lead.*` or `crm.deal.*` with `crm.contact.*` (`add`, `update`, `get`, `list`), `crm.duplicate.findbycomm` (contact by phone), `crm.settings.mode.get`, `im.notify.personal.add` (manager notification), `crm.activity.todo.add` (a task to call the customer); once at the setup: `crm.deal.userfield.*`, `crm.status.*`, `crm.deal.details.configuration.*` | [24] |
+| Ollama API | `/api/chat` with `format` (JSON schema), `/api/embed`, `/api/tags` (model digest), `/api/generate` with an empty prompt (loads the model at the start) | Ollama documentation |

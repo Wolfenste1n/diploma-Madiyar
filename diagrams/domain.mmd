@@ -1,184 +1,87 @@
+%%{init: {"class": {"nodeSpacing": 30, "rankSpacing": 60, "hideEmptyMembersBox": true}}}%%
 classDiagram
-  direction LR
-
-  namespace Domain {
-    class Contact {
-      +uuid id
-      +string channel
-      +string external_chat_id
-      +string phone
-      +string name
-      +string language
-    }
-    class Conversation {
-      +uuid id
-      +State state
-      +int state_version
-      +bool auto_reply
-      +datetime closed_at
-    }
-    class Message {
-      +uuid id
-      +string direction
-      +string kind
-      +string channel_message_id
-      +string body
-      +datetime processed_at
-    }
-    class Lead {
-      +uuid id
-      +dict fields
-      +string qualification
-      +string llm_qualification
-      +list missing_fields
-      +int schema_version
-    }
-    class Handoff {
-      +string reason
-      +datetime released_at
-    }
-    class CrmSync {
-      +string crm_lead_id
-      +string status
-      +int attempts
-      +string fingerprint
-      +string note
-      +datetime next_try_at
-    }
-    class LlmTrace {
-      +string model_name
-      +string model_digest
-      +string prompt_version
-      +list retrieved_chunk_ids
-      +bool schema_valid
-      +int latency_ms
-    }
-    class ManagerNote {
-      +string text
-      +bool working_hours
-      +datetime next_try_at
-    }
-    class State {
-      <<enumeration>>
-      New
-      Collecting
-      Confirming
-      Handoff
-      Silent
-      Done
-      Closed
-    }
+  direction TB
+  class Contact {
+    +string channel
+    +string external_chat_id
+    +string name
+    +string phone
+    +string language
   }
-
-  namespace Services {
-    class Engine {
-      +handle_message(message_id) TurnResult
-      +manager_reply(conversation_id, text)
-      +release(conversation_id) string
-      +close_by_manager(conversation_id) string
-    }
-    class Rules {
-      +load(path) Rules
-      +classify(fields) string
-      +missing_fields(fields) list
-      +next_field_to_ask(fields) string
-      +handoff_reason(text) string
-      +price_answer(text, language) string
-      +grounded(name, value, customer_text) bool
-    }
-    class CrmSyncService {
-      +sync(lead_id, reason, notify) CrmSync
-      +retry_pending() int
-      +retry_failed() int
-      +retry_notes() int
-    }
-    class ManagerNotifier {
-      +notify(text, crm_lead_id, urgent)
-      +send_waiting(now) int
-      +forward_file(channel, message_id) bool
-    }
-    class Retriever {
-      +search(query, top_k) list~Chunk~
-      +health() dict
-    }
+  class Conversation {
+    +State state
+    +int state_version
+    +bool auto_reply
+    +int misunderstandings
+    +int invalid_outputs
+    +datetime last_inbound_at
+    +datetime closed_at
   }
-
-  namespace Interfaces {
-    class LLMClient {
-      <<interface>>
-      +generate(messages, schema, timeout_s) LLMResult
-      +health() dict
-    }
-    class CRMAdapter {
-      <<interface>>
-      +upsert_lead(card, crm_lead_id) string
-      +notify_manager(text, crm_lead_id)
-      +health() dict
-    }
-    class ChannelSender {
-      <<interface>>
-      +send(msg) string
-      +typing(chat_id, reply_to)
-    }
-    class Embedder {
-      <<interface>>
-      +embed(texts) list
-    }
+  class State {
+    <<enumeration>>
+    New
+    Collecting
+    Confirming
+    Handoff
+    Silent
+    Done
+    Closed
   }
-
-  namespace Adapters {
-    class OllamaClient
-    class ReferenceClient
-    class ScriptedLLM
-    class Bitrix24CRM
-    class MockCRM
-    class TelegramSender
-    class WhatsAppSender
-    class CollectingSender
-    class OllamaEmbedder
+  class Message {
+    +string direction
+    +string kind
+    +string channel_message_id
+    +string body
+    +datetime processed_at
   }
-
+  class Lead {
+    +dict fields
+    +string qualification
+    +string llm_qualification
+    +float confidence
+    +list missing_fields
+    +int schema_version
+  }
+  class Handoff {
+    +string reason
+    +datetime created_at
+    +datetime released_at
+  }
+  class LlmTrace {
+    +string model_name
+    +string model_digest
+    +string prompt_version
+    +list retrieved_chunk_ids
+    +bool schema_valid
+    +list flags
+    +int latency_ms
+  }
+  class CrmSync {
+    +string crm_lead_id
+    +string status
+    +int attempts
+    +string fingerprint
+    +string note
+    +datetime next_try_at
+  }
   class LeadCard {
     <<value object>>
     +string key
     +string qualification
     +string stage
+    +string transcript
     +string fingerprint
   }
-
+  class ManagerNote {
+    +string text
+    +bool working_hours
+    +datetime next_try_at
+  }
   Contact "1" --> "0..*" Conversation : has
+  State <-- Conversation : is in
   Conversation "1" *-- "0..*" Message : contains
-  Conversation "1" *-- "0..1" Lead : produces
   Conversation "1" *-- "0..*" Handoff : records
   Conversation "1" *-- "0..*" LlmTrace : logs
-  Lead "1" *-- "0..1" CrmSync : synced by
-  Conversation --> State : is in
-
-  Engine --> Rules : asks for every decision
-  Engine --> LLMClient : text and fields
-  Engine --> Retriever : knowledge base
-  Engine --> ChannelSender : replies
-  Engine --> CrmSyncService : after every message
-  Engine --> ManagerNotifier : files and notes
-  Engine ..> Conversation : changes the state
-  Engine ..> Lead : updates
-  CrmSyncService --> CRMAdapter : writes the card
-  CrmSyncService --> ManagerNotifier : tells the manager
-  CrmSyncService --> Rules : labels of the card
-  CrmSyncService ..> CrmSync : owns
-  CrmSyncService ..> LeadCard : builds
-  CRMAdapter ..> LeadCard : accepts
-  ManagerNotifier --> ChannelSender : Telegram
-  ManagerNotifier --> CRMAdapter : CRM notice
-  ManagerNotifier ..> ManagerNote : keeps unsent notes
-  Retriever --> Embedder
-
-  LLMClient <|.. OllamaClient
-  LLMClient <|.. ReferenceClient
-  LLMClient <|.. ScriptedLLM
-  CRMAdapter <|.. Bitrix24CRM
-  CRMAdapter <|.. MockCRM
-  ChannelSender <|.. TelegramSender
-  ChannelSender <|.. WhatsAppSender
-  ChannelSender <|.. CollectingSender
-  Embedder <|.. OllamaEmbedder
+  Conversation "1" *-- "0..1" Lead : produces
+  Lead "1" *-- "0..1" CrmSync : is synced by
+  LeadCard ..> Lead : is built from

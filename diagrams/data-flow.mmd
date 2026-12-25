@@ -1,22 +1,52 @@
-flowchart LR
-  subgraph RUN["Production data flow (own servers)"]
-    IN["Customer message (name, phone, text)"] --> NORM["Normalize: language, phone, dedup"]
-    NORM --> DB[("PostgreSQL: messages, lead")]
-    NORM --> RET["Retrieve top-k chunks"]
-    RET --> LLM["Local LLM: reply + lead JSON"]
-    LLM --> VAL{"Schema and policy valid?"}
-    VAL -->|yes| DB
-    VAL -->|no, after retry| HO["Handoff to manager"]
-    DB --> CRM["Bitrix24: lead card"]
+%%{init: {"flowchart": {"nodeSpacing": 20, "rankSpacing": 34, "padding": 8, "wrappingWidth": 250}}}%%
+flowchart TB
+  CUST["Customer<br/>Telegram or WhatsApp"]
+  subgraph RUN["Own server, production"]
+    INT["Intake: deduplicate,<br/>store the message"]
+    RUL{{"Complaint or file?"}}
+    RET["Search the knowledge base"]
+    PLN{{"Plain value: phone, city, date?"}}
+    LLM["Local LLM: reply and<br/>fields as JSON"]
+    VAL{{"Valid JSON, one repeat?"}}
+    FLD["Drop values the customer<br/>did not write, set the class"]
+    GRD{{"No unknown price or promise?"}}
+    FIX["Fixed text instead<br/>of the reply"]
+    OUT["Reply"]
+    HO["Handoff, note to the manager"]
+    DB[("PostgreSQL<br/>contact, message, lead,<br/>llm_trace, manager_note")]
+    RJ["Retention job<br/>and /delete"]
+    BK["Daily backup,<br/>kept 14 days"]
   end
-  subgraph EVALF["Evaluation data flow"]
-    DB -->|"export with consent"| ANON["Anonymize: remove names, phones, addresses; manual check"]
-    ANON --> T1[("T1 real anonymized")]
-    SYN["Synthetic dialogues by author"] --> T2[("D, T2, T3, T4")]
-    T1 --> H["Evaluation harness"]
-    T2 --> H
-    T2 -->|"synthetic only"| REF["Hosted reference model"]
-    REF --> H
-    H --> RES["Metrics and error analysis"]
+  CRM["Bitrix24<br/>external"]
+  MT["Manager's Telegram<br/>external"]
+  subgraph EV["Evaluation, separate from customers"]
+    direction TB
+    SYN["Synthetic sets<br/>D, T2, T3, T4"]
+    H["Evaluation harness,<br/>own database"]
+    RES["Metrics,<br/>error analysis"]
+    PL["Planned: T1 real dialogues<br/>with consent, anonymized;<br/>hosted reference model<br/>on synthetic data"]
   end
-  RET2["Retention job: delete old messages after N days"] -.-> DB
+  CUST -->|"name, phone, text, file"| INT
+  INT --> RUL
+  INT --> DB
+  RUL -->|"no"| RET
+  RUL -->|"yes"| HO
+  RET --> PLN
+  PLN -->|"no"| LLM
+  PLN -->|"yes"| FLD
+  LLM --> VAL
+  VAL -->|"yes"| FLD
+  VAL -->|"no"| HO
+  FLD --> GRD
+  GRD -->|"yes"| OUT
+  GRD -->|"no"| FIX
+  FIX --> OUT
+  OUT --> CUST
+  OUT --> DB
+  HO --> DB
+  DB -->|"card, phone, conversation"| CRM
+  HO -->|"name, phone, request, file"| MT
+  RJ -->|"erases"| DB
+  DB --> BK
+  SYN --> H --> RES
+  PL -.-> H

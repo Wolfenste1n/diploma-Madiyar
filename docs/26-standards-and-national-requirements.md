@@ -6,7 +6,7 @@ State on 25 December 2026. The syllabus asks for a mapping to selected standards
 
 | Idea of the standard | In the project | State |
 |---|---|---|
-| Requirements have identifiers and priorities | FR-01…14, NFR-01…10, MoSCoW (docs/06) | Applied |
+| Requirements have identifiers and priorities | FR-01…23, NFR-01…10, MoSCoW (docs/06) | Applied |
 | A requirement can be verified | Column "Acceptance criterion" and "Verification" in docs/06 | Applied |
 | Traceability to source and tests | docs/02 section 2.4 (finding → requirement), docs/27 | Applied |
 | Requirements of stakeholders are separated from system requirements | Users and needs in docs/01, 02, 18; system requirements in docs/06 | Partly: no separate stakeholder document |
@@ -19,7 +19,7 @@ State on 25 December 2026. The syllabus asks for a mapping to selected standards
 |---|---|---|---|
 | Client, supervisor | What is inside the system; where data leaves it | Context | `system-context.mmd` |
 | Customer, manager, operator | What can be done | Use case | `use-case.mmd` |
-| Developer | Modules, interfaces, replacement of parts | Component; class | `component.mmd`, `domain.mmd` |
+| Developer | Modules, interfaces, replacement of parts | Component; class | `component.mmd`, `component-core.mmd`, `domain.mmd`, `domain-services.mmd` |
 | Administrator | Nodes, network, installation | Deployment | `deployment.mmd`, docs/12 |
 | Developer, tester | Order of steps, timeouts, repeats | Sequence | `sequence-qualification.mmd` |
 | Manager, tester | When the agent speaks and when it is silent | State | `state-dialogue.mmd` |
@@ -27,7 +27,7 @@ State on 25 December 2026. The syllabus asks for a mapping to selected standards
 | Data owner, supervisor | Where personal data goes | Data flow | `data-flow.mmd` |
 | Operator | How a price list becomes active | Activity | `kb-ingestion.mmd` |
 
-Relations between views: requirement → component → data → scenario in docs/07 section 7.12. Reasons for decisions: docs/07 section 7.11 and docs/25. Known difference to be closed: the use case diagram has no description in docs/07.
+Each view is described in docs/07 by purpose, elements, reason, alternatives, limitations and link to the code. Relations between views: requirement → component → data → scenario in docs/07 section 7.12. Reasons for decisions: docs/07 section 7.11 and docs/25. Known difference between the views and the code: the command `/new` closes a conversation outside the table of transitions (docs/07 section 7.7).
 
 ## 26.3 ISO/IEC 25010:2023, product quality
 
@@ -35,19 +35,19 @@ The model has nine characteristics.
 
 | Characteristic | Metric or evidence | Value | State |
 |---|---|---|---|
-| Functional suitability | Field F1; class; complete card (held-out set, 24 December) | 0.907; 26 of 27; 6 of 16 | Measured on synthetic data |
-| Performance efficiency | Turn time p95; one 4 GB GPU | 8.6 s for a first message (TC-17) | Measured on the server; 3,145 of 4,096 MB of GPU memory used |
+| Functional suitability | Field F1; class; complete card (held-out set test4 of 45 dialogues, 25 December) | 0.934; 41 of 45; 23 of 34 | Measured on synthetic data; all values in docs/22 section 22.6 |
+| Performance efficiency | Turn time p95; one 4 GB GPU | 8.6 s for a first message, one customer at a time (TC-17); under load see docs/21 | Measured on the server; 3,145 of 4,096 MB of GPU memory used |
 | Compatibility | Bitrix24 leads and deals, Telegram; interfaces with fakes | docs/16 | Tested; WhatsApp only with a fake server |
-| Interaction capability | Shorter dialogue, no repeated question; Kazakh; says that it is a virtual assistant | TC-04, TC-21 | No user test, no accessibility check |
-| Reliability | Repeated delivery, restart, CRM outage | TC-02, 03, 09 | Tested with fakes; restore from backup open |
+| Interaction capability | Shorter dialogue, no repeated question; Kazakh; says that it is a virtual assistant | TC-04, TC-21; review of the test page (docs/28 section 28.5) | No test with users and with a screen reader |
+| Reliability | Repeated delivery, restart, CRM outage | TC-02, 03, 09, 23 | Tested with fakes; a backup was restored into an empty database, the restored copy was not connected to a running agent |
 | Security | Sections 26.5 and 26.6 | — | Partly verified |
-| Maintainability | Interfaces; ruff and mypy; tests | 751 passed, 1 skipped (docs/16) | Line coverage 87% on 25 December (docs/21) |
-| Flexibility | Client profiles; model, CRM and channel by configuration; Docker | Three profiles | Clean installation open |
+| Maintainability | Interfaces; ruff and mypy; tests | Number of tests and line coverage: see docs/21 | Tested |
+| Flexibility | Client profiles; model, CRM and channel by configuration; Docker | Three profiles; TC-22 | A clean installation was made on the same server; a second machine is open |
 | Safety | The agent makes no promise and no order; a person decides; handoff on failure | ADR-05, ADR-08 | No danger to life or health by purpose; no separate analysis |
 
 ## 26.4 WCAG 2.2
 
-The syllabus asks to consider accessibility where relevant. Customers use Telegram, whose interface is not under our control. In our control are the texts (short, one question at a time) and the test chat page `static/demo.html`, which only the administrator uses. State: not checked.
+The syllabus asks to consider accessibility where relevant. Customers use Telegram, whose interface is not under our control. In our control are the texts (short, one question at a time) and the test chat page `static/demo.html`, which only the administrator uses. State: reviewed on 25 December 2026 against the criteria of level AA that apply to the page (labels, headings, keyboard focus, live region, narrow screen, contrast); the result is in docs/28 section 28.5. A test with a screen reader was not made.
 
 ## 26.5 OWASP Top 10:2025
 
@@ -55,7 +55,7 @@ The syllabus asks to consider accessibility where relevant. Customers use Telegr
 |---|---|---|---|
 | A01 Broken Access Control | Admin endpoints need `X-Admin-Token`; port only on 127.0.0.1; manager commands only for known chats | `test_chat_needs_token_and_works`, `test_login_is_limited_and_can_be_taken_back`, `test_part_of_a_code_is_refused` | Covered by tests; one shared admin token, no roles |
 | A02 Security Misconfiguration | Production mode refuses a weak admin token; databases publish no ports; container runs as user `app` | `test_prod_refuses_default_admin_token`; `docker-compose.yml`, `Dockerfile` | Covered; `DEMO_UI` should be off in production |
-| A03 Software Supply Chain Failures | Pinned Python packages; model digest compared at the start; licences in docs/14 | `test_ollama_health_and_digest` | Covered: `pip-audit` found no known vulnerabilities on 25 December (docs/21); all images have a version. The scan is not yet repeated automatically |
+| A03 Software Supply Chain Failures | Direct Python packages pinned; model digest compared at the start; licences in docs/14 | `test_ollama_health_and_digest` | Covered: `pip-audit` found no known vulnerabilities on 25 December (docs/21); all images have a version. Packages that the pinned ones need are not pinned. The scan is not yet repeated automatically |
 | A04 Cryptographic Failures | HTTPS to Telegram and Bitrix24; Tailscale for administration | Review of the configuration | Partial: encryption of the disk and backups is not described |
 | A05 Injection | SQLAlchemy with parameters; price list checked before loading; customer text separated from instructions | `test_ingest_rejects_bad_rows`, `test_customer_cannot_break_out_of_tags` | Covered |
 | A06 Insecure Design | Model without tools; state machine; risk register | docs/23, 25 | Covered by design |
@@ -76,7 +76,7 @@ The syllabus asks to consider accessibility where relevant. Customers use Telegr
 | LLM06 Excessive Agency | The model calls nothing; code searches, writes the card and asks for a handoff; no deletion in the CRM | ADR-02, `crm/base.py` | Covered by design |
 | LLM07 System Prompt Leakage | Control word in the prompt; a reply that contains it is blocked | `test_canary_leak_is_blocked` | Covered |
 | LLM08 Vector and Embedding Weaknesses | Separate stack and collection for each client; similarity limit | `test_ingest_switches_alias_and_keeps_two_versions` | Covered; `MIN_SCORE` not tuned (E3) |
-| LLM09 Misinformation | Prices by code, reply checks, "the manager will clarify" | `test_unsupported_claim_and_stale_question`; 0 of 144 replies | Partial: invented properties are not detected |
+| LLM09 Misinformation | Prices by code, reply checks, "the manager will clarify" | `test_unsupported_claim_and_stale_question`; share of replies with unsupported facts in docs/22 section 22.6 | Partial: invented properties are not detected |
 | LLM10 Unbounded Consumption | Limits for output, context, history and time; one job at a time | `NUM_PREDICT`, `LLM_TIMEOUT_S` in docs/13 | Partial: no limit of messages per customer |
 
 ## 26.7 Requirements of the Republic of Kazakhstan
@@ -91,7 +91,7 @@ The syllabus asks to consider accessibility where relevant. Customers use Telegr
 | 7 (8), (9) | Definite purpose; no excess data | Only fields needed for an offer; empty fields are allowed | Applied |
 | 10-1 | Notice to the authority before processing; small and medium operators are exempt | Article 25-1: small means up to 10 000 persons. The pilot has 6–10 inquiries per month by the manager's estimate | Probably exempt; to be confirmed by the client |
 | 12 (2) | Personal data are stored in a base located in Kazakhstan | Database, queue, model and knowledge base run on the home server in Kazakhstan | Applied for the own server; Bitrix24 and Telegram: see below |
-| 12, 18 | Storage ends when the purpose is reached; then deletion | `RETENTION_DAYS` deletes messages and traces; `/delete` removes a contact on request | Applied: messages after 90 days, name, phone and lead fields after a year without a message (`PERSONAL_DATA_DAYS`, `jobs/retention.py`); copies in Bitrix24 are deleted by the client |
+| 12, 18 | Storage ends when the purpose is reached; then deletion | `RETENTION_DAYS` deletes messages and traces; `/delete` removes a contact on request | Applied: messages after 90 days, name, phone, chat number, company and quotes of the customer after a year without a message (`PERSONAL_DATA_DAYS`, `jobs/retention.py`); backups are kept for 14 days; copies in Bitrix24 are deleted by the client |
 | 16 | Transfer abroad only to states that protect personal data, or with consent and in other listed cases | Telegram is a foreign service | Consent text must name it |
 | 17 | Data for scientific research are made anonymous | Set T1 is planned only in anonymous form | Planned |
 | 19-1 | Automatic processing that changes rights or lawful interests needs consent; the person can object | The class HOT, WARM or COLD sets only the order of calls; a person decides about the sale; a customer can call a manager | Low effect; explain it in the consent text |

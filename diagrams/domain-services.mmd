@@ -1,0 +1,93 @@
+%%{init: {"class": {"nodeSpacing": 10, "rankSpacing": 36, "hideEmptyMembersBox": true}}}%%
+classDiagram
+  direction LR
+  class Worker {
+    +process(job)
+    +requeue_unanswered()
+  }
+  class Engine {
+    +handle_message(message_id)
+    +manager_reply(id, text)
+    +release(id)
+    +close_by_manager(id)
+    +start_new(channel, chat_id)
+  }
+  class CardFields {
+    <<base class>>
+  }
+  class Rules {
+    +classify(fields)
+    +missing_fields(fields)
+    +next_field_to_ask(fields)
+    +handoff_reason(text)
+    +price_answer(text, language)
+  }
+  class CrmSyncService {
+    +sync(lead_id)
+    +retry_failed()
+    +retry_notes()
+  }
+  class ManagerNotifier {
+    +notify(text)
+    +send_waiting()
+    +forward_file(id)
+  }
+  class Retriever {
+    +search(query, top_k)
+  }
+  class KnowledgeStore {
+    +search(vector, top_k)
+    +switch_alias(alias)
+  }
+  class JobQueue {
+    <<interface>>
+    +put(job)
+    +get(timeout)
+    +ack(token)
+    +lock(key)
+  }
+  class LLMClient {
+    <<interface>>
+    +generate(messages, schema)
+  }
+  class ChannelSender {
+    <<interface>>
+    +send(msg)
+    +typing(chat_id)
+  }
+  class CRMAdapter {
+    <<interface>>
+    +upsert_lead(card)
+    +notify_manager(text)
+  }
+  class Embedder {
+    <<interface>>
+    +embed(texts)
+  }
+  Worker --> JobQueue
+  Worker --> Engine
+  CardFields <|-- Engine
+  Engine --> LLMClient
+  Engine --> Retriever
+  Engine --> ChannelSender
+  Engine --> CrmSyncService
+  Engine --> ManagerNotifier
+  Engine --> Rules
+  CrmSyncService --> CRMAdapter
+  CrmSyncService --> ManagerNotifier
+  ManagerNotifier --> ChannelSender
+  ManagerNotifier --> CRMAdapter
+  Retriever --> Embedder
+  Retriever --> KnowledgeStore
+  JobQueue <|.. RedisQueue
+  JobQueue <|.. MemoryQueue
+  LLMClient <|.. OllamaClient
+  LLMClient <|.. ReferenceClient
+  LLMClient <|.. ScriptedLLM
+  ChannelSender <|.. TelegramSender
+  ChannelSender <|.. WhatsAppSender
+  ChannelSender <|.. CollectingSender
+  CRMAdapter <|.. Bitrix24CRM
+  CRMAdapter <|.. MockCRM
+  Embedder <|.. OllamaEmbedder
+  Embedder <|.. HashEmbedder
