@@ -22,6 +22,7 @@ State on 25 December 2026. Test cases with their results are in [docs/16](16-tes
 | Repeated questions (FR-04) | Count on 69 of the scripted dialogues, more than 350 questions | None about a field that was already known; target 5% or lower |
 | Dialogues with the working model | 80 scripted dialogues (Russian, Kazakh, mixed) with invented customers, a training CRM | Read one by one; defects D-01 to D-20 below |
 | Hard dialogues with the working model | 40 more scripted dialogues: fragments, corrections, Latin letters, Kazakh without its letters, 25 December | Read one by one; defects D-22 to D-28 below. After the corrections the dialogues were played again in three parts and read again; the causes found in this second reading are corrected and covered by tests with prepared answers, without one more complete run |
+| Dialogues in the manner of customers in Kazakhstan | 124 synthetic dialogues made after a search in open sources (docs/09, 9.10), settings of the client, working model, before and after the corrections of DIP-60 | Complete and correct card 33, then 60 of 68; request accepted 46, then 66 of 68; class 111, then 116 of 124; handoff 117, then 121 of 124. The corrections were made on these dialogues, so the second numbers are not a result on new data |
 
 ## 21.2 Defects
 
@@ -58,6 +59,16 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-27 | "вернёмся к первому варианту" | The first product comes back | The second one stayed | Medium | `test_first_choice_comes_back` |
 | D-28 | "вместо 50 привезли 30 мм" (upset about an earlier delivery, new order) | An apology, a note to the manager, nothing of the old story in the card | "30 мм" was stored for the new order, no apology | High | `test_upset_customer_gets_an_apology_and_goes_on`; the patterns are set in the client file (`grievance_patterns`), the example profiles do not have them yet |
 | D-29 | A confirmed request in a new installation with the default training CRM (`CRM_ADAPTER=mock`) | The card is written to `mock_crm.jsonl` | Every write failed: the time of the task could not be written as JSON; `smoke_test.sh` did not show it. Found by an installation from a clean copy | High for a new installation, Bitrix24 not affected | `test_training_crm_writes_a_card_with_a_call_time`; corrected in DIP-49 |
+| D-30 | "да, Караганда, всё верно", "да, и сертификат приложите" to the shown card | The request is confirmed | The same card was shown again | High: the customer sees no end | `test_yes_that_repeats_the_card_confirms`, `test_yes_with_another_value_does_not_confirm` |
+| D-31 | "канша турады", "жеткизип бересиздер ме", a question without a question mark | The same answer as for correct Kazakh | Words without Kazakh letters were found only from a list | High | `test_patterns_find_words_without_kazakh_letters`: every rule of the client file reads both spellings; `test_kazakh_question_without_a_question_mark` |
+| D-32 | "тридцатка", "елу миллиметр", "80 мм екен" as a correction, "бир жарым куб" | 30 mm, 50 mm, 80 mm, 1.5 m³ | The size was asked again and again, the old size stayed | High | `test_sizes_in_words`, `test_only_the_size_is_corrected`, `test_halves_lookalikes_and_mixed_messages` |
+| D-33 | Geotextile 200 g/m², which is not in the price list | The size is taken, the manager decides | Only 150 and 300 were accepted, the question was repeated | Medium | Setting of the client (`details_need`) |
+| D-34 | "доставка не нужна, сам приеду" | Pickup | Delivery | Medium | `test_refused_delivery`, `test_size_said_later_and_the_way_to_get_the_goods` |
+| D-35 | "и ещё клей-пену, 8 баллонов" | Two amounts | The amount of the first product was lost | High | `test_second_product_keeps_the_first_amount` |
+| D-36 | "жоқ, артық ештеңе керек емес" (nothing more is needed) | The order goes on | The order was cancelled | High | `test_nothing_more_is_needed_does_not_cancel` |
+| D-37 | "Отменяйте, брат уже привёз" after the acceptance | Class COLD, a note to the manager | The class stayed HOT | Medium | `test_cancel_after_the_request_is_accepted` |
+| D-38 | "salem", "Аға" at the beginning; "87… Alibek" | The name is Alibek | "Salem" and "Аға" were stored as names | Medium | `test_address_word_is_not_a_name_and_the_name_next_to_the_phone_wins`, `test_brands_and_names_in_latin_letters` |
+| D-39 | An offer of easy money | A short answer, nothing in the card | Questions about materials, class HOT | Low | `test_easy_money_gets_no_questions_about_materials`; `spam_patterns` in the client file |
 
 ## 21.3 What the checks do not show
 

@@ -25,6 +25,7 @@ from leadagent.core.phrases import (
     _NOT_A_NAME_RE,
     _NOT_NAMES,
     _ORIGIN_RE,
+    _PAST_RE,
     _REFUSES_RE,
     _REMOVE_RE,
     _SIDES_RE,
@@ -41,6 +42,8 @@ from leadagent.core.phrases import (
 )
 from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules, amount_in, amounts_said
 from leadagent.core.turn import EngineOptions, Said, TurnResult, _Turn
+
+_MM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*мм(?!\w)", re.IGNORECASE)
 
 
 class CardFields:
@@ -94,10 +97,12 @@ class CardFields:
 
     def _read_choices(self, fields: dict[str, Any], m: Said, res: TurnResult) -> None:
         """Simple choices stated with clear words ("заберу сам", "сегодня") that the model missed; only one matching value counts."""
+        text, refused = textutil.without_refused_delivery(m.text)
         for name in CUE_FIELDS:
-            if not fields.get(name):
-                value = self.rules.cue_value(name, m.text)
-                if value:
+            way = name == "fulfilment" and "?" not in m.text  # "привезите", "сам заберу": his latest words decide
+            if not fields.get(name) or way:
+                value = self.rules.cue_value(name, text) or ("pickup" if way and refused else "")
+                if value and value != fields.get(name):
                     fields[name] = value
                     res.flags.append(f"cue:{name}")
         if not fields.get("urgency") and _SOON_RE.search(m.text):
@@ -181,12 +186,20 @@ class CardFields:
                 fields["quantity"] = qty  # "Да, но нужно 200 м2": the correction must reach the card
                 res.flags.append("cue:quantity")
         said = self.rules.quantity_in(m.text, asked=True) if m.asked == "quantity" and not self.rules.unit_missing(before) else ""
+        if not said and fields.get("quantity") != before.get("quantity") and "?" not in m.text:
+            said = self.rules.quantity_in(m.text)  # "он екі пачка" read by the model as 2
+        if said and re.search(r"метр", said) and re.search(r"(?:м2|м²|м3|м³|кв)", str(fields.get("quantity") or "").lower()) and not re.search(r"(?i)м2|м²|м3|м³|кв|куб|шаршы|текше", m.text):
+            fields["quantity"] = said  # "метров 20" is not 20 м²
         if said and "quantity_from_words" not in res.flags and re.findall(r"\d+", said) != re.findall(r"\d+", str(fields.get("quantity") or "")):
             fields["quantity"] = said  # "жиырма бес парақ" is 25 sheets, whatever the model has made of it
             res.flags.append("cue:quantity")
         if _SIDES_RE.search(m.text) and fields.get("quantity") != before.get("quantity") and not re.search(r"(?i)\d\s*(?:рулон|лист|пач|упак|штук|шт\b|қапта|пара[қғ])", m.text):
             fields["quantity"] = _without_lead_in(m.text)  # "дом 10 на 8, высота стен 3 метра": the sides, the manager counts the area
             res.flags.append("quantity_from_words")
+        weight = re.fullmatch(r"\s*\d+(?:[.,]\d+)?\s*(?:кг|л|литр\w*)\.?\s*", str(fields.get("quantity") or ""), re.IGNORECASE)
+        if weight and not m.correcting and re.search(r"(?i)\d\s*(?:вед[её]р|ведр|шелек|банк|мешк|рулон|пач|шт|канистр|баллон)", str(before.get("quantity") or "")):
+            fields["quantity"] = before["quantity"]  # "20 кг болса" after "5 шелек": the size of one bucket, not the amount
+            res.flags.append("pack_size")
         if before.get("quantity") and re.search(r"(?i)парти(?:ями|и)\s+по", m.text):
             fields["quantity"] = before["quantity"]  # "тремя партиями по 500" is how to deliver, not how much
         if re.search(r"(?i)точнее|вернее|дәлірек", m.text) and (qty := self.rules.quantity_in(m.text)):
@@ -217,19 +230,46 @@ class CardFields:
         if self._slang_context(str(fields.get("product_details") or ""), fields) and "уточнит" not in str(fields.get("product_details")):
             fields["product_details"] = textutil.slang_sizes(str(fields.get("product_details") or ""))
         self._keep_items(fields, before, m.text, res)
+        self._name_the_product(fields, before, m, res)
+        det = str(fields.get("product_details") or "")
+        fields["product_details"] = re.sub(r"(?i)^\S+\s+емес[\s,]+(?=\S)", "", det) or det  # "рокквул емес роклайт"
         if (fields.get("intent") in ("", None, "other", "availability") and fields.get("quantity")
                 and fields.get("product_category") not in ("", None, "other")):
             fields["intent"] = "buy"  # "Пеноплекс есть? Нужно 30 пачек": the amount is named, so it is an order
             res.flags.append("cue:intent")
 
+    def _name_the_product(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
+        """The product stands in the customer's words, so it is never asked as "brand and size", and a brand said later replaces "минвата"."""
+        category = str(fields.get("product_category") or "")
+        if category not in self.rules.details_need or "size_to_manager" in res.flags:
+            return
+        details, text = str(fields.get("product_details") or ""), m.fixed.lower()
+        phrase = self._product_phrase(text, category)
+        if not phrase or _PAST_RE.search(m.text):
+            return
+        sizes = ", ".join(dict.fromkeys(" ".join(x.group(0).split()) for x in _SIZE_RE.finditer(re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", textutil.without_dates(m.text)))))
+        named = " ".join(p for p in (phrase[:1].upper() + phrase[1:], sizes) if p)
+        generic = bool(before.get("product_details")) and details == before.get("product_details") and not re.search(r"\d", details) and len(details.split()) == 1
+        if not details or (generic and "?" not in m.text and phrase not in details.lower()):
+            fields["product_details"] = named
+            res.flags.append("details_from_words")
+        elif not self.rules.category_hits(self.rules.fix_typos(details)) and not re.search(r"[^\W\d_]{4,}", details):
+            fields["product_details"] = f"{phrase[:1].upper()}{phrase[1:]} {details}"  # "50 мм", "4мм": the size without its product
+            res.flags.append("details_from_words")
+
     def _items_said(self, text: str) -> list[str]:
         """The lines of an order named at once: "пеноплекс 50 мм 30 листов, мастика 3 ведра" -> two; [] when it is not a list."""
-        if "?" in text or self.rules.asks_price(text):
+        if "\n" not in text.strip() and ("?" in text or self.rules.asks_price(text)):
             return []
         body = re.sub(r"(?i)^[^:]{0,60}:\s*(?=\S)", "", " ".join(text.split()))
-        parts = [p.strip(" .") for p in re.split(r"\s*[;,\n]\s+|\s+(?:и|және|плюс)\s+", _without_lead_in(body)) if p.strip(" .")]
+        parts = [p.strip(" .") for p in re.split(r"\s*[;,]\s+|\s+(?:и|және|плюс)\s+", _without_lead_in(body)) if p.strip(" .")]
         items = [p for p in parts if self._is_item(p)]
-        return items if len(items) >= 2 and len(items) >= len(parts) - 1 else []
+        if len(items) >= 2 and len(items) >= len(parts) - 1:
+            return items
+        # One line for each product: "Роклайт 100 мм - 85 пачек", "скотч - 14 шт". Here a product the price list does not know counts too.
+        lines = [re.sub(r"^\s*(?:[-—•*]|\d{1,2}[.)])\s+", "", ln).strip(" .;,") for ln in text.split("\n")]
+        items = [ln for ln in lines if len(ln) <= 90 and re.search(rf"\d\s*{UNIT_RE}", textutil.join_thousands(ln.lower())) and re.search(r"[^\W\d_]{4,}", re.sub(UNIT_RE, "", ln.lower()))]
+        return items if len(items) >= 2 and any(self._is_item(i) for i in items) else []
 
     def _is_item(self, part: str) -> bool:
         return bool(re.search(rf"\d\s*{UNIT_RE}", textutil.join_thousands(part.lower()))
@@ -242,7 +282,7 @@ class CardFields:
     def _read_list(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """Several products with their own amounts stay a list in the customer's words, and only the customer changes its lines."""
         old = [p for p in re.split(r"\s*;\s+", str(before.get("product_details") or "")) if p]
-        listed = len(old) >= 2 and all(self._is_item(p) for p in old)
+        listed = len(old) >= 2 and any(self._is_item(p) for p in old) and all(re.search(rf"\d\s*{UNIT_RE}", textutil.join_thousands(p.lower())) for p in old)
         said = self._items_said(m.text)
         if not listed:
             if len(said) < 2 or before.get("product_details"):
@@ -286,6 +326,13 @@ class CardFields:
     def _read_replacement(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """"В конце 73, а не 37", "не 100, а 150 квадратов": the number is replaced where it stands, and nowhere else."""
         pair = spelling.replaced_number(m.text)
+        known = str(before.get("product_details") or "")
+        if not pair and not m.phone and "?" not in m.text and "; " not in known and not self.rules.category_hits(m.fixed):
+            said, had = _MM_RE.findall(m.text), _MM_RE.findall(known)
+            if len(said) == len(had) == 1 and said != had and not self.rules.quantity_in(m.text):
+                fields["product_details"] = known.replace(had[0], said[0], 1)  # "5 мм екен" after "4 мм"
+                res.flags.append("number_corrected")
+                return
         if not pair or m.phone:
             return
         old, new = pair
@@ -311,7 +358,7 @@ class CardFields:
 
     def _read_name(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """The name the customer gives himself, or his wish not to give it."""
-        if self.rules.ask_name and m.phone and not fields.get("name"):
+        if self.rules.ask_name and m.phone:
             # "8 701 123 45 67, Камилла": the number and the name in one message.
             rest = re.sub(r"[\d\s()+.,;-]+", " ", m.text).strip()
             if 1 <= len(rest.split()) <= 2 and rest[:1].isupper() and not self.rules.city_in(rest) and self.rules.name_in_answer(rest):
@@ -332,6 +379,10 @@ class CardFields:
 
     def _read_intent(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """A purchase stays a purchase when a later message is short or asks about the product."""
+        if (self.rules.details_need and fields.get("intent") in ("", None, "other") and before.get("intent") in ("", None, "other") and self.rules.category_hits(m.fixed)
+                and textutil.looks_like_question(m.text)):
+            fields["intent"] = "availability"  # "Есть сертификат на праймер?" is an interest in the product
+            res.flags.append("cue:intent")
         if m.pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
             # "Выставьте счёт за 100 м трубки": a request for an invoice or a call about a product is a purchase.
             fields["intent"] = "buy"
@@ -516,7 +567,7 @@ class CardFields:
             if "; " in old_q and new_q in old_q:
                 fields["quantity"] = old_q
         first = re.search(r"\d+", old_q)
-        if (also and new_q and new_q != old_q and first and fields.get("quantity") == new_q and "second_product" not in res.flags
+        if (also and new_q and new_q != old_q and first and fields.get("quantity") == new_q and "; " not in new_q
                 and old_q not in (unknown, GAVE_UP) and first.group(0) not in re.findall(r"\d+", new_q)):
             fields["quantity"] = new_q = f"{old_q}; {new_q}"  # the amount of the first product is not lost
             return
@@ -663,7 +714,7 @@ class CardFields:
                         res: TurnResult) -> None:
         """What is needed stays as the customer said it, whatever the model writes on a later turn."""
         old, new = str(before.get("product_details") or ""), str(fields.get("product_details") or "")
-        goods = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", textutil.without_dates(text))
+        goods = re.sub(rf"(?i)\d+(?:[.,]\d+)?\s*{UNIT_RE}", " ", textutil.without_dates(textutil.words_to_digits(text, NUMBER_WORDS)))
         names_product = bool(self.rules.category_hits(goods)) or not self.rules.details_need
         answered = self.rules.size_missing(before) and not self.rules.size_missing(fields)  # "ЭКП" after "Какой слой нужен?"
         if old and new and new != old and not answered and not names_product and not re.search(r"\d", goods) and "уточнит менеджер" not in new:
@@ -679,7 +730,7 @@ class CardFields:
             return
         if len(named) > 1 and not textutil.looks_like_question(text) and len(text) <= 200 and any(
                 not any(re.search(p, new.lower()) for p in self.rules.category_keywords[c]) for c in named):
-            fields["product_details"] = _without_lead_in(goods)  # "пол пеноплекс 50, стены вату": both products
+            fields["product_details"] = _without_lead_in(goods) if len(goods) <= 90 else self._products_only(goods, named)  # "пол пеноплекс 50, стены вату": both products
             res.flags.append("details_from_words")
             return
         category = str(fields.get("product_category") or "")
@@ -710,13 +761,23 @@ class CardFields:
                 res.flags.append("cue:quantity")
         if names_product and self.rules.size_missing(fields) and re.search(self.rules.details_need[category]["pattern"], goods, re.IGNORECASE):
             # "Ладно, пол пеноплекс 50, стены вату": the model lost it, the words of the customer are better.
-            fields["product_details"] = _without_lead_in(goods)
+            fields["product_details"] = _without_lead_in(goods) if len(goods) <= 90 and "?" not in goods else self._products_only(goods, named)
             res.flags.append("details_from_words")
         elif not any(re.search(p, new.lower()) for pats in self.rules.category_keywords.values() for p in pats):
             product = self._product_word(" ".join(customer_texts).lower(), category)
             if product:
                 fields["product_details"] = f"{product[:1].upper()}{product[1:]}, {new}"
                 res.flags.append("details_product_added")
+
+    def _products_only(self, text: str, named: dict[str, int]) -> str:
+        """From a long message only the products and the size next to each: the name, the phone and the story stay out of the field."""
+        out = []
+        for category in named:
+            phrase = self._product_phrase(text.lower(), category)
+            size = re.search(rf"{re.escape(phrase)}\W{{0,3}}(\d+(?:[.,]\d+)?\s*(?:мм|г/м\S*))", text.lower()) if phrase else None
+            if phrase:
+                out.append(f"{phrase} {size.group(1)}" if size else phrase)
+        return ", ".join(out)
 
     def _item_of_price(self, fields: dict[str, Any], text: str, lang: str, res: TurnResult) -> None:
         """"Логикруф 1.5 сколько будет?": exactly one line of the price list fits, so this is the product."""
@@ -738,9 +799,9 @@ class CardFields:
                 res.flags.append("size_added")
                 return
             need = self.rules.details_need.get(str(fields.get("product_category") or ""), {}).get("pattern", "")
-            if need and re.search(need, text, re.IGNORECASE) and len(text.split()) <= 4 and not textutil.looks_like_question(text) and not (
+            if need and re.search(need, text, re.IGNORECASE) and not textutil.find_phone(text) and len(text.split()) <= 4 and not textutil.looks_like_question(text) and not (
                     self.rules.category_hits(text)):
-                fields["product_details"] = f"{det}, {_without_lead_in(text)}"  # "ЭКП, верхний", "оба слоя", "300 г/м²"
+                fields["product_details"] = f"{det}, " + _without_lead_in(re.sub(rf"(?i)[\s,]*\d+(?:[.,]\d+)?\s*{UNIT_RE}", "", text)).strip(" ,.")  # "ЭКП, верхний", "оба слоя", "300 г/м²"
                 res.flags.append("size_added")
                 return
             if self.rules.says_unknown(text) or _ADVICE_RE.search(text):
@@ -754,7 +815,8 @@ class CardFields:
             fields["product_details"] = self.rules.unknown_value  # "размер трубы не знаю": the manager helps
             res.flags.append("unknown:product_details")
             return
-        sizes = [" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(text)]
+        amount = re.findall(r"\d+(?:[.,]\d+)?", str(fields.get("quantity") or "").split(" ")[0])
+        sizes = [x for x in (" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(text)) if re.findall(r"\d+(?:[.,]\d+)?", x)[:1] != amount or "мм" in x]
         if sizes:
             fields["product_details"] = ", ".join([det, *sizes])
             res.flags.append("size_added")
@@ -839,6 +901,8 @@ class CardFields:
         """"Отмените, муж уже купил": the customer needs nothing any more; "передумал, давайте 100 мм" is a correction."""
         if self.rules.confirmation(text) or self.rules.leans_yes(text):
             return False  # "Да, больше ничего не нужно" confirms the request
+        if re.search(r"(?i)\b(?:артық|артык|басқа|баска|тағы|тагы|больше|кроме|ещ[её])\b.{0,20}(?:ештеңе|ештене|ничего|ничо)|ничего\s+больше", text):
+            return False  # "жоқ, артық ештеңе керек емес": nothing more is needed, the order stays
         return bool(self.rules.msg("cancelled") and _REFUSES_RE.search(text) and "?" not in text and not re.search(r"\d", text)
                     and (fields.get("product_category") or fields.get("product_details"))
                     and not self.rules.category_hits(self.rules.fix_typos(text)) and not self.rules.city_in(text)

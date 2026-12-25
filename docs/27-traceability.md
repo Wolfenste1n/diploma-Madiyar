@@ -32,7 +32,7 @@ Paths are relative to `agent/src/leadagent/`.
 | FR-20 Buttons | Could | `core/rules.py`, `channels/telegram.py` | TC-36 | `test_buttons_follow_the_question`, `test_no_buttons_without_the_setting`, `test_telegram_keyboard` | Verified in tests |
 | FR-21 Quick messages together | Should | `core/service.py` (`join_quick_messages`), `worker.py` | TC-37 | `test_burst_gets_one_answer_with_all_the_data`, `test_file_and_other_chats_are_not_joined`, `test_failed_burst_is_tried_again_as_a_whole` | Verified in tests |
 | FR-22 Wishes in the card | Should | `core/engine.py`, `core/cards.py`, `crm/bitrix24.py` | TC-38 | `test_yes_with_a_wish_confirms`, `test_remark_that_changes_nothing_is_shown_in_the_card`, `test_do_not_call_is_a_wish_not_a_request_for_a_person`, `test_wishes_are_written_into_the_deal_field` | Verified |
-| FR-23 Latin letters, Kazakh without its letters | Should | `core/spelling.py` | TC-39 | `test_latin_letters_become_cyrillic`, `test_kazakh_without_its_letters`, `test_latin_dialogue_reaches_the_card` | Partly verified: not measured with the working model on a new set |
+| FR-23 Latin letters, Kazakh without its letters | Should | `core/spelling.py` | TC-39 | `test_latin_letters_become_cyrillic`, `test_kazakh_without_its_letters`, `test_latin_dialogue_reaches_the_card`, `test_patterns_find_words_without_kazakh_letters`, `test_brands_and_names_in_latin_letters` | Partly verified: the measurement on the new held-out set is DIP-57 |
 
 ## 27.2 Non-functional requirements
 
