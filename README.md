@@ -106,6 +106,7 @@ papers/      sources with an open licence, table of licences
 report/      report of pre-defense 1 (October 2026)
 thesis/      draft of the thesis text (LaTeX)
 MadiyarDiplom.pptx   slides of pre-defense 1 (October 2026); they describe the earlier design
+slides/              slides for the readiness assessment, January 2027 (draft)
 agent/       the application
   src/leadagent/   channels/, core/, retrieval/, llm/, crm/, db/, jobs/, eval/
   tests/           automatic tests
