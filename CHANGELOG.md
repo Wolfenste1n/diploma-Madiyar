@@ -6,7 +6,7 @@ One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A
 
 ### In review, not in `main` yet
 
-The pull requests build on each other and are merged in this order.
+The pull requests build on each other and are merged in this order, with #60 before #63.
 
 | Pull request | Opened | Content |
 |---|---|---|
@@ -21,7 +21,12 @@ The pull requests build on each other and are merged in this order.
 | [#64](https://github.com/Wolfenste1n/diploma-Madiyar/pull/64) | 25 December | DIP-47: the dialogue engine is split into smaller modules |
 | [#65](https://github.com/Wolfenste1n/diploma-Madiyar/pull/65) | 25 December | DIP-48: ready answers as buttons in Telegram |
 
-In progress, no pull request yet: DIP-49 (corrections after forty difficult synthetic dialogues: wishes, lists of products, Latin letters, Kazakh without its letters; the training CRM writes its log again), DIP-50 (diagrams and documents follow the code, search protocol, draft of the thesis text).
+Two more are opened on the evening of 25 December, after the table above, and are merged last:
+
+- DIP-49: corrections after forty difficult synthetic dialogues: wishes, lists of products, Latin letters, Kazakh without its letters, requests to delete data; the training CRM writes its log again
+- DIP-50: diagrams and documents follow the code, search protocol, draft of the thesis text
+
+In total on that evening: 37 pull requests, 24 merged, 12 open, 1 closed without a merge.
 
 ### Merged into `main`
 

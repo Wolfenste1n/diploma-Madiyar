@@ -1,10 +1,10 @@
 % ================================================================= A
 \chapter{Requirements and traceability}
 \label{app:trace}
-State on 25 December 2026. Paths are relative to \code{agent/src/leadagent/}. \enquote{Verified} means that every part of the acceptance criterion is checked, \enquote{partly} that a named part is not.
+\Cref{tab:trace} shows the state on 25 December 2026. Paths are relative to \code{agent/src/leadagent/}. \enquote{Verified} means that every part of the acceptance criterion is checked, \enquote{partly} that a named part is not.
 
 \begingroup\tabfont
-\begin{longtable}{@{}L{1.5cm}L{5.2cm}L{3.6cm}L{1.5cm}L{3.6cm}@{}}
+\begin{longtable}{@{}L{1.5cm}L{5.1cm}L{3.6cm}L{1.5cm}L{3.6cm}@{}}
 \caption{Requirement, component, test case, status}\label{tab:trace}\\
 \toprule ID & Acceptance criterion & Component & Test case & Status\\\midrule\endfirsthead
 \toprule ID & Acceptance criterion & Component & Test case & Status\\\midrule\endhead
@@ -16,7 +16,7 @@ FR-04 & a known field is asked again in at most 5\% of scripted scenarios & \cod
 FR-05 & 100\% of stored leads are valid; invalid output is retried, then a person is called & \code{core/lead\_schema}, \code{core/guardrails} & TC-05, TC-06 & verified\\
 FR-06 & accuracy of at least 0.80 against labels by the rules & \code{core/rules}, \code{eval} & TC-07 & partly: labels of the manager are missing\\
 FR-07 & one CRM record per request, updated until a manager takes it over; no duplicates & \code{core/crm\_sync}, \code{crm/bitrix24} & TC-08, TC-09 & verified, also with a demo portal\\
-FR-08 & the manager is notified; the agent is silent until release or until the set time passes; recall of at least 0.90 & \code{core/engine}, \code{core/notify} & TC-10, TC-11 & partly: 10 of 11 handoffs, too few cases\\
+FR-08 & the manager is notified; the agent is silent, with two exceptions, until release or until the set time passes; recall of at least 0.90 & \code{core/engine}, \code{core/notify} & TC-10, TC-11 & partly: 10 of 11 handoffs, too few cases\\
 FR-09 & at most 2\% of replies with unsupported claims & \code{retrieval}, \code{core/guardrails} & TC-12, TC-13 & partly: prices are safe, at least 4 of 41 probes had another wrong statement\\
 FR-10 & a change of the configuration works after a reload & \code{core/rules}, \code{retrieval/ingest} & TC-14, TC-15, TC-25 & verified; rules need a restart\\
 FR-11 & each dialogue has a trace; metrics are printed & \code{db/models}, \code{eval/metrics} & TC-16 & verified\\
@@ -49,7 +49,7 @@ NFR-10 & one GPU with at most 8 GB & --- & TC-29 & verified for the working mode
 \begin{landscape}
 \chapter{Test cases}
 \label{app:cases}
-Results of 25 December 2026. The names of the automatic tests are given in \code{docs/16-test-cases.md}.
+\Cref{tab:cases} gives the results of 25 December 2026. The names of the automatic tests are given in \code{docs/16-test-cases.md}.
 
 \begingroup\tabfont
 \begin{longtable}{@{}L{1.2cm}L{1.5cm}L{6.0cm}L{5.6cm}L{7.0cm}L{1.3cm}@{}}
@@ -79,7 +79,7 @@ TC-19 & NFR-03 & scan the history of the repository & no secrets & none in \nCom
 TC-20 & NFR-09 & record connections during a complete dialogue & no external AI service & only Telegram and Bitrix24 & pass\\
 TC-21 & NFR-06 & dialogue in Kazakh & reply in Kazakh or handoff & language stored, prepared Kazakh reply sent; the real model was measured only in the evaluation & partial\\
 TC-22 & repro\-duction & clean second machine; install by the guide, run the evaluation & system runs, metrics within the range & ready in 97 s in a separate copy on the same server; the evaluation was not repeated there & partial\\
-TC-23 & backup & restore a copy into an empty database & data restored, health page ok & numbers of rows and the schema version are equal; no agent was connected & partial\\
+TC-23 & backup & restore a copy into an empty database & data restored, health page ok & numbers of rows and the schema version are equal; the agent started on a restored copy, health page ok & pass\\
 TC-24 & FR-02 & WhatsApp test number; round trip & reply received, signature checked & works with a fake server; no real number & partial\\
 TC-25 & FR-10 & change a rule and a question in the profile, restart & new rule and question are used & as expected & pass\\
 TC-26 & FR-12 & the customer stops answering; run the reminder job after 25 h and 60 h later & one reminder in his language, then the conversation is closed & as expected with a moved clock & pass\\
@@ -89,7 +89,7 @@ TC-29 & NFR-10 & read the memory of the graphics card while the model answers & 
 TC-30 & NFR-01, NFR-02 & 1, 3, 5 and 10 customers write at the same time & no message lost; times are reported & 95th percentile 14.5, 27.0, 39.2 and 77.1 s, no message lost, see Section~\ref{sec:speed} & pass\\
 TC-31 & FR-15 & complete request; correct, correct a part of the phone, cancel; the same after the confirmation & the card is shown again; the cancelled request is closed, one note & as expected & pass\\
 TC-32 & FR-16 & chat in Handoff; the manager uses all commands; a code of 2 characters & each command works, the short code is refused & as expected & pass\\
-TC-33 & FR-17 & \code{/delete} from the customer and from the manager & nothing is left in the database; the manager is told that the CRM record stays & as expected & pass\\
+TC-33 & FR-17 & \code{/delete} from the customer and from the manager; a request in free words & nothing is left in the database; the manager is told that the CRM record stays; free words call the manager & as expected & pass\\
 TC-34 & FR-18 & the model names a price; a product outside the list is asked & the price is replaced; the request is collected without a price & as expected & pass\\
 TC-35 & FR-19 & fake portal; write, confirm, repeat, change by hand & fields filled, one task, the changed field stays & as expected; also one dialogue on a demo portal & pass\\
 TC-36 & FR-20 & dialogue with buttons and text & buttons follow the question, text works & as expected & pass\\
@@ -107,6 +107,8 @@ TC-41 & NFR-07 & read the power of the card for 20 minutes of a run & energy and
 \label{app:protocol}
 
 \textbf{Environment.} Home server: Ryzen 5 2600, 16 GB of memory, GTX 1650 Super with 4 GB, Ubuntu 26.04; NVIDIA driver 620.73.04, Ollama 0.40.25; Python 3.12.16 in the container of the bench. The versions of the driver and of Ollama were read after the runs.
+
+\Cref{tab:sets} lists the sets of dialogues with the beginning of their hashes.
 
 \begin{table}[H]
 \caption{Sets of dialogues}\label{tab:sets}
@@ -160,11 +162,13 @@ leadagent eval eval/configs/rukus_no_model.yaml     --dataset $SET
 leadagent eval eval/configs/s1_security.yaml
 leadagent eval eval/configs/s2_no_invention.yaml
 \end{lstlisting}
-The summaries of all runs quoted in Chapter~\ref{ch:eval} are in \code{agent/docs/results/}. The complete dialogues with all replies, fields and labels are published there too, so the counts and the $p$ values can be computed again.
+The tables, all numbers and the complete dialogues with replies, fields and labels of the runs on test3, on test4 and on the safety probes are in \code{agent/docs/results/}, so the counts and the $p$ values can be computed again. The runs on test3 used commit \code{6a6e46ed}, the runs on test4 commit \code{8dfb371}, and the corrected B2 on both sets \code{8dfb371} with the correction of the bench.
 
 % ================================================================= D
 \chapter{HTTP interface}
 \label{app:api}
+
+\Cref{tab:api} lists the methods of the HTTP interface.
 
 \begin{table}[H]
 \caption{Methods of the service}\label{tab:api}
@@ -227,7 +231,7 @@ Field & Allowed values\\
 % ================================================================= E
 \chapter{Data dictionary}
 \label{app:dict}
-The tables are created by the migrations \code{0001} to \code{0003}. Every table has the primary key \code{id} (UUID); it is left out below.
+\Cref{tab:dict} describes the main columns. The tables are created by the migrations \code{0001} to \code{0003}. Every table has the primary key \code{id} (UUID); it is left out below.
 
 \begingroup\tabfont
 \begin{longtable}{@{}L{2.8cm}L{4.4cm}L{8.6cm}@{}}
@@ -265,7 +269,7 @@ The tables are created by the migrations \code{0001} to \code{0003}. Every table
 % ================================================================= F
 \chapter{Installation guide}
 \label{app:install}
-Requirements: Ubuntu 24.04 or newer, 16 GB of memory, an NVIDIA graphics card with at least 4 GB, 30 GB of free disk space, Docker with Compose, Ollama and git. Without a graphics card the system starts too, but a reply takes much longer.
+Requirements: Ubuntu 22.04 LTS or newer (used here: 26.04), 16 GB of memory, an NVIDIA graphics card with at least 4 GB, 30 GB of free disk space, Docker with Compose, Ollama and git. Without a graphics card the system starts too, but a reply takes much longer.
 
 \begin{lstlisting}[language={}]
 git clone https://github.com/Wolfenste1n/diploma-Madiyar.git
@@ -290,6 +294,8 @@ The full guide is in \code{docs/12-deployment.md}, the guide for the operator an
 % ================================================================= G
 \chapter{External components and licences}
 \label{app:licences}
+\Cref{tab:licences} lists the main ready components.
+
 \begin{table}[H]
 \caption{Main external components}\label{tab:licences}
 \tabfont

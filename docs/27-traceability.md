@@ -13,11 +13,11 @@ Paths are relative to `agent/src/leadagent/`.
 | FR-01 Telegram | Must | `channels/telegram.py`, `core/service.py`, `queue.py`, `worker.py` | TC-01 | `test_parse_text_update`, `test_sender_payloads`, `test_poller_moves_offset_and_persists`, `test_worker_processes_queue` | Partly verified: reply time of the real bot not recorded |
 | FR-02 WhatsApp | Must, iteration 2 | `channels/whatsapp.py`, `api.py` | TC-24 | `test_whatsapp_verify`, `test_whatsapp_webhook_enqueues_once`, `test_whatsapp_sender`, `test_service_window` | Partly verified: no real number |
 | FR-03 State and history | Must | `core/state_machine.py`, `db/models.py` | TC-03 | `test_tc03_dialogue_continues_after_a_restart`, `test_happy_path_transitions`, `test_cannot_confirm_while_collecting` | Verified |
-| FR-04 Only missing fields | Must | `core/engine.py`, `core/rules.py`, `core/prompt.py` | TC-04 | `test_tc04_city_from_the_first_message_is_never_asked`, `test_known_field_is_not_asked_again`, `test_same_question_is_asked_twice_at_most` | Verified on 25 December: 69 scripted dialogues with the working model, about 400 questions of the agent, none about a field that was already known (questions about a missing unit are not counted) |
+| FR-04 Only missing fields | Must | `core/engine.py`, `core/rules.py`, `core/prompt.py` | TC-04 | `test_tc04_city_from_the_first_message_is_never_asked`, `test_known_field_is_not_asked_again`, `test_same_question_is_asked_twice_at_most` | Verified on 25 December: 69 scripted dialogues with the working model, more than 350 questions of the agent, none about a field that was already known (questions about a missing unit are not counted) |
 | FR-05 Typed lead schema | Must | `core/lead_schema.py`, `core/guardrails.py` | TC-05, TC-06 | `test_tc05_twenty_valid_and_twenty_broken_outputs`, `test_tc06_invalid_output_leaves_no_invalid_lead`, `test_retry_fixes_invalid_output` | Verified |
 | FR-06 HOT, WARM, COLD | Must | `core/rules.py`, `eval/` | TC-07 | `test_classification`, `test_hot_lead_when_urgent_with_phone`, `test_manager_rules_from_the_questionnaire` | Partly verified: 26 of 27 and 41 of 45 correct on synthetic data; labels of the manager are missing; "short rationale" is given as the summary, not as a separate field |
 | FR-07 Lead in the CRM | Must | `core/crm_sync.py`, `crm/bitrix24.py`, `crm/mock.py` | TC-08, TC-09 | `test_tc08_second_run_updates_the_same_lead`, `test_tc09_pauses_grow`, `test_lost_answer_does_not_create_a_second_deal`, `test_card_changed_by_a_person_is_left_alone` | Verified by tests and on 25 December with a real demo portal (dialogue through the API of the working bot: deal, fields, stage, task) |
-| FR-08 Handoff | Must | `core/engine.py`, `core/notify.py`, `core/manager_commands.py` | TC-10, TC-11 | `test_handoff_on_request_reads_the_message_first`, `test_two_misunderstandings_hand_off`, `test_llm_unavailable_hands_off_politely`, `test_tc11_agent_answers_again_after_release` | Partly verified: the handoff and the silence are verified in tests; recall 4 of 5 (test3) and 6 of 6 (test4), 10 of 11 together, interval 0.62–0.98: too few cases to say that the target of 0.90 is reached |
+| FR-08 Handoff | Must | `core/engine.py`, `core/notify.py`, `core/manager_commands.py` | TC-10, TC-11 | `test_handoff_on_request_reads_the_message_first`, `test_two_misunderstandings_hand_off`, `test_llm_unavailable_hands_off_politely`, `test_tc11_agent_answers_again_after_release`, `test_phone_after_handoff_goes_into_the_card`, `test_when_will_they_call_is_answered_once_after_the_handoff` | Partly verified: the handoff and the silence are verified in tests; recall 4 of 5 (test3) and 6 of 6 (test4), 10 of 11 together, interval 0.62–0.98: too few cases to say that the target of 0.90 is reached |
 | FR-09 FAQ and prices | Should | `retrieval/`, `core/guardrails.py`, `core/rules.py` | TC-12, TC-13 | `test_invented_price_is_replaced`, `test_price_from_knowledge_base_is_kept`, `test_model_may_not_name_prices_or_promise` | Partly verified: prices are safe (0 of 144 and 0 of 257 replies on the held-out sets, 0 of 41 probes); by reading, at least 4 of 41 replies had a wrong statement that is not a price |
 | FR-10 Configuration without code | Should | `core/rules.py`, `retrieval/ingest.py`, `profiles/` | TC-14, TC-15 | `test_tc14_tc15_price_list_update`, `test_kb_reload`, `test_ingest_failed_smoke_keeps_live_version`, `test_profiles_still_load` | Verified: TC-25 for the rules, TC-14 and TC-15 for the knowledge base; the service must be started again after a change of `qualification.yaml` |
 | FR-11 Traces and metrics | Should | `db/models.py` (`LlmTrace`), `api.py`, `eval/metrics.py` | TC-16 | `test_tc16_trace_keeps_what_is_needed_to_repeat_the_answer`, `test_metrics`, `test_summarize_counts` | Verified: TC-16, digest in the traces of the working bot |
@@ -40,7 +40,7 @@ Paths are relative to `agent/src/leadagent/`.
 |---|---|---|---|---|---|
 | NFR-01 Latency | Must | `llm/ollama.py`, prompt cache | TC-17, TC-30 | Turn p95 7.4 s on the held-out set; `test_prompt_starts_the_same_on_every_turn` | Partly verified: p95 10.1 s for 50 first messages, 0.1 s above the target (8.6 s before the pause for quick messages was added); one customer at a time, without the delivery by Telegram. With several customers at once the answer takes longer: TC-30 |
 | NFR-02 Reliability | Must | `queue.py`, `worker.py`, unique keys | TC-02 | `test_redelivered_message_is_ignored`, `test_duplicate_delivery_and_reprocessing`, `test_message_stored_while_the_queue_was_down_is_answered_later`, `test_lead_survives_crash_before_crm_call` | Verified in tests; messages older than 24 hours without power are lost (docs/15) |
-| NFR-03 Secrets | Must | `.gitignore`, `.env.example` | TC-19 | `test_prod_refuses_default_admin_token` | Verified on 25 December: no secrets in 127 commits of the branch (docs/21) |
+| NFR-03 Secrets | Must | `.gitignore`, `.env.example` | TC-19 | `test_prod_refuses_default_admin_token` | Verified on 25 December: no secrets in 186 commits of all branches (docs/21) |
 | NFR-04 Privacy | Must | `jobs/retention.py`, `/delete`, own server | TC-27, TC-33 | `test_retention_keeps_active_chats`, `test_personal_data_of_old_customers_is_erased`, `test_delete_removes_contact_and_history` | Verified by tests: messages by `RETENTION_DAYS`, name, phone and lead fields by `PERSONAL_DATA_DAYS`; the consent text is not approved (docs/29) |
 | NFR-05 Safety | Must | `core/guardrails.py`, `core/prompt.py` | TC-18 | `test_injection_detection`, `test_canary_leak_is_blocked`, `test_customer_cannot_break_out_of_tags`, `test_injected_price_is_not_trusted` | Verified: 30 probes with the working model, none successful (TC-18) |
 | NFR-06 Language | Must / Should | `core/textutil.py`, client profile | TC-21 | `test_detect_language`, `test_tc21_dialogue_in_kazakh`, `test_kazakh_dialogue_stays_in_kazakh`, `test_broken_kazakh_reply_is_replaced` | Partly verified: Kazakh quality not checked by a native speaker; English not tested |
@@ -82,7 +82,8 @@ Most statuses rest on automatic tests with a fake CRM, fake channels and prepare
 | TC-19 | NFR-03 | Pass |
 | TC-20 | NFR-09 | Pass |
 | TC-21 | NFR-06 | Partial |
-| TC-22, TC-23 | None in docs/06: clean installation and restore, asked for by the guidelines | Partial |
+| TC-22 | None in docs/06: clean installation, asked for by the guidelines | Partial |
+| TC-23 | None in docs/06: restore from a copy, asked for by the guidelines | Pass |
 | TC-24 | FR-02 | Partial |
 | TC-26 | FR-12 | Pass |
 | TC-27 | NFR-04 | Pass |
@@ -101,7 +102,7 @@ Most statuses rest on automatic tests with a fake CRM, fake channels and prepare
 | TC-40 | FR-13 | Pass |
 | TC-41 | NFR-07 | Partial |
 
-41 test cases: 33 Pass, 8 Partial, 0 Fail. A test case can pass while its requirement is only partly verified: the case checks the listed steps, the requirement also has parts that were not checked (for example, labels of the manager for FR-06).
+41 test cases: 34 Pass, 7 Partial, 0 Fail. A test case can pass while its requirement is only partly verified: the case checks the listed steps, the requirement also has parts that were not checked (for example, labels of the manager for FR-06).
 
 ## 27.5 Gaps to close
 
@@ -110,4 +111,4 @@ Most statuses rest on automatic tests with a fake CRM, fake channels and prepare
 - FR-02: round trip with a real WhatsApp test number.
 - FR-06 and FR-08: labels of the client's manager and more dialogues with a handoff.
 - FR-23: a run with the working model on a new set.
-- TC-22: installation on a second machine; TC-23: start the agent on the restored database.
+- TC-22: installation on a second machine.

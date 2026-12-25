@@ -214,13 +214,13 @@ Sending again does not create a double: the lead is found by `ORIGINATOR_ID` + `
 Every client is a separate set of containers with its own database, queue, knowledge base and tokens. Only Ollama with the model is shared. The data of the clients do not mix.
 
 ```bash
-bash deploy/new_client.sh brother building_materials       # profile: technical_insulation, building_materials or plumbing_heating
-nano clients/brother/config/qualification.yaml              # name of the company, messages, categories
-cp ~/price.xlsx clients/brother/kb/                         # price list of the client (the demo files can be deleted)
-nano clients/brother/.env                                   # tokens of Telegram/WhatsApp/Bitrix24
-bash deploy/client.sh brother up -d --build
-bash deploy/client.sh brother run --rm api leadagent ingest /app/kb
-bash deploy/client.sh brother --profile telegram up -d
+bash deploy/new_client.sh demo building_materials       # profile: technical_insulation, building_materials or plumbing_heating
+nano clients/demo/config/qualification.yaml              # name of the company, messages, categories
+cp ~/price.xlsx clients/demo/kb/                         # price list of the client (the demo files can be deleted)
+nano clients/demo/.env                                   # tokens of Telegram/WhatsApp/Bitrix24
+bash deploy/client.sh demo up -d --build
+bash deploy/client.sh demo run --rm api leadagent ingest /app/kb
+bash deploy/client.sh demo --profile telegram up -d
 ```
 
 The script gives every client an own port of the API (8010, 8011, …). For WhatsApp every client has an own subdomain in Cloudflare Tunnel that points to his port (`http://localhost:8010`; for several clients one tunnel for the whole server is more convenient: `cloudflared service install <token>`).

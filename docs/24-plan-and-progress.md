@@ -1,6 +1,6 @@
 # 24. Plan and progress
 
-State on 25 December 2026, 12:00. All dates of tasks come from YouTrack (project DIP: created, due date, state changes), all dates of pull requests from GitHub, in Astana time (UTC+5). The numbers were read through the API and can be checked there. This is the only document with the plan and the state of tasks; docs/10 refers to it.
+State on the evening of 25 December 2026. All dates of tasks come from YouTrack (project DIP: created, due date, state changes), all dates of pull requests from GitHub, in Astana time (UTC+5). The numbers were read through the API and can be checked there. This is the only document with the plan and the state of tasks; docs/10 refers to it.
 
 **What was not recorded.** Working hours were not logged. This document therefore gives hours only as an estimate and uses tasks, pull requests and commits as evidence of progress. Actual effort and cost variance cannot be calculated.
 
@@ -49,6 +49,21 @@ Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20
 
 **State of all 50 tasks:** 30 done, 11 in review, 6 in progress, 3 open (evening of 25 December).
 
+### PA3 priority subset
+
+The syllabus asks for an agreed priority subset for PA3 (integrated implementation, week 6); other functions may be finished before ETR. **This is a proposal of the author's documents; the instructor has not agreed to it yet.** Rule: all requirements with the priority Must that do not need an outside party, plus the Should and Could requirements whose code is already in `main`.
+
+| Group | Requirements | In `main` on 25 December | Waits for a merge |
+|---|---|---|---|
+| Must: dialogue and lead | FR-01, FR-03, FR-04, FR-05, FR-06 | Yes (#3, #4, #20, #21, #27, #46) | Later corrections: #56, #60, #64, DIP-49 |
+| Must: CRM and handoff | FR-07, FR-08, FR-16 | Yes (#17, #18, #34, #45, #46) | Simple deal card: #57 |
+| Must: strict price list | FR-18 | Yes (#30, #36, #39) | — |
+| Must: correction, cancellation, deletion | FR-15, FR-17 | The first version (#46); `/delete` of the customer and the manager (#34, #46) | Cancellation answered and closed by the agent: #56; deletion in free words: DIP-49 |
+| Must: non-functional | NFR-01, 02, 03, 05, 06, 09 | Yes (#46, #45, #24) | Erasure after a set time (NFR-04): #58; proofs in docs/16 and 21: #63, DIP-50 |
+| Should and Could already in `main` | FR-09, FR-10, FR-11, FR-12, FR-13, NFR-08 | Yes (#19, #20, #23, #46) | — |
+
+**Not in the subset:** FR-02 (WhatsApp, iteration 2, needs a number of the client); FR-19 to FR-23, which came later and wait in #57, #60, #65 and DIP-49; NFR-07 and NFR-10, which are measurements; FR-14 is outside this release. What PA3 also needs and does not exist yet: a green CI run, a reviewed pull request and a release tag.
+
 ## 24.3 Sprints
 
 | Sprint | Dates | Goal | Result |
@@ -57,7 +72,7 @@ Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20
 | — | 25 Oct – 7 Dec | No sprint recorded | Supervisor's review on 9 Nov (GitHub #1); no commits, no closed tasks |
 | S1. Core in the repository | 8–13 Dec | Local model documents; agent core | 1 task closed, 3 pull requests merged, 10 opened |
 | S2. Pilot profile and integration | 14–20 Dec | Telegram, Bitrix24, B2B profile, manager's rules | 6 tasks closed, 9 pull requests merged |
-| S3. Price list, reliability, evaluation | 21–27 Dec, not finished | Strict price list, no lost requests, held-out runs, documents for the readiness assessment | By 25 Dec 11 tasks closed, 12 pull requests merged, 20 opened, 10 of them wait |
+| S3. Price list, reliability, evaluation | 21–27 Dec, not finished | Strict price list, no lost requests, held-out runs, documents for the readiness assessment | By 25 Dec 13 tasks closed, 12 pull requests merged, 22 opened, 12 of them wait |
 | S4. Readiness (plan) | 28 Dec – 11 Jan | Merge of the waiting work, backlog items 8–23 | — |
 | S5. WhatsApp and real data (plan) | 12 Jan – 15 Feb | Items 24, 25, 28 | — |
 | S6. Experiments and thesis (plan) | 16 Feb – May | Items 29, 30 | — |
@@ -221,18 +236,18 @@ The distances on the horizontal axis are not proportional to time: between 24 Oc
 | 26 Oct – 6 Dec (six weeks) | 0 | 0 | 0 | 0 | 0 |
 | 7 Dec – 13 Dec | 1 | 10 | 3 | 39 | 36 |
 | 14 Dec – 20 Dec | 6 | 5 | 9 | 22 | 13 |
-| 21 Dec – 27 Dec (until 25 Dec) | 11 | 20 | 12 | 93 | 74 |
-| **Total** | **28** | **35** | **24** | **160** | **129** |
+| 21 Dec – 27 Dec (until 25 Dec) | 13 | 22 | 12 | 93 | 74 |
+| **Total** | **30** | **37** | **24** | **160** | **129** |
 
-Commits are counted on the branch `DIP-48-buttons` at `d402cae`, which contains all branches before it. 68 of the 160 commits are from 25 December. The number is larger than the number of changes, because the same correction was carried into several waiting branches and appears there under the same message. The size of the work is seen better in the pull requests than in the number of commits.
+Commits are counted on the branch `DIP-48-buttons` at `d402cae`, which contains all branches before it; the commits of DIP-49 and DIP-50 are not counted. 68 of the 160 commits are from 25 December. The number is larger than the number of changes, because the same correction was carried into several waiting branches and appears there under the same message. The size of the work is seen better in the pull requests than in the number of commits.
 
-From 7 to 25 December, 18 tasks were closed in 19 days: about **6.6 tasks per week**. The tasks differ in size, and nine were closed on one day (21 December) in one update of the tracker, so the number shows the flow of closed work, not the speed of coding. DIP-33, DIP-34 and DIP-35 were entered and closed on the same day; their first commits are from 17 to 21 December.
+From 7 to 25 December, 20 tasks were closed in 19 days: about **7.4 tasks per week**. The tasks differ in size, and nine were closed on one day (21 December) in one update of the tracker, so the number shows the flow of closed work, not the speed of coding. DIP-33, DIP-34 and DIP-35 were entered and closed on the same day; their first commits are from 17 to 21 December.
 
-At this pace the 22 open tasks would need more than three weeks if no new task appeared. New tasks came faster than that: 26 from 12 to 25 December. The scope must therefore be frozen until the readiness assessment.
+At this pace the 20 open tasks would need almost three weeks if no new task appeared. New tasks came faster than that: 26 from 12 to 25 December. The scope must therefore be frozen until the readiness assessment.
 
 ## 24.8 Schedule variance and reasons
 
-**Formula.** Every task counts as one unit, because hours were not recorded. PV is the number of tasks that were due by the date, EV the number of tasks closed by the date, both only among tasks with a due date. **SPI = EV / PV**; 1 means that as many tasks are closed as planned. Date of the calculation: 25 December 2026. Tasks without a due date (DIP-25, 26, 29…41, 49, 50) are not in the index.
+**Formula.** Every task counts as one unit, because hours were not recorded. PV is the number of tasks that were due by the date, EV the number of tasks closed by the date, both only among tasks with a due date. **SPI = EV / PV**; 1 means that as many tasks are closed as planned. Date of the calculation: 25 December 2026. Tasks without a due date (DIP-25, 26, 29…41) are not in the index; DIP-42…50 are due after this date and are still open, so they do not change it.
 
 | Indicator | First plan (24 October) | Plan in YouTrack (due dates of 25 December) |
 |---|---|---|

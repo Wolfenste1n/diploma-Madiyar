@@ -67,7 +67,7 @@ Bitrix24 plan with REST API and webhooks (now a demo portal with a limited perio
 ## 10.7 Next steps
 
 1. Review and merge the open pull requests in order, DIP-49 and DIP-50 last.
-2. Merge the ten waiting pull requests in order, enable the CI workflow, set the tag `readiness-1` (DIP-24).
+2. Enable the CI workflow, set the tag `readiness-1` (DIP-24).
 3. Move the demonstration to a new Bitrix24 portal before the present one ends (RK-12), rehearse and record it.
 4. Ask the two representatives of the client one common question about the rules (RK-18) and agree on the count of chats (DIP-28).
-5. Repeat the installation on a second machine (TC-22) and the measurement of the first reply with the present settings (TC-17).
+5. Repeat the installation on a second machine (TC-22) and bring the p95 of the first reply under 10 s, now 10.1 s (TC-17).

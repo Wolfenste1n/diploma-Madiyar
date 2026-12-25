@@ -36,10 +36,10 @@ The model has nine characteristics.
 | Characteristic | Metric or evidence | Value | State |
 |---|---|---|---|
 | Functional suitability | Field F1; class; complete card (held-out set test4 of 45 dialogues, 25 December) | 0.934; 41 of 45; 23 of 34 | Measured on synthetic data; all values in docs/22 section 22.6 |
-| Performance efficiency | Turn time p95; one 4 GB GPU | 8.6 s for a first message, one customer at a time (TC-17); under load see docs/21 | Measured on the server; 3,145 of 4,096 MB of GPU memory used |
+| Performance efficiency | Turn time p95; one 4 GB GPU | 10.1 s for a first message, one customer at a time (TC-17; 8.6 s before the pause for quick messages); under load see docs/21 | Measured on the server; the target of 10 s is missed by 0.1 s; 3,145 of 4,096 MB of GPU memory used |
 | Compatibility | Bitrix24 leads and deals, Telegram; interfaces with fakes | docs/16 | Tested; WhatsApp only with a fake server |
 | Interaction capability | Shorter dialogue, no repeated question; Kazakh; says that it is a virtual assistant | TC-04, TC-21; review of the test page (docs/28 section 28.5) | No test with users and with a screen reader |
-| Reliability | Repeated delivery, restart, CRM outage | TC-02, 03, 09, 23 | Tested with fakes; a backup was restored into an empty database, the restored copy was not connected to a running agent |
+| Reliability | Repeated delivery, restart, CRM outage | TC-02, 03, 09, 23 | Tested with fakes; a backup was restored into an empty database and the agent was started on it |
 | Security | Sections 26.5 and 26.6 | — | Partly verified |
 | Maintainability | Interfaces; ruff and mypy; tests | Number of tests and line coverage: see docs/21 | Tested |
 | Flexibility | Client profiles; model, CRM and channel by configuration; Docker | Three profiles; TC-22 | A clean installation was made on the same server; a second machine is open |
@@ -55,7 +55,7 @@ The syllabus asks to consider accessibility where relevant. Customers use Telegr
 |---|---|---|---|
 | A01 Broken Access Control | Admin endpoints need `X-Admin-Token`; port only on 127.0.0.1; manager commands only for known chats | `test_chat_needs_token_and_works`, `test_login_is_limited_and_can_be_taken_back`, `test_part_of_a_code_is_refused` | Covered by tests; one shared admin token, no roles |
 | A02 Security Misconfiguration | Production mode refuses a weak admin token; databases publish no ports; container runs as user `app` | `test_prod_refuses_default_admin_token`; `docker-compose.yml`, `Dockerfile` | Covered; `DEMO_UI` should be off in production |
-| A03 Software Supply Chain Failures | Direct Python packages pinned; model digest compared at the start; licences in docs/14 | `test_ollama_health_and_digest` | Covered: `pip-audit` found no known vulnerabilities on 25 December (docs/21); all images have a version. Packages that the pinned ones need are not pinned. The scan is not yet repeated automatically |
+| A03 Software Supply Chain Failures | Direct Python packages pinned; model digest compared at the start; licences in docs/14 | `test_ollama_health_and_digest` | Partial: `pip-audit` found no known vulnerabilities on 25 December (docs/21); all images have a version. `trivy` found no High or Critical finding with a fix in the image of the agent, but 33, 13 and 37 of them in the images of PostgreSQL, Redis and Qdrant; newer builds are to be taken. Packages that the pinned ones need are not pinned. The scan is not yet repeated automatically |
 | A04 Cryptographic Failures | HTTPS to Telegram and Bitrix24; Tailscale for administration | Review of the configuration | Partial: the disk and the backups of the test server are not encrypted (docs/28) |
 | A05 Injection | SQLAlchemy with parameters; price list checked before loading; customer text separated from instructions | `test_ingest_rejects_bad_rows`, `test_customer_cannot_break_out_of_tags` | Covered |
 | A06 Insecure Design | Model without tools; state machine; risk register | docs/23, 25 | Covered by design |

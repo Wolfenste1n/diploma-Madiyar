@@ -7,7 +7,7 @@
 
 Әзірленген агент Telegram арқылы орыс және қазақ тілдерінде сөйлеседі, тек жетіспейтін деректерді сұрайды, өтінімнің сыныбын (HOT, WARM, COLD) анықтайды, Bitrix24 жүйесінде мәміле карточкасын толтырады және қажет болғанда сөйлесуді менеджерге береді. Тілдік модель (qwen3.5:4b, 4 бит) жадысы 4~ГБ бейнекартасы бар өз серверімізде жұмыс істейді, сондықтан клиенттердің деректері сыртқы жасанды интеллект қызметтеріне жіберілмейді. Модель мәтін мен өрістерді ғана ұсынады; күйлерді, сыныпты, бағаларды және CRM-ге жазуды бағдарлама коды шешеді.
 
-Агент үш салыстырмалы нұсқамен бірге 45 жаңа синтетикалық диалогта тексерілді. Толық дұрыс толтырылған карточкалар: агентте 34-тен 23, бір промптты нұсқада 34-тен 6 (p < 0,001). Өрістерді анықтаудың F1 көрсеткіші 0,934. Бір хабарламаны өңдеу уақытының 95-процентилі 7,6~с. Диалогтар синтетикалық, нақты клиенттермен сынақ әлі өткізілген жоқ, сондықтан нәтижелерді нақты хат алмасуға бірден жалпылауға болмайды.
+Агент үш салыстырмалы нұсқамен бірге 45 жаңа синтетикалық диалогта тексерілді. Толық дұрыс толтырылған карточкалар: агентте 34-тен 23, бір промптты нұсқада 34-тен 6 (p < 0,001). Өрістерді анықтаудың F1 көрсеткіші 0,934. Алғашқы жауап уақыты: медианасы 7,6~с, 95-процентилі 10,1~с, яғни 10~с мақсатына 0,1~с жетпеді. Диалогтар синтетикалық, нақты клиенттермен сынақ әлі өткізілген жоқ, сондықтан нәтижелерді нақты хат алмасуға бірден жалпылауға болмайды.
 
 \medskip\noindent\textbf{Түйін сөздер:} LLM-агент, лидтерді саралау, мессенджер, CRM, Bitrix24, жергілікті тілдік модель, іздеумен толықтырылған генерация.
 
@@ -16,7 +16,7 @@
 
 Разработанный агент ведёт диалог в Telegram на русском и казахском языках, спрашивает только недостающие данные, определяет класс заявки (HOT, WARM, COLD), заполняет карточку сделки в Bitrix24 и передаёт разговор менеджеру, когда нужен человек. Языковая модель (qwen3.5:4b, 4 бита) работает на собственном сервере с видеокартой 4~ГБ, поэтому данные клиентов не уходят во внешние сервисы искусственного интеллекта. Модель предлагает только текст и поля заявки; состояние диалога, класс, цены и запись в CRM определяет программный код.
 
-Агент сравнили с тремя вариантами на 45 новых синтетических диалогах. Полностью верных карточек у агента 23 из 34, у варианта с одним промптом 6 из 34 (p < 0,001). Показатель F1 по полям заявки равен 0,934. Обработка одного сообщения укладывается в 7,6~с для 95\,\% сообщений. Диалоги синтетические, испытания с настоящими клиентами ещё не проводились, поэтому переносить результаты на реальную переписку напрямую нельзя.
+Агент сравнили с тремя вариантами на 45 новых синтетических диалогах. Полностью верных карточек у агента 23 из 34, у варианта с одним промптом 6 из 34 (p < 0,001). Показатель F1 по полям заявки равен 0,934. Время первого ответа: медиана 7,6~с, 95-й процентиль 10,1~с, то есть цель 10~с не достигнута на 0,1~с. Диалоги синтетические, испытания с настоящими клиентами ещё не проводились, поэтому переносить результаты на реальную переписку напрямую нельзя.
 
 \medskip\noindent\textbf{Ключевые слова:} LLM-агент, квалификация лидов, мессенджер, CRM, Bitrix24, локальная языковая модель, генерация с поиском по базе знаний.
 \end{russian}
@@ -26,6 +26,6 @@ The diploma project develops an LLM agent that processes and qualifies sales lea
 
 The agent talks to customers in Telegram in Russian and Kazakh, asks only for the missing data, assigns a class to the request (HOT, WARM or COLD), fills in the deal card in Bitrix24 and hands the conversation to a manager when a person is needed. The language model (qwen3.5:4b, 4-bit weights) runs on the project's own server with a 4~GB graphics card, so customer data is not sent to external AI services. The model only proposes text and field values. Program code decides the state of the dialogue, the class, the prices and every write to the CRM.
 
-The agent was compared with three other variants on 45 new synthetic dialogues. It filled 23 of 34 cards completely and correctly; the variant with one prompt filled 6 of 34 (p < 0.001). The field F1 score is 0.934. The processing of one message takes at most 7.6~s in 95\,\% of cases. The dialogues are synthetic and there has been no trial with real customers yet, so the results cannot be transferred directly to real conversations.
+The agent was compared with three other variants on 45 new synthetic dialogues. It filled 23 of 34 cards completely and correctly; the variant with one prompt filled 6 of 34 (p < 0.001). The field F1 score is 0.934. The first reply takes 7.6~s (median) and 10.1~s (95th percentile), so the target of 10~s is missed by 0.1~s. The dialogues are synthetic and there has been no trial with real customers yet, so the results cannot be transferred directly to real conversations.
 
 \medskip\noindent\textbf{Keywords:} LLM agent, lead qualification, messenger, CRM, Bitrix24, local language model, retrieval-augmented generation.

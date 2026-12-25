@@ -1,6 +1,6 @@
 # Thesis text (explanatory note) in LaTeX
 
-Draft basis of the explanatory note. The author rewrites it in his own words. Pages now: 71 in total, main text (Introduction to Conclusion) pages 9-53 = 45 pages; the guidelines recommend 40-50 without appendices.
+Draft basis of the explanatory note. The author rewrites it in his own words. Pages now: 72 in total, main text (Introduction to Conclusion) pages 9-53 = 45 pages; the guidelines recommend 40-50 without appendices.
 
 ## Files
 
@@ -45,7 +45,7 @@ The font is Times New Roman 14 pt. If it is not installed, Liberation Serif with
 | 14 | поиск в Scopus и Web of Science через доступ университета (строки запросов готовы в docs/30, раздел 30.9): дата, число найденных, новые работы |
 | 20 | даты и итоги встреч с руководителем после 9 ноября, какие решения изменили проект (docs/11) |
 | 22 | какой ответ RUKUS считать верным, где два представителя расходятся (случаи 2, 6, 7, 9 и порог суммы), и дата подтверждения |
-| 30 | согласован ли текст согласия с RUKUS и юристом (дата, кто); ответ Bitrix24 о месте хранения данных |
+| 31 | согласован ли текст согласия с RUKUS и юристом (дата, кто); ответ Bitrix24 о месте хранения данных |
 | 33 | причина паузы в разработке 25.10–07.12 (впиши сам; в репозитории и трекере её нет) |
 | 35 | вставить снимки живого диалога в Telegram и карточки сделки в тестовом Bitrix24 (выдуманный клиент), с номером рисунка и ссылкой в тексте |
 | 43 | личный вклад своими словами: какие части спроектировал и написал сам, что было самым трудным, какие готовые компоненты использовал (таблица зависимостей есть в docs/14) |

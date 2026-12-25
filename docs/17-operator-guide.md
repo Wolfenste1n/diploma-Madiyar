@@ -19,7 +19,7 @@ Rules are in `qualification.yaml` of the client: required fields, what makes a l
 
 **What arrives.** The lead or deal appears in Bitrix24 with the first useful message and is updated after every message: fields, class, conversation. A note in Telegram comes when the customer asks for a person, complains, sends a file, asks something the agent must not decide, or confirms the request. If Bitrix24 is down, the note comes anyway and says that the card is not written yet. A file from Telegram is forwarded with the note.
 
-**How the deal looks in Bitrix24.** The title says what to do first: "ГОРЯЧАЯ: Пеноплекс 50 мм, 20 листов, Караганда". The card has three blocks: *Заявка* (class, what is needed, volume, city, deadline, what the customer asks for (also his wishes, for example "звоните после шести"), what is missing), *Клиент* and *Сделка*. The comment holds only the conversation. When the request is confirmed or handed over, the deal gets a task "Позвонить клиенту" with a time: 15 minutes for a HOT request, two hours for the others, counted in working hours.
+**How the deal looks in Bitrix24.** The title says what to do first: "ГОРЯЧАЯ: Пеноплекс 50 мм, 20 листов, Караганда". The card has three blocks: *Заявка* (class, what is needed, volume, city, deadline, what the customer asks for (also his wishes, for example "звоните после шести"), what is missing), *Клиент* and *Сделка*. The comment holds only the conversation. When the request is confirmed or handed over, the deal gets a task "Позвонить клиенту" with a time: 15 minutes after a HOT request, two hours after the others. If this time is outside the working hours (before the opening, after the closing, a day off), the task is set to 15 minutes after the next opening, for every class.
 
 | Stage | Who moves the deal there | Meaning |
 |---|---|---|
@@ -47,7 +47,7 @@ The fields, the stages and the layout are created by one command on a new portal
 
 The code is the 8 characters from the note; all of them are needed.
 
-**Who writes to the customer.** After a handoff the agent stays silent until `/release` or until the time set in the client configuration passes without an answer.
+**Who writes to the customer.** After a handoff the agent stays silent until `/release` or until the time set in the client configuration passes without an answer. Two exceptions: it thanks the customer for a phone number that was missing, and it answers "when will you answer?" once.
 
 **Who writes to the card.** As soon as the manager answers the customer, or changes the card in Bitrix24, the agent does not write to this card any more. So the manager can correct anything without fear that the agent will change it back.
 
@@ -80,6 +80,6 @@ This text can be given to customers as it is; the commands are the ones of the b
 | `/delete` | Deletes the conversation and your data from the bot |
 | `/help` | Shows this list |
 
-**After you have called the manager** the bot is silent and the manager answers in the same chat, in working hours. If nobody answers for a time set by the company, the bot continues.
+**After you have called the manager** the manager answers in the same chat, in working hours, and the bot is silent. It only thanks you for a phone number it did not have yet and tells you once when to expect an answer. If nobody answers for a time set by the company, the bot continues.
 
 **Your data.** `/delete` removes your name, your phone, the conversation and the request from the database of the bot at once. It does not remove the deal that is already in the CRM of the company and the messages in the Telegram chat itself: for the CRM write "удалите мои данные", then the manager does it; the chat is deleted in Telegram. Without a request the texts are deleted after 90 days and the name, the phone and the company name one year after your last message (the company can set other times).

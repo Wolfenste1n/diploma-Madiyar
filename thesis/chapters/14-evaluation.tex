@@ -20,7 +20,7 @@ Automatic tests, SQLite & \nTests{} passed, 1 skipped (it needs PostgreSQL)\\
 The same tests, PostgreSQL 16 and Redis 7 & \tTestsPg\\
 Line coverage & \nCoverage\% of the package; dialogue engine \nCovEngine\%, rules \nCovRules\% (target 70\%)\\
 Static checks (ruff, mypy) & no findings\\
-Known vulnerabilities (pip-audit) & none in 13 direct packages\\
+Known vulnerabilities (pip-audit, trivy) & none in 44 Python packages; in the image of the agent no serious finding that has a fix. The images of PostgreSQL, Redis and Qdrant have 33, 13 and 37 findings that are fixed in newer builds; they have no open ports outside the server\\
 Static security scan (bandit) & no high, 3 medium (the time limit is set in each call), 16 low\\
 Secrets in the history (gitleaks) & none in \nCommits{} commits\\
 Connections during a complete dialogue (tcpdump) & only Telegram and the Bitrix24 portal\\
@@ -31,9 +31,9 @@ Installation by the instructions & ready in 97 s on the same server, separate co
 \end{table}
 
 \subsection{Test cases and requirements}
-Of the \nCases{} test cases (Appendix~\ref{app:cases}), \nCasesPass{} are passed completely and \nCasesPart{} partly; none failed at the last run. The most important open parts are the reply time of the real bot with the present settings (TC-01, TC-17), a dialogue in Kazakh with the real model (TC-21), installation on a second machine (TC-22), a restored database connected to a running agent (TC-23) and WhatsApp with a real number (TC-24).
+Of the \nCases{} test cases (\cref{tab:cases}), \nCasesPass{} are passed completely and \nCasesPart{} partly; none failed at the last run. The most important open parts are the reply time of the real bot in Telegram (TC-01), the first reply, which misses its target by 0.1 s (TC-17), a dialogue in Kazakh with the real model (TC-21), installation on a second machine (TC-22) and WhatsApp with a real number (TC-24).
 
-Of the \nMust{} mandatory requirements, \nMustOk{} are verified and \nMustPart{} are verified partly: FR-01, FR-02, FR-06, FR-08, NFR-01 and NFR-06. For FR-06 the labels of a manager are missing, for FR-08 there are too few cases, for FR-17 a request in free words is not always recognised, and for NFR-06 a native speaker has not checked the Kazakh texts. The complete table is in Appendix~\ref{app:trace}.
+Of the \nMust{} mandatory requirements, \nMustOk{} are verified and \nMustPart{} are verified partly: FR-01, FR-02, FR-06, FR-08, NFR-01 and NFR-06. For FR-01 the reply time in Telegram has not been recorded, for FR-02 a real number is missing, for FR-06 the labels of a manager are missing, for FR-08 there are too few cases, for NFR-01 the target is missed by 0.1 s, and for NFR-06 a native speaker has not checked the Kazakh texts. The complete list is in \cref{tab:trace}.
 
 \subsection{Defects}
 Besides the automatic tests, 80 scripted dialogues and later 40 more difficult ones were run with the working model and read one by one. The log contains \nDefects{} defects: \nDefHigh{} of high, \nDefMed{} of medium and \nDefLow{} of low severity. \Cref{tab:defects} gives examples.
@@ -57,12 +57,12 @@ D-29 & new installation with the training CRM & no card was written, the smoke t
 \end{tabularx}
 \end{table}
 
-D-03 and D-04 are typical for language models: the text says that an action was done, although nobody did it. After these cases, sentences of the model about an accepted or cancelled request are removed, and only code writes them. The effect of the corrections after the last 40 dialogues was checked by tests with prepared answers and not yet by a complete new run.
+D-03 and D-04 are typical for language models: the text says that an action was done, although nobody did it. After these cases, sentences of the model about an accepted or cancelled request are removed, and only code writes them. After the corrections the 40 difficult dialogues were played and read again. The causes found in this second reading were corrected too and are covered by tests with prepared answers; there was no further complete run.
 
 \section{Conditions of the experiments}
 \label{sec:conditions}
 
-\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. The two final sets are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, not counting 60 probes.
+\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. The two final sets are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, not counting 60 probes (\cref{tab:sets}).
 
 \textbf{Labels.} The labels contain the expected fields, the class and the handoff. They were made by one annotator. A second pass of the same annotator agreed with the first in 30 of 30 cases on class and handoff for test3 and in 45 of 45 cases for test4. This finds slips; it is not agreement between two people.
 
@@ -227,4 +227,4 @@ Several planned checks were not carried out: the comparison with a hosted refere
 \todoM{что из этого сделано к защите; если был реальный пилот: даты, число диалогов, согласие, результат; отзыв менеджера RUKUS и руководителя}
 
 \section{Conclusions of the chapter}
-On new synthetic dialogues the agent fills complete cards more often than a single prompt, a script or the code without a model, and on test4 this difference is statistically significant. The targets for the fields, the class, valid output, automatic fact check and injections are reached. The target for the first reply was reached before the pause for quick messages was added and has to be measured again. The target for the handoff is reached by the numbers but not confirmed because of the small sample. The results describe synthetic dialogues on one server. Whether they hold for real customers has to be shown by a pilot.
+On new synthetic dialogues the agent fills complete cards more often than a single prompt, a script or the code without a model, and on test4 this difference is statistically significant. The targets for the fields, the class, valid output, automatic fact check and injections are reached. The target for the first reply is missed by 0.1 s: with the pause for quick messages the 95th percentile is 10.1 s. The target for the handoff is reached by the numbers but not confirmed because of the small sample. The results describe synthetic dialogues on one server. Whether they hold for real customers has to be shown by a pilot.

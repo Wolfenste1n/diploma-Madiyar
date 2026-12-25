@@ -1,0 +1,6 @@
+name, driver_version, memory.used [MiB], memory.total [MiB]
+NVIDIA GeForce GTX 1650 SUPER, 620.73.04, 3145 MiB, 4096 MiB
+Read on 25 December 2026, 12:50
+NAME             ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL             
+qwen3.5:4b       d8b0f5e9760c    3.0 GB    100% GPU     8192       llamacpp    24 hours from now    
+bge-m3:latest    790764642607    1.2 GB    100% CPU     4096       llamacpp    24 hours from now    

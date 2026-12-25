@@ -18,7 +18,7 @@ The requirements are written in the style of ISO/IEC/IEEE 29148 \cite{iso29148}:
 \label{sec:srs}
 
 \subsection{Functional requirements}
-\Cref{tab:fr} gives the functional requirements in short form with MoSCoW priorities. FR-01 to FR-14 were written in October 2026. FR-15 to FR-23 were added on 25 December: the test dialogues had shown that these functions are needed, and the code already had them. Their criteria therefore describe what is checked and are not a forecast. The acceptance criteria and the links to components and tests are in Appendix~\ref{app:trace}.
+\Cref{tab:fr} gives the functional requirements in short form with MoSCoW priorities. FR-01 to FR-14 were written in October 2026. FR-15 to FR-23 were added on 25 December: the test dialogues had shown that these functions are needed, and the code already had them. Their criteria therefore describe what is checked and are not a forecast. The acceptance criteria and the links to components and tests are in \cref{tab:trace} (Appendix~\ref{app:trace}).
 
 \begin{table}[htb]
 \caption{Functional requirements}\label{tab:fr}
@@ -34,7 +34,7 @@ FR-04 & Ask only for missing fields; a known field is asked again in at most 5\%
 FR-05 & Extract data into a typed schema; 100\% of stored leads are valid; invalid output is retried, then a person is called & Must\\
 FR-06 & Assign HOT, WARM or COLD with a short reason; accuracy of at least 0.80 & Must\\
 FR-07 & Create or update one CRM record per request, without duplicates, until a manager takes it over & Must\\
-FR-08 & Hand over to a person on defined triggers; the agent is silent until the chat is given back or the set time passes; recall of at least 0.90 & Must\\
+FR-08 & Hand over to a person on defined triggers; the agent is silent (with two exceptions, Section~\ref{sec:rules}) until the chat is given back or the set time passes; recall of at least 0.90 & Must\\
 FR-09 & Answer questions from the knowledge base; at most 2\% of replies with unsupported claims & Should\\
 FR-10 & Fields, rules and knowledge base are changed without a change of code & Should\\
 FR-11 & Store a trace of every decision; report metrics & Should\\
@@ -132,7 +132,7 @@ The diagrams were drawn for this text. The complete versions with all fields and
 \caption{Use cases}\label{fig:usecase}
 \end{figure}
 
-\diagram{\Cref{fig:usecase} shows who uses the system and for what.}{The customer writes, answers, asks about products and may ask for a person at any moment. The manager takes over chats and corrects cards. The operator changes rules and reads metrics.}{Every message includes the extraction of data. As soon as a product or a phone is known, the card in the CRM is written too, so a customer who stops answering is not lost. If the model or the CRM fails, the manager still gets a note.}{A web form was rejected because customers already write in messengers; a separate cabinet for the manager was rejected because it would be a second place to look at besides the CRM.}{The diagram does not show the order of the steps and leaves out the administrator of the server.}{\code{core/engine.py}, \code{core/manager\_commands.py}, \code{cli.py}.}
+\diagram{\Cref{fig:usecase} shows who uses the system and for what.}{The customer writes, answers, asks about products and may ask for a person at any moment. The manager takes over chats and corrects cards. The operator changes rules and reads metrics.}{Every message includes the extraction of data. As soon as the customer names a product, leaves a phone or asks to buy, for a price or for advice, the card in the CRM is written too, so a customer who stops answering is not lost. If the model or the CRM fails, the manager still gets a note.}{A web form was rejected because customers already write in messengers; a separate cabinet for the manager was rejected because it would be a second place to look at besides the CRM.}{The diagram does not show the order of the steps and leaves out the administrator of the server.}{\code{core/engine.py}, \code{core/manager\_commands.py}, \code{cli.py}.}
 
 \subsection{Components}
 
@@ -150,12 +150,12 @@ The diagrams were drawn for this text. The complete versions with all fields and
 \caption{Deployment on the home server}\label{fig:deployment}
 \end{figure}
 
-\diagram{\Cref{fig:deployment} shows the nodes, the network and the dependencies.}{One home server runs the application and the storage in Docker containers. Ollama runs directly on the host, because it needs the graphics card. Telegram and Bitrix24 are external.}{Everything that serves customers is on one machine that is always on. Telegram is read by long polling, so no port is opened to the internet. The storage containers publish no ports.}{A rented virtual server was rejected, because customer data would leave the own hardware. A larger model on a second computer would need that computer to be always on.}{The server is a single point of failure. Telegram keeps undelivered messages for 24 hours; after a longer break they are lost.}{\code{docker-compose.yml}, \code{Dockerfile}, \code{deploy/}.}
+\diagram{\Cref{fig:deployment} shows the nodes, the network and the dependencies.}{One home server runs the application and the storage in Docker containers. Ollama runs directly on the host, because it needs the graphics card. Telegram and Bitrix24 are external.}{Everything that serves customers is on one machine. It is meant to run all the time; at present the server is sometimes switched off. Telegram is read by long polling, so no port is opened to the internet. The storage containers publish no ports.}{A rented virtual server was rejected, because customer data would leave the own hardware. A larger model on a second computer would need that computer to run all the time too.}{The server is a single point of failure. Telegram keeps undelivered messages for 24 hours; after a longer break they are lost.}{\code{docker-compose.yml}, \code{Dockerfile}, \code{deploy/}.}
 
 \subsection{Processing of one message}
 
 \begin{figure}[!htb]\centering
-\resizebox{0.97\textwidth}{!}{\input{figures/sequence}}
+\resizebox{\textwidth}{!}{\input{figures/sequence}}
 \caption{Processing of one message, with failures and retries}\label{fig:sequence}
 \end{figure}
 
@@ -164,7 +164,7 @@ The diagrams were drawn for this text. The complete versions with all fields and
 \subsection{States of a dialogue}
 
 \begin{figure}[!htb]\centering
-\resizebox{0.93\textwidth}{!}{\input{figures/state}}
+\resizebox{\textwidth}{!}{\input{figures/state}}
 \caption{States of a dialogue}\label{fig:state}
 \end{figure}
 
@@ -189,7 +189,7 @@ The diagrams were drawn for this text. The complete versions with all fields and
 \caption{Tables of the database (PK, FK, UK: primary, foreign and unique key)}\label{fig:er}
 \end{figure}
 
-\diagram{\Cref{fig:er} shows the tables, the keys and the relations.}{Nine tables. A contact has conversations; a conversation has messages, handoffs, traces and at most one lead; a lead has at most one record of the CRM exchange. Notes for the manager and versions of the knowledge base stand apart.}{Integrity is guaranteed by the database. The pair of channel and chat number is unique, so there is one contact per chat. The pair of channel and message number is unique, so a repeated delivery cannot be stored twice. Rows that belong to a contact are deleted together with it, so one command can erase a customer. The number \code{state\_version} prevents two processes from changing the same conversation. The trace keeps the digest of the model, the version of the prompt and the numbers of the fragments, so every answer can be explained later.}{A document database was rejected, because these unique keys are the main protection against duplicates.}{The vectors are in Qdrant, therefore \code{retrieved\_chunk\_ids} is not a foreign key.}{\code{db/models.py} and three Alembic migrations. The data dictionary is in Appendix~\ref{app:dict}.}
+\diagram{\Cref{fig:er} shows the tables, the keys and the relations.}{Nine tables. A contact has conversations; a conversation has messages, handoffs, traces and at most one lead; a lead has at most one record of the CRM exchange. Notes for the manager and versions of the knowledge base stand apart.}{Integrity is guaranteed by the database. The pair of channel and chat number is unique, so there is one contact per chat. The pair of channel and message number is unique, so a repeated delivery cannot be stored twice. Rows that belong to a contact are deleted together with it, so one command can erase a customer. The number \code{state\_version} prevents two processes from changing the same conversation. The trace keeps the digest of the model, the version of the prompt and the numbers of the fragments, so every answer can be explained later.}{A document database was rejected, because these unique keys are the main protection against duplicates.}{The vectors are in Qdrant, therefore \code{retrieved\_chunk\_ids} is not a foreign key.}{\code{db/models.py} and three Alembic migrations. The data dictionary is in \cref{tab:dict} (Appendix~\ref{app:dict}).}
 
 \subsection{Flow of personal data}
 
@@ -237,7 +237,7 @@ After the first change by a manager the card belongs to him & his work is never 
 \label{sec:evalplan}
 
 \subsection{Testing of the software}
-The code is checked on several levels. \emph{Unit tests} cover the parser, the schema, the state machine, the rules and the text functions. \emph{Integration tests} cover the queue, the database, the retriever and the adapters; external services are replaced by fakes. \emph{Scenario tests} play complete dialogues with prepared model answers. Performance, security, installation and restore from a backup are checked by separate test cases with the real model or a real server. Every test case has a requirement, a precondition, steps, an expected and an actual result (Appendix~\ref{app:cases}).
+The code is checked on several levels. \emph{Unit tests} cover the parser, the schema, the state machine, the rules and the text functions. \emph{Integration tests} cover the queue, the database, the retriever and the adapters; external services are replaced by fakes. \emph{Scenario tests} play complete dialogues with prepared model answers. Performance, security, installation and restore from a backup are checked by separate test cases with the real model or a real server. Every test case has a requirement, a precondition, steps, an expected and an actual result (\cref{tab:cases} in Appendix~\ref{app:cases}).
 
 \subsection{Evaluation on dialogues}
 Tests of code do not show how well a language model understands customers. For this a test bench replays complete dialogues and compares the final card with labels. The questions are:

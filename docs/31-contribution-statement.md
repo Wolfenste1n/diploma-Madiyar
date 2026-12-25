@@ -21,7 +21,7 @@ The project is individual. This document shows for every result which task it be
 | Knowledge base and strict price list | DIP-22, 32, 35, 36 | #19, #30, #36, #39 | `retrieval/`, `core/guardrails.py`; TC-12 to TC-15, TC-34 |
 | Evaluation bench, baselines, synthetic sets, runs | DIP-16, 18, 23, 39, 45 | #23, #40, #47; #51, #63 open | `agent/eval/`, `agent/docs/EVALUATION.md`, `agent/docs/results/` with hashes |
 | Security and personal data | DIP-27, 44 | #58 open | docs/21, 26, 28; TC-18 to TC-20, TC-27, TC-33 |
-| Deployment, backup, server | DIP-30, 37, 45 | #24, #41; #63 open | `agent/docker-compose.yml`, `agent/deploy/`, docs/12; TC-22 and TC-23 (both partly) |
+| Deployment, backup, server | DIP-30, 37, 45 | #24, #41; #63 open | `agent/docker-compose.yml`, `agent/deploy/`, docs/12; TC-22 (partly) and TC-23 |
 | Project management | DIP-1, 2, 12, 45, 50 | #16; #63 open | YouTrack project DIP, docs/10, 11, 23, 24 |
 
 Results that do not exist yet and must not be counted: measurements at the client, real dialogues, a WhatsApp number, an installation on a second machine, a run of CI, a release tag after `prob-period-1`.

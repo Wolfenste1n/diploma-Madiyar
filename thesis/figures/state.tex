@@ -1,26 +1,27 @@
-\begin{tikzpicture}[st/.style={bx,rounded corners=5pt,minimum width=21mm}]
+\begin{tikzpicture}[x=0.96cm,slab/.style={lab,font=\footnotesize},st/.style={bx,rounded corners=5pt,minimum width=21mm}]
 \node[circle,fill=ink,inner sep=2pt] (s) at (-1.9,0) {};
 \node[st] (new) at (0,0) {New};
 \node[st] (col) at (4.4,0) {Collecting};
 \node[st] (con) at (9.6,0) {Confirming};
 \node[st] (done) at (13.6,0) {Done};
 \node[st] (hand) at (9.6,3.4) {Handoff};
-\node[st] (sil) at (4.4,-3.3) {Silent};
-\node[st] (clo) at (11.0,-3.3) {Closed};
+\node[st] (sil) at (3.4,-4.2) {Silent};
+\node[st] (clo) at (12.2,-4.2) {Closed};
 \draw[ar] (s) -- (new);
-\draw[ar] (new) -- node[lab,above]{first\\answer} (col);
-\draw[ar] (new) |- node[lab,pos=0.72,above]{handoff trigger} ([yshift=2mm]hand.west);
-\draw[ar] ([yshift=1.5mm]col.east) -- node[lab,above]{all fields known} ([yshift=1.5mm]con.west);
-\draw[ar] ([yshift=-1.5mm]con.west) -- node[lab,below]{correction} ([yshift=-1.5mm]col.east);
-\draw[ar] ([xshift=3mm]col.north east) -- node[lab,pos=0.45,sloped]{handoff trigger} ([yshift=-1mm]hand.south west);
-\draw[ar] (hand.west) -| node[lab,pos=0.25,below]{manager gives the chat back} ([xshift=-7mm]col.north);
-\draw[ar] ([xshift=-3mm]con.north) -- node[lab,pos=0.4]{trigger} ([xshift=-3mm]hand.south);
-\draw[ar] (con) -- node[lab,above]{\enquote{yes}} (done);
-\draw[ar] ([yshift=1mm]hand.east) -| node[lab,pos=0.25,above]{closed by the manager} ([xshift=6mm]done.north);
-\draw[ar] ([xshift=-3mm]done.north) -- node[lab,sloped,pos=0.45]{asks for a person} (hand.south east);
-\draw[ar] ([xshift=-2mm]col.south) -- node[lab,left]{24 h without\\an answer} ([xshift=-2mm]sil.north);
-\draw[ar] ([xshift=2mm]sil.north) -- node[lab,right,pos=0.35]{answer} ([xshift=2mm]col.south);
-\draw[ar] ([xshift=-7mm]con.south) -- node[lab,sloped,pos=0.55]{24 h without an answer} (sil.north east);
-\draw[ar] (sil) -- node[lab,below]{72 h or closed by the manager} (clo);
-\draw[ar] ([xshift=4mm]con.south) -- node[lab,right]{cancelled, or closed\\by the manager} ([xshift=-10mm]clo.north east);
+\draw[ar] (new) -- node[slab,above]{first\\answer} (col);
+\draw[ar] (new) |- node[slab,pos=0.72,above]{handoff trigger} ([yshift=2mm]hand.west);
+\draw[ar] ([yshift=1.5mm]col.east) -- node[slab,above]{all fields known} ([yshift=1.5mm]con.west);
+\draw[ar] ([yshift=-1.5mm]con.west) -- node[slab,below]{correction} ([yshift=-1.5mm]col.east);
+\draw[ar] ([xshift=3mm]col.north east) -- node[slab,pos=0.45,sloped]{handoff trigger} ([yshift=-1mm]hand.south west);
+\draw[ar] (hand.west) -| node[slab,pos=0.25,below]{manager gives the chat back} ([xshift=-7mm]col.north);
+\draw[ar] ([xshift=-3mm]con.north) -- node[slab,pos=0.4]{trigger} ([xshift=-3mm]hand.south);
+\draw[ar] (con) -- node[slab,above]{\enquote{yes}} (done);
+\draw[ar] ([yshift=1mm]hand.east) -| node[slab,pos=0.25,above]{closed by the manager} ([xshift=6mm]done.north);
+\draw[ar] ([xshift=-3mm]done.north) -- node[slab,sloped,pos=0.45]{asks for a person} (hand.south east);
+\draw[ar] ([xshift=-7mm]col.south) -- node[slab,left]{24 h without\\an answer} ([xshift=-3mm]sil.north);
+\draw[ar] ([xshift=3mm]sil.north) -- node[slab,pos=0.35]{answer} ([xshift=-1mm]col.south);
+\draw[ar] ([xshift=-7mm]con.south) -- node[slab,sloped,pos=0.68]{24 h without an answer} (sil.north east);
+\draw[ar] (sil) -- node[slab,below]{72 h or closed by the manager} (clo);
+\draw[ar] ([xshift=4mm]con.south) -- node[slab,right]{cancelled, or closed\\by the manager} ([xshift=-10mm]clo.north east);
+\draw[ar] ([xshift=5mm]col.south) -- node[slab,sloped,pos=0.66]{cancelled} (clo.north west);
 \end{tikzpicture}

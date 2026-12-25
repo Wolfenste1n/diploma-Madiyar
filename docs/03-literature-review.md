@@ -82,7 +82,7 @@ In the databases searched so far no work was found that turns messenger chats in
 | 22 | Meta, About the WhatsApp Business Platform | [developers.facebook.com](https://developers.facebook.com/documentation/business-messaging/whatsapp/about-the-platform) |
 | 23 | Telegram, Telegram Bot API (version 10.5) | [core.telegram.org](https://core.telegram.org/bots/api) |
 | 24 | Bitrix24, REST API | [apidocs.bitrix24.com](https://apidocs.bitrix24.com) |
-| 25 | OWASP, Top 10 for LLM Applications (version 2025) | [owasp.org](https://owasp.org/www-project-top-10-for-large-language-model-applications/) |
+| 25 | OWASP, Top 10 for LLM Applications (version 2025) | [genai.owasp.org](https://genai.owasp.org/llm-top-10/) |
 
 Numbers 21–25 were 14–18 in the version for pre-defense 1 (tag `prob-period-1`).
 

@@ -125,7 +125,7 @@ classification:
 
 The class proposed by the model is stored only for comparison. Thus a manager can always see why a lead is HOT, and a change of the rule is a change of one line without new training.
 
-A handoff is separate from the class. \Cref{tab:handoff} shows the triggers. After a handoff the agent sends one message and is silent; only a phone number or the question \enquote{when will you call?} still gets one prepared answer. It returns when the manager gives the chat back or when he has not answered within the time set in the profile (four hours).
+A handoff is separate from the class. \Cref{tab:handoff} shows the triggers. After a handoff the agent sends one message and is silent, with two exceptions. If the phone was missing and the customer writes it, the agent stores it and thanks him. The question \enquote{when will you answer?} gets one prepared answer, once. It returns when the manager gives the chat back or when he has not answered within the time set in the profile (four hours).
 
 \begin{table}[htb]
 \caption{Triggers of the handoff}\label{tab:handoff}
@@ -245,7 +245,7 @@ Changed model & the digest of the model is stored in every trace and compared wi
 \end{tabularx}
 \end{table}
 
-Three gaps remain. All administrators share one token without roles. There is no limit on the number of messages from one customer. A request to delete the data is recognised in free words only in some forms; the command always works.
+A request to delete the data in the customer's own words, for example \foreignlanguage{russian}{\enquote{Удалите, пожалуйста, мои данные}}, calls the manager; the common forms are covered by a test (TC-33). Two gaps remain. All administrators share one token without roles, and there is no limit on the number of messages from one customer.
 
 \section{Installation and operation}
 \label{sec:deploy}

@@ -85,7 +85,7 @@ Comparison of the agent with the baselines:
 ## 9.7 Test levels
 
 - **Unit:** parsers, lead schema, state machine transitions, phone normalization, language detection.
-- **Integration:** queue to worker; retriever with Qdrant; LLM client with Ollama; CRM adapter with the mock CRM and a Bitrix24 sandbox.
+- **Integration** (the tests are in `agent/tests/unit/` and use fakes, PostgreSQL and Redis; the folder `agent/tests/integration/` is empty): queue to worker; retriever with Qdrant; LLM client with Ollama; CRM adapter with the mock CRM and a Bitrix24 sandbox.
 - **End-to-end:** scripted dialogues from Telegram message to CRM lead.
 - **Performance:** latency and throughput on the deployment hardware (E5).
 - **Reproducibility:** clean deployment from the README on a second machine (MacBook or laptop) and a repeated evaluation run with comparable results.

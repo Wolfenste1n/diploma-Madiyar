@@ -94,3 +94,20 @@ Format: context, decision, alternatives, consequences, evidence. "Date" is the f
 - **Alternatives.** Trust the model: more filled fields, but wrong ones. A second model call as a check: about twice the time on this hardware. Rules only: no description of the product (0 of 16 complete cards without the model).
 - **Consequences.** (+) Fewer false values; the class can be explained. (−) Lists of words must be kept for Russian and Kazakh; an unusual phrase may be missed. A large part of the field F1 comes from the rules: 0.808 without the model against 0.907 with it.
 - **Evidence.** `core/rules.py` (`grounded`, `cue_value`, `classify`); `test_grounding_of_extracted_fields`, `test_engine_drops_guessed_fields`, `test_model_cannot_invent_phone_or_name`; ablation "agent without the model" in EVALUATION.md.
+
+## 25.1 Riskiest component and its proof of concept
+
+**Which part.** The riskiest part was the language model on a graphics card with 4 GB: could a model of 3–4 billion parameters take the fields of a request from free Russian and Kazakh text without inventing prices, phones and deadlines, and answer within seconds? If not, the aim could not be reached on own hardware (ADR-01). The other parts (Telegram, the queue, the database, Bitrix24) are known techniques. Invented statements are the first risk in docs/23 (RK-01), the reply time is RK-08.
+
+**What was tried, in this order.**
+
+| Date | Check | What it showed |
+|---|---|---|
+| Beginning of December | The whole path with a real Ollama and the smallest model, `qwen2.5:1.5b`, on the CPU (`agent/docs/PROTOTYPE_NOTES.md`) | The path works. The model alone does not: it filled fields at random, invented phones and changed amounts |
+| 12–13 December | `qwen2.5:3b` on the GTX 1650 Super, 30 held-out dialogues, against B1 and B2 (`agent/docs/EVALUATION.md`) | Median 8.2 s per turn, 5 of 12 complete cards; too few to prove an advantage |
+| 21 December | Three models on 16 development dialogues | Equal field F1 for the two best; the class by rules was more accurate than the class of the model in all three |
+| 25 December | `qwen3.5:4b`, 45 held-out dialogues (test4) | 23 of 34 complete cards against 6 for one prompt with the same model, p < 0.001; 3,145 of 4,096 MB of memory; p95 of the first reply 10.1 s |
+
+**What it decided.** The model only writes text and proposes fields; the state (ADR-02), the check of the fields against the customer's words (ADR-10) and the prices (ADR-05) belong to code. The idea is feasible on this card for one customer at a time. **What it did not settle:** several customers at once (p95 27 s with three, TC-30), wrong statements that are not prices, real dialogues.
+
+This summary was written on 25 December from the records above. The first check was made on a prototype that existed before the code came into the repository on 11 December; no separate task or plan for a proof of concept was kept.

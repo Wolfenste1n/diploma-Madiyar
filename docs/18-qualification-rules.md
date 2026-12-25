@@ -53,7 +53,7 @@ The supervisor's example "the customer needs it today but does not know the size
 
 | Trigger | Detected by | Agent behaviour after handoff |
 |---|---|---|
-| Customer asks for a person ("позовите менеджера", "перезвоните") | Patterns in the profile | Sends one message that a manager will answer, then stays silent in this chat |
+| Customer asks for a person ("позовите менеджера", "перезвоните") | Patterns in the profile | Sends one message that a manager will answer, then stays silent in this chat; two exceptions: thanks for a missing phone number, and one answer to "when will you answer?" |
 | File or photo (specification, project) | Message type | Same; the lead is HOT |
 | Urgent lead with a phone where the customer does not know a size or the volume | Code, after the fields are merged | Same; the lead is HOT |
 | Complaint | Patterns in the profile and the model's flag | Same |

@@ -6,7 +6,7 @@ This guide deploys the system on one machine (option H1, section 5.4): the servi
 
 | Item | Home server | Gaming PC (optional, comparison runs) |
 |---|---|---|
-| OS | Ubuntu 22.04 LTS or newer (used here: 26.04) | Ubuntu, Windows 11 or macOS (Apple Silicon) |
+| OS | Ubuntu 22.04 LTS or newer, as in `server_setup.sh` (checked only on 26.04) | Ubuntu, Windows 11 or macOS (Apple Silicon) |
 | CPU / RAM | 4 cores, 16 GB | any recent, 16 GB or more |
 | GPU | NVIDIA with 4 GB for a 4B model in 4-bit | 8 GB for a 7–9B model in 4-bit |
 | Disk | SSD with 30 GB free | SSD with 20 GB free for model files |

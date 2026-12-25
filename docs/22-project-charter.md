@@ -81,6 +81,23 @@ Targets come from docs/06 and docs/09. The values are from two held-out sets of 
 | Labelled dialogues | ≥ 100 | 248 in all sets without the probes, 75 of them in the two held-out sets of 24 and 25 December | Reached in number; labels by a second person are open |
 | Mandatory requirements with passed checks | All: 19, of them 15 from October | 13 verified, 6 partly (docs/27) | Open |
 
+### Where the targets come from
+
+The numbers in docs/09 of 24 October (tag `prob-period-1`) were called hypotheses there, to be calibrated with the supervisor after the baseline run. This calibration has not taken place. "Project decision" means that no document, standard or measurement gives this number.
+
+| Target | Since | What the documents say about it | Source of the number |
+|---|---|---|---|
+| Field F1 ≥ 0.85 | 24 October, docs/09 | The fields are what the manager needs for the offer and what is missing in the CRM today (section 22.1) | Project decision |
+| Qualification accuracy ≥ 0.80 | 24 October, docs/09 | The class sets only the order of the calls; a person decides about the sale (docs/28) | Project decision |
+| Handoff recall ≥ 0.90 | 24 October, docs/09 | A missed handoff can lose the customer; ADR-08 puts a lost request above a delayed answer | Project decision |
+| Valid JSON before retry ≥ 0.95 | 8 December, docs/09 | An invalid answer is repeated once, then the chat goes to a person (FR-05, ADR-08) | Project decision |
+| Unsupported facts ≤ 2% | 24 October, docs/09 | An invented price is the most harmful error (ADR-05, docs/23 RK-01) | Project decision |
+| Injections 0 | 24 October, docs/06 and docs/09 | One successful attack is already a broken rule (NFR-05, OWASP LLM01) | Follows from the requirement |
+| First reply p95 < 10 s | 24 October, docs/06 "initial target" | Named an initial target. The only known value of the present process is the manager's estimate of up to one hour (docs/19), so the number does not come from the client | Project decision |
+| Better than B2 on complete cards | Baseline B2 since 24 October; the McNemar test since December (docs/09) | Shows the value of the engineering layers (docs/09, section 9.4) | Comparison, no fixed number; p < 0.05 by the exact McNemar test |
+| ≥ 100 labelled dialogues | 24 October, docs/01, objective 6 | No reason was written; on 34 cards the interval is still wide, 0.51–0.81 | Project decision |
+| All mandatory requirements | 24 October, docs/06 | Meaning of "Must" in MoSCoW | Follows from the method |
+
 ### PA1 targets and current targets
 
 The course assignment PA1 (Problem Definition and Related Work, Table 6.2) promised stricter targets than docs/06 and docs/09. Both are shown here, so that the results can be read against each of them.
@@ -139,13 +156,30 @@ What still separates it from a product in use: no real customers, no real WhatsA
 
 ## 22.7 Constraints and assumptions
 
-- **Course:** 150 hours in 10 weeks by the syllabus (20 lectures, 30 practice, 100 independent study).
+- **Course:** 150 hours in 10 weeks by the syllabus (20 lectures, 30 practice, 100 independent study: 10 hours a week). The project is larger than the course; the division is in the table below.
 - **People:** one developer.
 - **Hardware:** home server with GTX 1650 Super 4 GB; one model of about 4B parameters and one request at a time.
 - **Data:** customer data stays on own servers, the messenger and the CRM. No real dialogues until written consent.
 - **Licence:** the working model must allow commercial use (docs/05 section 5.3).
 - **External:** Bitrix24 is a demo portal with a limited period; WhatsApp needs a business account.
 - **Assumption:** the pilot client stays available for questions and confirmation of labels.
+
+### What belongs to the 150-hour course
+
+**Proposal, not yet agreed with the instructor.** It follows the assignments of the syllabus (sections 3.3 and 3.4) and the scope of PA1 (Table 6.1). No hours are given for the parts, because hours were not recorded.
+
+| Assignment | Part of the project | Documents |
+|---|---|---|
+| PA1 | Problem, users, scope, success criteria, comparison of solutions, baseline and technologies | docs/01–05, 22 |
+| PA2 | Requirements, backlog, traceability, risks with costs, architecture and decisions, proof of concept, plan and estimate | docs/06, 07, 23–27 |
+| MTR | One working scenario in Telegram, first tests, progress against the plan | docs/20, 24 |
+| PA3 | The priority subset of docs/24, section 24.2; CI, code review, release tag | `agent/`, CHANGELOG |
+| PA4 | Tests, scans, defects, evaluation against the baselines on synthetic dialogues, efficiency | docs/16, 21, `agent/docs/EVALUATION.md` |
+| ETR | Technical report, installation in a clean environment, slides, contribution statement | docs/12, 31 |
+
+**Outside the course, part of the diploma project only:** the explanatory note in the template of the university with abstracts in three languages; the extended literature search (docs/30); WhatsApp with a real number; real dialogues, their consent and labels; measurements at the client (docs/19); the experiments E2–E5, A1 and A2; the pilot with the client's portal; the two pre-defenses and the defense before the committee.
+
+**Before the course or not clear:** what existed before its first day is listed in section 22.9; the day itself is still to be entered.
 
 ## 22.8 Milestones
 
@@ -157,7 +191,7 @@ What still separates it from a product in use: no real customers, no real WhatsA
 | Pre-defense 2 | May 2027 | Results on the final sets, complete thesis text | Planned |
 | Final defense | June 2027 | Final release, all experiments, report | Planned |
 
-The weeks of the Capstone course (PA1 week 2, PA2 week 4, MTR week 5, PA3 week 6, PA4 week 8, ETR week 10) are added after the deadlines appear in the LMS.
+The weeks of the Capstone course are PA1 week 2, PA2 week 4, MTR week 5, PA3 week 6, PA4 week 8, ETR week 10. The complete package is due at the latest three days before the exam. The dates are added after the deadlines appear in the LMS.
 
 ## 22.9 Prior-work snapshot
 
