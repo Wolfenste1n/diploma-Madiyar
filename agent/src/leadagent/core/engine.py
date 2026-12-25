@@ -469,7 +469,9 @@ class Engine:
         fields = {k: t.lead.fields.get(k, "") for k in LEAD_FIELDS}
         if not fields["phone"] and t.contact.phone:
             fields["phone"] = t.contact.phone
-        if not fields["name"] and t.contact.name:
+        if self.rules.ask_name:
+            await self._own_name(t, fields, first_turn)
+        elif not fields["name"] and t.contact.name:
             fields["name"] = textutil.clean_name(t.contact.name)
         lang = textutil.detect_language_in_dialogue(text, t.contact.language) if text else t.contact.language
         t.language = lang
@@ -642,7 +644,12 @@ class Engine:
                     and fields.get("product_category") not in ("", None, "other")):
                 fields["intent"] = "buy"  # "Пеноплекс есть? Нужно 30 пачек": the amount is named, so it is an order
                 res.flags.append("cue:intent")
-        if not fields.get("name") and t.contact.name:
+        if self.rules.ask_name and next_field == "name":
+            named = self.rules.name_in_answer(text)
+            if named and not fields.get("name"):
+                fields["name"] = named  # the model may take "Абай" for a city or write nothing
+                res.flags.append("cue:name")
+        if not fields.get("name") and t.contact.name and not self.rules.ask_name:
             fields["name"] = textutil.clean_name(t.contact.name)
         if pending and fields.get("product_category") and fields.get("intent") in ("", None, "other"):
             # "Выставьте счёт за 100 м трубки": a request for an invoice or a call about a product is a purchase.
@@ -1133,6 +1140,20 @@ class Engine:
         from_customer = sum(1 for w in words if w[:4] in joined)
         return not (in_question * 5 >= len(words) * 3 and from_customer * 2 < len(words))
 
+    @staticmethod
+    async def _own_name(t: _Turn, fields: dict[str, Any], first_turn: bool) -> None:
+        """Only the name the customer gave himself, in this dialogue or in an earlier one; not the messenger's."""
+        shown = textutil.clean_name(t.contact.name)
+        said = " ".join(body or "" for d, body in t.history if d == "in").lower()
+        if fields["name"] and fields["name"] == shown and shown.split()[0].lower() not in said:
+            fields["name"] = ""  # filled in before the setting was switched on
+        if first_turn and not fields["name"]:
+            rows = (await t.s.execute(select(Lead.fields).join(Conversation, Lead.conversation_id == Conversation.id).where(
+                Conversation.contact_id == t.contact.id, Conversation.id != t.conv.id)
+                .order_by(Conversation.started_at.desc()).limit(5))).scalars().all()
+            names = [str((f or {}).get("name") or "") for f in rows]
+            fields["name"] = next((n for n in names if n and n not in (shown, GAVE_UP)), "")
+
     def _category_corrected(self, text: str) -> str:
         """"Нет, лучше минвата": the product named in a correction wins over everything said before."""
         if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ)\b", text) and not re.search(r"(?i)\b(?:лучше|вместо|передумал\w*)\b", text):
@@ -1309,7 +1330,7 @@ class Engine:
             if asks < MAX_ASKS and (promised or passed_over < 2):
                 return False
             res.flags.append(f"gave_up:{asked}")
-            if asked not in ("product_details", "quantity", "city", "urgency") or not self.rules.unknown_value:
+            if asked not in ("product_details", "quantity", "city", "urgency", "name") or not self.rules.unknown_value:
                 return True
             fields[asked] = GAVE_UP
         return False

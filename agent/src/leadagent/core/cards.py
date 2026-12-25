@@ -66,7 +66,7 @@ def lead_card(*, key: str, channel: str, fields: dict[str, Any], qualification: 
         key=key,
         title=f"{source}: {category} ({qualification})",
         qualification=qualification,
-        name=fields.get("name") or None,
+        name=None if "уточнит менеджер" in str(fields.get("name") or "") else fields.get("name") or None,
         phone=fields.get("phone") or None,
         city=fields.get("city") or None,
         summary=summary_line(fields, rules),

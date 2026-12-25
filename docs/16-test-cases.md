@@ -2,7 +2,7 @@
 
 Status: **Planned** until the check is done; **Pass** when every part of the expected result is checked, **Partial** when only a part of it is, **Fail** otherwise. "Actual result" is filled from the run, never in advance.
 
-The automatic tests are in `agent/tests/unit/`. They use a fake CRM, fake channels and prepared model answers, so they check the code, not the language model, Telegram or Bitrix24. Run of 24 December 2026: 614 passed, 1 skipped (it needs PostgreSQL); the same tests on PostgreSQL 16 and Redis 7: 615 passed. The version is the commit in which this table was changed.
+The automatic tests are in `agent/tests/unit/`. They use a fake CRM, fake channels and prepared model answers, so they check the code, not the language model, Telegram or Bitrix24. Run of 24 December 2026: 645 passed, 1 skipped (it needs PostgreSQL); the same tests on PostgreSQL 16 and Redis 7: 646 passed. The version is the commit in which this table was changed.
 
 | ID | Req. | Level | Preconditions | Steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|---|

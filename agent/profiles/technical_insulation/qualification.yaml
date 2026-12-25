@@ -129,6 +129,7 @@ notifications:
   timezone: "Asia/Almaty"
 
 # Order in which missing fields are asked. The first missing field is asked next.
+# ask_name: true   # do not take the name from the messenger, ask the customer (the name becomes a required field)
 ask_order: [product_category, product_details, quantity, city, urgency, phone, name]
 
 # Hints for the model on how to ask about each field (one question at a time).

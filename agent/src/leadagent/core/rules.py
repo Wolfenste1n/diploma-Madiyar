@@ -184,6 +184,8 @@ class Rules:
     model_prices: bool = True
     # Tell the managers as soon as the product is known, not only when the lead is complete.
     first_note: bool = False
+    # True: the name in the messenger may be anything, so the customer is asked how to address him.
+    ask_name: bool = False
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -210,7 +212,8 @@ class Rules:
         return cls(
             company=data.get("company", {}),
             categories=data.get("categories", {}),
-            required_fields=list(data.get("required_fields", [])),
+            required_fields=[*(data.get("required_fields") or []),
+                             *(["name"] if data.get("ask_name") and "name" not in (data.get("required_fields") or []) else [])],
             ask_order=list(data.get("ask_order", [])),
             questions=data.get("questions", {}),
             classification=rules,
@@ -262,6 +265,7 @@ class Rules:
             to_order=[p for item in (data.get("price_list") or {}).get("off_list_info") or [] if item.get("order")
                       for p in pats(item.get("patterns"))],
             model_prices=bool((data.get("price_list") or {}).get("model_prices", True)),
+            ask_name=bool(data.get("ask_name", False)),
             first_note=bool((data.get("notifications") or {}).get("first_note", False)),
         )
 
@@ -315,6 +319,21 @@ class Rules:
         if {"жду", "ждем", "ждать", "до"} & set(rest):
             rest = [w for w in rest if w not in ("сегодня", "завтра")]  # "жду завтра" is about the call, not the goods
         return True if all(w in _AGREE_WORDS | _POLITE_WORDS for w in rest) else None
+
+    def name_in_answer(self, text: str) -> str:
+        """The name in the answer to "Как к вам обращаться?": "асхат", "Меня зовут Асхат, ТОО Ромашка", "менің атым Әсел"."""
+        if textutil.looks_like_question(text) or self.says_unknown(text) or self.handoff_reason(text):
+            return ""
+        part = re.sub(r"(?i)^\s*(?:(?:здравствуйте|привет|сәлем\w*|добрый\s+день|да)[\s,!.]+)?(?:(?:можно|просто|обращайтесь|ко\s+мне|меня\s+зовут|зовут"
+                      r"|мо[её]\s+имя|имя|это|я|менің\s+атым|атым|есімім|мен)(?![\w])[\s:—-]*)*", "", text)
+        part = re.split(r"(?i)[,.;!\n(\d«\"]|\s+[-—]\s+|\b(?:тоо|ип|ао|ооо|жшс|компани\w*|из|от|деп)\b", part)[0]
+        words = re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)?", part)
+        low = {w.lower().replace("ё", "е") for w in words}
+        if (not 1 <= len(words) <= 3 or low & (_AGREE_WORDS | _POLITE_WORDS | _DENY_WORDS | _OBJECTION_WORDS | _NOT_A_PERSON)
+                or (len(words) > 1 and any(w[0].islower() for w in words))  # "скиньте прайс"; "иван петров" is left to the model
+                or any(len(w) < 2 for w in words) or self.category_hits(part) or self.is_greeting(part)):
+            return ""
+        return " ".join(w[:1].upper() + w[1:] for w in words)
 
     def leans_yes(self, text: str) -> bool:
         """"Да, пусть позвонит Марат": begins with yes and names nothing that the rules know as data or as an
@@ -605,6 +624,8 @@ class Rules:
 
 
 _NOTHING_ELSE_RE = re.compile(r"\b(?:больше\s+)?ничего\s+(?:больше\s+)?(?:менять\s+)?не\s+(?:нужно|надо|меня\w+)\b|\bпока\s+все\b")
+_NOT_A_PERSON = {"менеджер", "клиент", "бот", "вы", "ты", "важно", "неважно", "имени", "имя", "секрет", "никак", "зачем", "любое", "как", "угодно",
+                 "маңызды", "номер", "телефон", "заказ", "срочно", "без", "разницы", "равно", "аноним", "цена", "прайс", "скажу", "напишу", "звоните", "пишите"}
 _ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
 # "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
 _AGREE_WORDS = {"да", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",

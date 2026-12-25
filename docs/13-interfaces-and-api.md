@@ -80,6 +80,7 @@ Settings of the client profile (YAML) that change what the agent may say or when
 | `price_list.strict` | Products outside the price list go to the manager |
 | `price_list.model_prices` | `false`: only code writes prices, any sum named by the model is removed |
 | `price_list.off_list_info[].order` | The product can be supplied to order: the request is taken, availability is left to the manager |
+| `ask_name` | `true`: the name is not taken from the messenger profile, the customer is asked how to address him; the name becomes a required field |
 | `notifications.first_note` | `true`: the manager gets a short note as soon as a product is named, not only when the request is ready |
 | `notifications.defer_outside_hours` | `true`: notes about requests that are not HOT wait for working hours |
 
