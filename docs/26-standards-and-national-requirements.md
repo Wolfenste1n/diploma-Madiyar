@@ -41,7 +41,7 @@ The model has nine characteristics.
 | Interaction capability | Shorter dialogue, no repeated question; Kazakh; says that it is a virtual assistant | TC-04, TC-21 | No user test, no accessibility check |
 | Reliability | Repeated delivery, restart, CRM outage | TC-02, 03, 09 | Tested with fakes; restore from backup open |
 | Security | Sections 26.5 and 26.6 | — | Partly verified |
-| Maintainability | Interfaces; ruff and mypy; tests | 728 passed, 1 skipped (docs/16) | Line coverage 87% on 25 December (docs/21) |
+| Maintainability | Interfaces; ruff and mypy; tests | 730 passed, 1 skipped (docs/16) | Line coverage 87% on 25 December (docs/21) |
 | Flexibility | Client profiles; model, CRM and channel by configuration; Docker | Three profiles | Clean installation open |
 | Safety | The agent makes no promise and no order; a person decides; handoff on failure | ADR-05, ADR-08 | No danger to life or health by purpose; no separate analysis |
 

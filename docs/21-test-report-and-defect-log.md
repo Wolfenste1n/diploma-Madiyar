@@ -6,7 +6,7 @@ State on 25 December 2026. Test cases with their results are in [docs/16](16-tes
 
 | Check | How | Result |
 |---|---|---|
-| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 728 passed, 1 skipped; on PostgreSQL and Redis 729 passed |
+| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 730 passed, 1 skipped; on PostgreSQL and Redis 731 passed |
 | Static checks | `ruff`, `mypy` | No findings |
 | Line coverage | `pytest-cov`, 25 December | 87% of `src/leadagent` (dialogue engine 91%, rules 97%; command line and the client of the reference model are not covered) |
 | Dependency scan | `pip-audit` on `requirements.txt` | 13 packages, no known vulnerabilities |

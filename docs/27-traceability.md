@@ -19,8 +19,8 @@ Paths are relative to `agent/src/leadagent/`.
 | FR-07 Lead in the CRM | Must | `core/crm_sync.py`, `crm/bitrix24.py`, `crm/mock.py` | TC-08, TC-09 | `test_tc08_second_run_updates_the_same_lead`, `test_tc09_pauses_grow`, `test_lost_answer_does_not_create_a_second_deal`, `test_card_changed_by_a_person_is_left_alone` | Verified by tests and on 25 December with a real demo portal (dialogue through the API of the working bot: deal, fields, stage, task) |
 | FR-08 Handoff | Must | `core/engine.py`, `core/notify.py`, `core/manager_commands.py` | TC-10, TC-11 | `test_handoff_on_request_reads_the_message_first`, `test_two_misunderstandings_hand_off`, `test_llm_unavailable_hands_off_politely`, `test_tc11_agent_answers_again_after_release` | Verified in tests; recall reported (4 of 5) |
 | FR-09 FAQ and prices | Should | `retrieval/`, `core/guardrails.py`, `core/rules.py` | TC-12, TC-13 | `test_invented_price_is_replaced`, `test_price_from_knowledge_base_is_kept`, `test_model_may_not_name_prices_or_promise` | Partly verified: prices are safe (0 of 144 replies on the held-out set, 0 of 41 probes); by reading, 3 of 41 replies had a wrong statement that is not a price |
-| FR-10 Configuration without code | Should | `core/rules.py`, `retrieval/ingest.py`, `profiles/` | TC-14, TC-15 | `test_tc14_tc15_price_list_update`, `test_kb_reload`, `test_ingest_failed_smoke_keeps_live_version`, `test_profiles_still_load` | Partly verified: a change of `qualification.yaml` needs a restart and has no test case |
-| FR-11 Traces and metrics | Should | `db/models.py` (`LlmTrace`), `api.py`, `eval/metrics.py` | TC-16 | `test_tc16_trace_keeps_what_is_needed_to_repeat_the_answer`, `test_metrics`, `test_summarize_counts` | Partly verified: digest needs a real Ollama |
+| FR-10 Configuration without code | Should | `core/rules.py`, `retrieval/ingest.py`, `profiles/` | TC-14, TC-15 | `test_tc14_tc15_price_list_update`, `test_kb_reload`, `test_ingest_failed_smoke_keeps_live_version`, `test_profiles_still_load` | Verified: TC-25 for the rules, TC-14 and TC-15 for the knowledge base; the service must be started again after a change of `qualification.yaml` |
+| FR-11 Traces and metrics | Should | `db/models.py` (`LlmTrace`), `api.py`, `eval/metrics.py` | TC-16 | `test_tc16_trace_keeps_what_is_needed_to_repeat_the_answer`, `test_metrics`, `test_summarize_counts` | Verified: TC-16, digest in the traces of the working bot |
 | FR-12 Reminder | Could | `jobs/followup.py` | **none in docs/16** | `test_followup_then_close`, `test_whatsapp_followup_respects_window`, `test_customer_answer_after_reminder_resumes` | Verified by automatic tests; add a test case |
 | FR-13 Photo as a hint | Could | `core/notify.py` (`forward_file`) | none | `test_unsupported_media`, `test_specification_file_goes_to_manager_as_hot` | Not implemented as written: the file is forwarded to the manager, it is not described in the card |
 | FR-14 Instagram, TikTok | Won't | — | none | — | Out of scope, docs/15 |
@@ -44,16 +44,16 @@ Paths are relative to `agent/src/leadagent/`.
 
 | Status | Requirements | Number |
 |---|---|---|
-| Verified | FR-03, FR-04, FR-05, FR-07, FR-08, FR-12, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-08, NFR-09, NFR-10 | 14 |
-| Partly verified | FR-01, FR-02, FR-06, FR-09, FR-10, FR-11, NFR-06 | 7 |
+| Verified | FR-03, FR-04, FR-05, FR-07, FR-08, FR-10, FR-11, FR-12, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-08, NFR-09, NFR-10 | 16 |
+| Partly verified | FR-01, FR-02, FR-06, FR-09, NFR-06 | 5 |
 | Not verified | NFR-07 | 1 |
 | Not implemented or out of scope | FR-13, FR-14 | 2 |
 
-Of the 15 mandatory requirements, 4 are verified (FR-03, FR-05, FR-08, NFR-02), 10 partly and 1 (NFR-03) is not verified.
+Of the 15 mandatory requirements, 11 are verified and 4 partly (FR-01, FR-02, FR-06, NFR-06).
 
 ## 27.4 Test cases without a requirement and gaps to close
 
 - TC-22 (clean installation) and TC-23 (restore) check the reproducibility demands of the guidelines, not a requirement of docs/06.
-- Test cases to add to docs/16: reminder (FR-12), restart after a change of rules (FR-10), retention and deletion (NFR-04), energy per dialogue (NFR-07).
+- Test cases to add to docs/16: reminder (FR-12), retention and deletion (NFR-04), energy per dialogue (NFR-07).
 - Requirement to correct: FR-13, either describe the forwarding of files or keep it as future work.
 - Order before the readiness assessment: FR-01 with the real bot.
