@@ -124,8 +124,8 @@ _FEMININE = {"приняла": "принял", "записала": "записа
 
 
 def _without_lead_in(text: str) -> str:
-    said = re.sub(r"(?i)^(?:(?:ну|ладно|тогда|ок|хорошо|давайте|да|нужен|нужна|нужно|нужны|надо|мне|нам|беру|возьм\w+|запиши\w*|здравствуйте|добрый\s+день)"
-                  r"[\s,!.]+)+", "", " ".join(text.split()))
+    said = re.sub(r"(?i)^(?:(?:понял\w*|понятно|ну|ладно|тогда|ок|хорошо|давайте|да|нужен|нужна|нужно|нужны|надо|мне|нам|беру|возьм\w+|запиши\w*|здравствуйте|добрый\s+день)"
+                  r"[\s,!.:]+)+", "", " ".join(text.split()))
     return re.sub(r"\s+([,.;])", r"\1", said).strip(" ,.")[:140]
 
 
@@ -1323,7 +1323,9 @@ class Engine:
         cap = self.rules.handoff_class_cap.get(reason)
         if cap and not t.forced_class:
             t.class_cap = cap
-        return await self._reply(t, res, reply or (self.rules.msg(f"handoff_{reason}", t.language) or self.rules.msg("handoff", t.language)), fields, state)
+        return await self._reply(t, res, reply or (
+            (self.rules.msg(f"handoff_{reason}_called", t.language) if fields.get("phone") else "")  # the number is known: not asked again
+            or self.rules.msg(f"handoff_{reason}", t.language) or self.rules.msg("handoff", t.language)), fields, state)
 
     def _details_grounded(self, value: str, joined: str) -> bool:
         """False for a "what is needed" value that only repeats our own question ("диаметр трубы и
@@ -1366,7 +1368,8 @@ class Engine:
 
     def _category_corrected(self, text: str) -> str:
         """"Нет, лучше минвата": the product named in a correction wins over everything said before."""
-        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ|тогда|давайте|ладно|онда)\b", text) and not re.search(
+        if not re.match(r"(?i)\s*(?:нет|не|лучше|жоқ|давайте|ладно)\b", text) and not re.search(
+                r"(?i)(?:^|[.!,]\s*)(?:тогда|онда)\b", text) and not re.search(
                 r"(?i)\b(?:лучше|вместо|передумал\w*)\b", text):
             return ""
         if _ALSO_RE.search(text):
