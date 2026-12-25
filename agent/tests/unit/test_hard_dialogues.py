@@ -25,7 +25,7 @@ OK = make_output("Принял.", intent="buy")
 
 @pytest.mark.parametrize(("typed", "read"), [
     ("skolko stoit list?", "сколко стоит лист?"), ("voz'mu 25 listov", "возьму 25 листов"), ("kelesi aptada", "келесі аптада"),
-    ("penoplex 50mm nado", "penoplex 50mm надо"), ("da, verno", "да, верно"), ("Logicroof V-RP 1.5", "Logicroof V-RP 1.5"),
+    ("penoplex 50mm nado", "penoplex 50мм надо"), ("da, verno", "да, верно"), ("Logicroof V-RP 1.5", "Logicroof V-RP 1.5"),
     ("How much is delivery?", "How much is delivery?"), ("order@example.kz", "order@example.kz")])
 def test_latin_letters_become_cyrillic(typed: str, read: str) -> None:
     assert readable(typed, keep={"penoplex", "logicroof"}) == read
@@ -224,3 +224,52 @@ async def test_training_crm_writes_a_card_with_a_call_time(tmp_path) -> None:  #
     crm = MockCRM(log_path=str(tmp_path / "crm.jsonl"))
     card = LeadCard(key="k", title="t", qualification="HOT", name=None, phone=None, city=None, summary="", missing=[], source="test", due=datetime(2026, 12, 25, 12))
     assert await crm.upsert_lead(card) == "1" and "2026-12-25" in (tmp_path / "crm.jsonl").read_text()
+
+
+async def test_sides_of_a_house_and_batches_are_not_the_amount(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"),
+                   make_output("Принял.", intent="buy", quantity="3 метра"), make_output("Принял.", intent="buy", quantity="1500 листов"),
+                   make_output("Принял.", intent="buy", quantity="500 листов")]
+    await say(c, "Нужен пеноплекс 50 мм")
+    assert (await say(c, "дом 10 на 8, высота стен 3 метра")).fields["quantity"] == "дом 10 на 8, высота стен 3 метра"
+    assert (await say(c, "нет, лучше 1500 листов")).fields["quantity"] == "1500 листов"
+    r = await say(c, "тремя партиями по 500 листов")
+    assert r.fields["quantity"] == "1500 листов" and "партиями" in r.fields["wishes"]
+
+
+async def test_stock_question_is_not_a_deadline(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Уточню.", intent="availability", product_category="xps", product_details="пеноплекс 50 мм", urgency="today")]
+    assert not (await say(c, "пеноплекс 50 мм есть в наличии прямо сейчас?")).fields.get("urgency")
+
+
+def test_wishes_reach_the_deal() -> None:
+    from leadagent.core.cards import lead_card
+    from leadagent.crm.bitrix24 import FIELDS
+    from tests.unit.test_dialogue_fixes import RULES
+    card = lead_card(key="k", channel="telegram", fields={"product_category": "xps", "wishes": "звоните после 18:00", "asks_terms": "нужен договор"},
+                     qualification="WARM", missing=[], rules=RULES, messages=[])
+    assert card.fields["wishes"] == "звоните после 18:00" and "UF_CRM_LA_TERMS" in FIELDS
+
+
+@pytest.mark.parametrize("text", ["Удалите, пожалуйста, мои данные", "удалите мой номер", "Сотрите переписку"])
+def test_request_to_delete_data_goes_to_a_person(text: str) -> None:
+    from tests.unit.test_dialogue_fixes import RULES
+    assert RULES.handoff_reason(text) == "customer_request"
+
+
+async def test_question_about_another_product_does_not_change_the_order(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 20 мм", quantity="2 листа"),
+                   make_output("Уточню.", intent="buy", product_category="waterproofing", product_details="рубероид наплавляемый")]
+    await say(c, "Нужен пеноплекс 20 мм, 2 листа")
+    r = await say(c, "а рубероида наплавляемого пол-рулона отрежете?")
+    assert r.fields["product_category"] == "xps" and r.fields["product_details"] == "пеноплекс 20 мм"
+
+
+async def test_amount_in_kazakh_words_wins_over_the_model(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Жақсы.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"), make_output("Жақсы.", intent="buy", quantity="20 куб")]
+    await say(c, "Пеноплекс 50 мм керек")
+    assert (await say(c, "жиырма бес парак")).fields["quantity"] == "25 парақ"

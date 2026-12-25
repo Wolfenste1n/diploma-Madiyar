@@ -27,6 +27,7 @@ from leadagent.core.phrases import (
     _ORIGIN_RE,
     _REFUSES_RE,
     _REMOVE_RE,
+    _SIDES_RE,
     _SIZE_RE,
     _SIZE_WORD_RE,
     _SOON_RE,
@@ -110,7 +111,9 @@ class CardFields:
             fields["urgency"] = "planning"
             res.flags.append("urgency_next_week")
         today = datetime.now(ZoneInfo(self.rules.work_hours.tz)).date()
-        opening = textutil.asks_opening_hours(m.text)
+        # "На складе есть прямо сейчас?" asks about the stock, "вы сегодня работаете?" about the hours: neither is a deadline.
+        opening = textutil.asks_opening_hours(m.text) or bool("?" in m.text and not _NEED_WORDS_RE.search(m.text)
+                                                              and re.search(r"(?i)на\s+складе|в\s+наличии|қоймада", m.text))
         time_text = textutil.deadline_spelling(m.text)
         deadline = "" if opening else textutil.deadline_in(time_text, today)
         if not deadline and not opening and not before.get("urgency") and re.fullmatch(r"[^\W\d_]{3,}", time_text.strip(" .!,")):
@@ -143,6 +146,10 @@ class CardFields:
             # with the most keywords in what the customer wrote wins over a category with fewer or none.
             fields["product_category"] = cat
             res.flags.append("cue:product_category")
+        if ("?" in m.text and before.get("product_category") not in (None, "", "other") and before.get("product_details")
+                and fields.get("product_category") != before["product_category"] and not re.search(r"(?i)тогда|давайте|беру|возьм|лучше|онда|алайын", m.text)):
+            fields["product_category"], fields["product_details"] = before["product_category"], before["product_details"]
+            res.flags.append("asked_about_another")  # "а рубероида пол-рулона отрежете?" does not change the order
 
     def _read_quantity(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """The amount and its unit, also a bare number, several amounts and a corrected one."""
@@ -173,6 +180,15 @@ class CardFields:
             if qty and qty.split()[0] not in re.findall(r"\d+(?:[.,]\d+)?", str(before.get("quantity"))):
                 fields["quantity"] = qty  # "Да, но нужно 200 м2": the correction must reach the card
                 res.flags.append("cue:quantity")
+        said = self.rules.quantity_in(m.text, asked=True) if m.asked == "quantity" and not self.rules.unit_missing(before) else ""
+        if said and "quantity_from_words" not in res.flags and re.findall(r"\d+", said) != re.findall(r"\d+", str(fields.get("quantity") or "")):
+            fields["quantity"] = said  # "жиырма бес парақ" is 25 sheets, whatever the model has made of it
+            res.flags.append("cue:quantity")
+        if _SIDES_RE.search(m.text) and fields.get("quantity") != before.get("quantity") and not re.search(r"(?i)\d\s*(?:рулон|лист|пач|упак|штук|шт\b|қапта|пара[қғ])", m.text):
+            fields["quantity"] = _without_lead_in(m.text)  # "дом 10 на 8, высота стен 3 метра": the sides, the manager counts the area
+            res.flags.append("quantity_from_words")
+        if before.get("quantity") and re.search(r"(?i)парти(?:ями|и)\s+по", m.text):
+            fields["quantity"] = before["quantity"]  # "тремя партиями по 500" is how to deliver, not how much
         if re.search(r"(?i)точнее|вернее|дәлірек", m.text) and (qty := self.rules.quantity_in(m.text)):
             fields["quantity"] = qty  # "сорок рулонов... точнее сорок два": the second number, whatever the model took
 

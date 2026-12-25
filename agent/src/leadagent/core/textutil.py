@@ -315,6 +315,10 @@ def deadline_answer(text: str, today: date) -> str:
     if m:
         month = next(n for stem, n in _MONTHS.items() if re.match(stem, m.group(2)))
         return _until(int(m.group(1)), month, today) if m.group(1) else "planning"
+    m = re.search(r"(?<![\d.,])(\d{1,2})-(?:го|му)(?!\w)", low)
+    if m and 1 <= int(m.group(1)) <= 31:
+        day = int(m.group(1))
+        return _until(day, today.month if day >= today.day else today.month % 12 + 1, today)
     if re.search(r"нов\w*\s+год|\bнг\b|праздник|каникул|жаңа\s+жыл", low):
         return "planning" if "после" in low else _until(31, 12, today)
     return ""
