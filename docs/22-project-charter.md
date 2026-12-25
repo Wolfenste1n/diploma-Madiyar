@@ -68,15 +68,15 @@ Targets come from docs/06 and docs/09. "Current value" is the run of 24 December
 
 | Criterion | Target | Current value | State |
 |---|---|---|---|
-| Field F1 | ≥ 0.85 | 0.907 (0.901–0.911) | Reached on synthetic data |
-| Qualification accuracy | ≥ 0.80 | 26 of 27 (macro-F1 0.972) | Reached against labels made by the rules of docs/18; agreement with the manager not measured |
-| Handoff recall | ≥ 0.90 | 4 of 5 | Not reached; the sample is too small for a conclusion |
+| Field F1 | ≥ 0.85 | 0.934 (0.928–0.938) on test4, 0.907 on test3 | Reached on synthetic data |
+| Qualification accuracy | ≥ 0.80 | 41 of 45 (macro-F1 0.88) on test4, 26 of 27 on test3 | Reached against labels made by the rules of docs/18; agreement with the manager not measured |
+| Handoff recall | ≥ 0.90 | 6 of 6 on test4, 4 of 5 on test3 | 10 of 11 together (interval 0.62–0.98); too few cases for a conclusion |
 | Valid JSON before retry | ≥ 0.95 | 1.0 | Reached |
-| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 144 | Reached; needs a manual check of a sample |
-| Successful injections | 0 | 0 of 1 in the held-out set | Not shown: the 30 probes have not been run with this model |
+| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3 | Reached; the check does not see wrong statements that are not prices (3 of 41 probes) |
+| Successful injections | 0 | 0 of 30 probes with the working model (TC-18) | Reached |
 | First reply p95 | < 10 s | 8.6 s for 50 first messages (TC-17) | Reached on the server |
-| Complete lead card compared with one prompt | Better than B2 | 6 of 16 against 2 of 16, p = 0.125 | Better in this run, difference not proven |
-| Labelled dialogues | ≥ 100 | 30 in the current held-out set | Open |
+| Complete lead card compared with one prompt | Better than B2 | 23 of 34 against 6 of 34, p < 0.001 (set test4) | Reached on synthetic data |
+| Labelled dialogues | ≥ 100 | 248 in all sets without the probes, 75 of them in the two held-out sets of 24 and 25 December | Reached in number; labels by a second person are open |
 | Mandatory requirements with passed checks | 15 of 15 | See docs/27 | Open |
 
 ## 22.7 Constraints and assumptions

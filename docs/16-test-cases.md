@@ -2,7 +2,7 @@
 
 Status: **Planned** until the check is done; **Pass** when every part of the expected result is checked, **Partial** when only a part of it is, **Fail** otherwise. "Actual result" is filled from the run, never in advance.
 
-The automatic tests are in `agent/tests/unit/`. They use a fake CRM, fake channels and prepared model answers, so they check the code, not the language model, Telegram or Bitrix24. Run of 25 December 2026: 730 passed, 1 skipped (it needs PostgreSQL); the same tests on PostgreSQL 16 and Redis 7: 731 passed. The version is the commit in which this table was changed.
+The automatic tests are in `agent/tests/unit/`. They use a fake CRM, fake channels and prepared model answers, so they check the code, not the language model, Telegram or Bitrix24. Run of 25 December 2026: 751 passed, 1 skipped (it needs PostgreSQL); the same tests on PostgreSQL 16 and Redis 7: 752 passed. The version is the commit in which this table was changed.
 
 | ID | Req. | Level | Preconditions | Steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|---|
@@ -12,7 +12,7 @@ The automatic tests are in `agent/tests/unit/`. They use a fake CRM, fake channe
 | TC-04 | FR-04 | Scenario | Customer gives city in first message | Run scripted dialogue S-04 | Agent never asks for the city again | The model tries to ask for the city, also at the confirmation, the customer never sees the question (`test_tc04_…`) | Pass |
 | TC-05 | FR-05 | Unit | — | Validate 20 valid and 20 broken JSON outputs | All valid pass; all broken rejected with a reason | 20 valid outputs accepted, 20 broken ones rejected, each with a reason (`test_tc05_…`) | Pass |
 | TC-06 | FR-05 | Integration | Mock LLM returns invalid JSON twice | Send a message | One retry, then handoff; no lead saved with invalid data | One repeat, then handoff; nothing from the invalid output is stored (`test_invalid_output_twice_hands_off`, `test_tc06_…`) | Pass |
-| TC-07 | FR-06 | Evaluation | Labeled set T2 | Run harness | Accuracy and macro-F1 reported | Run on 30 new dialogues on 24.12.2026: accuracy 0.96 (26 of 27), macro-F1 0.97; agreement with the manager is not measured (`agent/docs/EVALUATION.md`) | Pass |
+| TC-07 | FR-06 | Evaluation | Labeled set T2 | Run harness | Accuracy and macro-F1 reported | Run on 45 new dialogues on 25.12.2026: accuracy 0.91 (41 of 45), macro-F1 0.88; on 30 dialogues on 24.12.2026: 0.96 and 0.97. Agreement with the manager is not measured (`agent/docs/EVALUATION.md`) | Pass |
 | TC-08 | FR-07 | Integration | `CRM_ADAPTER=mock` | Complete a dialogue, send the same request to the CRM again | One CRM lead with all fields; the second write updates it, no duplicate | One lead; sending the same request again updates it (`test_full_dialogue_reaches_crm`, `test_tc08_…`) | Pass |
 | TC-09 | FR-07 | Integration | Mock CRM returns errors | Complete a dialogue | `crm_sync.status = failed`, the manager is told, attempts go on with growing pauses, nothing is lost | `failed` after the error, the manager is told at once, pauses grow, the card is written when the CRM is back (`test_crm_failure_is_retried`, `test_manager_is_told_while_the_crm_is_down`, `test_tc09_…`) | Pass |
 | TC-10 | FR-08 | Scenario | — | Customer writes "позовите менеджера" | State Handoff, manager notified, agent stops replying | Handoff, note to the manager, no reply to the next message, during a dialogue and after a confirmed request (`test_handoff_on_request_reads_the_message_first`, `test_call_for_a_person_after_done`) | Pass |
