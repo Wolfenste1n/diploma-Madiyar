@@ -8,9 +8,9 @@ import pytest
 
 from leadagent.channels.base import CollectingSender
 from leadagent.container import Container, build_container
-from leadagent.core.engine import EngineOptions
 from leadagent.core.rules import Rules, _edit_distance, _nearest_word
 from leadagent.core.textutil import looks_like_question
+from leadagent.core.turn import EngineOptions
 from leadagent.crm.mock import MockCRM
 from leadagent.db.session import create_all
 from leadagent.llm.scripted import ScriptedLLM, make_output

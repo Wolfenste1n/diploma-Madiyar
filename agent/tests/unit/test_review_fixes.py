@@ -11,8 +11,8 @@ from sqlalchemy import select
 from leadagent.channels.base import CollectingSender, InboundMessage, OutboundMessage
 from leadagent.channels.telegram import TelegramError, _is_outage
 from leadagent.container import Container
-from leadagent.core.engine import GAVE_UP
 from leadagent.core.notify import WorkHours
+from leadagent.core.phrases import GAVE_UP
 from leadagent.core.service import store_inbound
 from leadagent.core.textutil import bare_prices, deadline_in, money_amounts, without_dates
 from leadagent.crm.base import CRMError

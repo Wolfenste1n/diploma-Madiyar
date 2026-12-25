@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from leadagent.container import Container
-from leadagent.core.engine import _deadline_words, _own_gender, _without_lead_in
+from leadagent.core.phrases import _deadline_words, _own_gender, _without_lead_in
 from leadagent.core.textutil import deadline_answer, deadline_in, detect_language, slang_sizes
 from leadagent.llm.scripted import ScriptedLLM, make_output
 from tests.conftest import say

@@ -174,7 +174,7 @@ def test_quantity_from_text() -> None:
 async def test_building_materials_profile_dialogue(tmp_path: Path) -> None:
     from leadagent.channels.base import CollectingSender
     from leadagent.container import build_container
-    from leadagent.core.engine import EngineOptions
+    from leadagent.core.turn import EngineOptions
     from leadagent.db.session import create_all
     from leadagent.queue import MemoryQueue
     from leadagent.retrieval.embed import HashEmbedder
