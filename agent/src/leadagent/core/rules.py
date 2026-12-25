@@ -70,10 +70,10 @@ class ClassRule:
 QTY_RE = re.compile(
     r"(?<![\w/×x*.,-])(\d+(?:[.,]\d+)?)\s*(мешк\w*|штук\w*|шт\b|куб\w*|м³|м3\b|м²|м2\b|кв\.?\s?м\b|тонн\w*|т\b"
     r"|лист\w*|упаков\w*|поддон\w*|рулон\w*|метр\w*|дана\b|қап\w*|пач\w*|банк\w*|шелек\w*|коробк\w*"
-    r"|орам\w*|шаршы\s+метр\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*|м\b)"
+    r"|орам\w*|шаршы\s+метр\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*|пара[қғ]\w*|тақта\w*|текше\s+метр\w*|м\b)"
 )
 # Units the customer may write after an amount; used to put the unit back next to a bare number.
-UNIT_RE = (r"(шаршы\s+метр\w*|квадрат\w*|кв\.?\s?м\b|м²|м2\b|м³|м3\b|метр\w*|м\b|рулон\w*|орам\w*|штук\w*|шт\b"
+UNIT_RE = (r"(шаршы\s+метр\w*|текше\s+метр\w*|пара[қғ]\w*|тақта\w*|квадрат\w*|кв\.?\s?м\b|м²|м2\b|м³|м3\b|метр\w*|м\b|рулон\w*|орам\w*|штук\w*|шт\b"
            r"|дана\b|куб\w*|пач\w*|банк\w*|шелек\w*|упаков\w*|қаптама\w*|қап\w*|коробк\w*|лист\w*|мешк\w*|поддон\w*|баллон\w*|плит\w*|вед[её]р\w*|ведр\w*)")
 
 
@@ -164,6 +164,7 @@ class Rules:
     unknown_fields: list[str] = field(default_factory=list)  # fields the customer may not know
     unknown_value: str = "не знает, уточнит менеджер"
     urgent_unknown_handoff: bool = False     # HOT lead with an unknown parameter goes to the manager at once
+    followup_text_kk: str = ""  # the reminder for a customer who wrote in Kazakh
     categories_kk: dict[str, str] = field(default_factory=dict)  # names for the card shown to a Kazakh customer
     # Replies: when the customer only gives data, the agent answers with a short acknowledgement and the
     # fixed question for the next field (the model's free text is used when the customer asks something).
@@ -261,6 +262,7 @@ class Rules:
             silent_after_hours=float(follow.get("silent_after_hours", 24)),
             close_after_hours=float(follow.get("close_after_hours", 72)),
             followup_text=follow.get("text", ""),
+            followup_text_kk=follow.get("text_kk", ""),
             messages=data.get("messages", {}),
             fallback_questions=data.get("fallback_questions", {}),
             grounding={f: {v: [c.lower() for c in cues] for v, cues in values.items()}
@@ -595,7 +597,7 @@ class Rules:
         if asked_mm and by_density and not sized:
             note = f"{'Плитаның қалыңдығын менеджер растайды.' if kk else 'Толщину плиты подтвердит менеджер.'} {note}".strip()
         if missing_size:
-            head = (f"{missing_size} мм өлшемі прайста жоқ. Прайс бойынша бар (бағалар ҚҚС-пен):" if kk
+            head = (f"{missing_size} мм өлшемі прайста жоқ. Прайста мыналар бар (бағалар ҚҚС-пен):" if kk
                     else f"Размера {missing_size} мм в прайсе нет. По прайсу есть (цены с НДС):")
             note = ("Басқа өлшем керек болса, менеджер жеткізу мүмкіндігін нақтылайды." if kk
                     else "Если нужен именно такой размер, менеджер уточнит возможность поставки.")

@@ -394,3 +394,9 @@ async def test_budget_in_words_short_city_and_corrected_amount(seller: Shop) -> 
 def test_more_ways_to_say_yes(text: str) -> None:
     from tests.unit.test_dialogue_fixes import RULES
     assert RULES.confirmation(text) is True
+
+
+@pytest.mark.parametrize(("text", "expected"), [("30 парақ", "30 парақ"), ("20 тақта керек", "20 тақта"), ("12 текше метр", "12 текше метр"), ("40 парағы", "40 парағы")])
+def test_kazakh_units(text: str, expected: str) -> None:
+    from tests.unit.test_dialogue_fixes import RULES
+    assert RULES.quantity_in(text) == expected
