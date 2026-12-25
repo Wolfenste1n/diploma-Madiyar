@@ -179,3 +179,7 @@ async def test_metres_are_not_square_metres(seller: Shop) -> None:  # noqa: F811
 
 def test_latin_kazakh_about_money_and_a_person_is_read() -> None:
     assert readable("menedjer bar ma? adammen soileseiin").startswith("менеджер бар ма? адаммен") and "табыс" in readable("Kunine 30 000 tg tabys!")
+
+
+def test_town_outside_the_list_in_kazakh_letters() -> None:
+    assert RULES.grounded("city", "Каскелен", "қаскелеңге, доставкамен") and not RULES.grounded("city", "Астана", "қаскелеңге, доставкамен")

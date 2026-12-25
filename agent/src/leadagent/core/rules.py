@@ -496,7 +496,7 @@ class Rules:
             return any(w in text for w in value.lower().split() if len(w) >= 3)
         if name == "city":
             words = [w for w in re.findall(r"[\w-]+", value.lower().replace("ё", "е")) if len(w) >= 4]
-            if any(w[:4] in text for w in words):
+            if any(w[:4] in text or _plain(w[:4]) in _plain(text) for w in words):  # "Қаскелеңге" is Каскелен
                 return True
             if re.fullmatch(r"\w{2,3}", value.strip()) and re.search(rf"(?<!\w){re.escape(value.strip().lower())}(?!\w)", text):
                 return True  # "Шу", "Аса": short, but written by the customer as a word
