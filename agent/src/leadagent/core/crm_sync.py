@@ -61,7 +61,7 @@ class CrmSyncService:
             contact = await s.get(Contact, conv.contact_id)
             assert contact is not None
             rows = (await s.execute(
-                select(Message.direction, Message.body).where(Message.conversation_id == conv.id)
+                select(Message.direction, Message.body).where(Message.conversation_id == conv.id, Message.kind != "joined")
                 .order_by(Message.created_at)
             )).all()
             sync = (await s.execute(select(CrmSync).where(CrmSync.lead_id == lead.id))).scalar_one_or_none()

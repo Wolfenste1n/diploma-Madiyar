@@ -11,6 +11,7 @@ from leadagent.crm.base import LeadCard
 
 CHANNEL_LABELS = {"telegram": "Telegram", "whatsapp": "WhatsApp", "test": "Тест"}
 SUMMARY_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "budget"]
+_LEFT_TO_MANAGER_RE = re.compile(r",?\s*(?:размер|единицу)\s+уточнит менеджер")
 CLASS_LABELS = {"HOT": "горячая", "WARM": "тёплая", "COLD": "холодная"}
 CONFIRM_FIELDS = ["product_category", "product_details", "quantity", "fulfilment", "city", "urgency", "name", "company",
                   "phone"]
@@ -28,13 +29,13 @@ def summary_line(fields: dict[str, Any], rules: Rules) -> str:
     return "; ".join(parts)
 
 
-FIELD_LABELS_KK = {"product_category": "Санаты", "product_details": "Не керек", "quantity": "Көлемі",
+FIELD_LABELS_KK = {"product_category": "Материал түрі", "product_details": "Материал", "quantity": "Көлемі",
                    "fulfilment": "Алу тәсілі", "city": "Қала", "urgency": "Мерзімі", "name": "Аты",
                    "company": "Компания", "phone": "Телефон"}
 
 
 VALUE_LABELS_KK = {"today": "бүгін", "this_week": "осы аптада", "planning": "кейінірек", "delivery": "жеткізу",
-                   "pickup": "өзі алып кетеді"}
+                   "pickup": "өзіңіз алып кетесіз"}
 
 
 def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru") -> str:
@@ -48,7 +49,7 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
             if f == "urgency":
                 value = deadline_value(fields, value)
             if language == "kk":
-                value = value.replace("размер уточнит менеджер", "өлшемін менеджер нақтылайды").replace(
+                value = value.replace("размер уточнит менеджер", "өлшемін менеджер нақтылайды").replace("единицу уточнит менеджер", "өлшем бірлігін менеджер нақтылайды").replace(
                     "не знает, уточнит менеджер", "менеджер нақтылайды").replace("уточнит менеджер", "менеджер нақтылайды")
             lines.append(f"{labels.get(f, FIELD_LABELS_RU[f])}: {value}")
     lines.append(rules.msg("confirm_question", language))
@@ -58,14 +59,15 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
 def short_line(fields: dict[str, Any], rules: Rules) -> str:
     """What the manager reads first: "Пеноплекс 50 мм, 20 листов, Караганда"."""
     what = str(fields.get("product_details") or "") or rules.categories.get(fields.get("product_category") or "", "").split(":")[0]
-    what = re.sub(r",?\s*(?:размер|единицу)\s+уточнит менеджер", "", what)  # "Пеноплекс, размер уточнит менеджер": the product stays
+    what = _LEFT_TO_MANAGER_RE.sub("", what)  # "Пеноплекс, размер уточнит менеджер": the product stays
     parts = [what[:70], str(fields.get("quantity") or "")[:40], str(fields.get("city") or "")]
     return ", ".join(p for p in parts if p and "уточнит менеджер" not in p)
 
 
 def item_label(fields: dict[str, Any], rules: Rules) -> str:
-    if fields.get("product_details"):
-        return str(fields["product_details"])
+    named = _LEFT_TO_MANAGER_RE.sub("", str(fields.get("product_details") or "")).strip()
+    if named and "уточнит менеджер" not in named:
+        return named
     if fields.get("product_category"):
         return rules.categories.get(fields["product_category"], "товар").lower()
     return "наш товар"

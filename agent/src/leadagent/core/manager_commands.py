@@ -101,7 +101,7 @@ async def _chat(s: AsyncSession, conv: Conversation) -> str:
         for k, v in (lead.fields or {}).items():
             if v not in (None, "", []):
                 head.append(f"{FIELD_RU.get(k, k)}: {v}")
-    msgs = (await s.execute(select(Message).where(Message.conversation_id == conv.id)
+    msgs = (await s.execute(select(Message).where(Message.conversation_id == conv.id, Message.kind != "joined")
                             .order_by(Message.created_at.desc()).limit(12))).scalars().all()
     who = {"in": "Клиент", "out": "Бот"}
     body = [f"{'Менеджер' if m.kind in ('manager', 'manager_app') else who.get(m.direction, m.direction)}: "

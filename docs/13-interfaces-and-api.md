@@ -71,6 +71,7 @@ All settings are environment variables in `.env` (example with placeholders: `ag
 | `BITRIX24_ENTITY`, `CRM_SYNC_MODE` | `lead`, `deal` or `auto`; `progressive` (after every message) or `final` | `lead`, `progressive` |
 | `QUALIFICATION_CONFIG` | Business rules of the client | `config/qualification.yaml` |
 | `RETENTION_DAYS` | Days before old messages are deleted | `90` |
+| `JOIN_MESSAGES_S` | Seconds of silence after which short messages sent one after another are answered together; `0` answers each one | `2.5` |
 | `PERSONAL_DATA_DAYS` | Days without a message after which the name, the phone and the lead fields are erased; `0` switches it off | `365` |
 | `ADMIN_TOKEN` | Token for admin endpoints | secret |
 
@@ -93,6 +94,7 @@ Settings of the client profile (YAML) that change what the agent may say or when
 | `price_list.per_unit` | `true`: the price of a sheet or a pack and the number of packs for an area are counted by code from the line of the price list (off by default) |
 | `not_required_when` | Fields that are not asked in some cases, for example the city when the customer collects the goods |
 | `categories_kk` | Names of the categories in the card shown to a Kazakh customer |
+| `followup.text_kk` | The reminder for a customer who wrote in Kazakh |
 | `messages.cancelled`, `messages.handoff_wait` | Answer to a cancelled request; answer to "когда мне ответят?" after a handoff |
 | `notifications.first_note` | `true`: the manager gets a short note as soon as a product is named, not only when the request is ready |
 | `notifications.defer_outside_hours` | `true`: notes about requests that are not HOT wait for working hours |

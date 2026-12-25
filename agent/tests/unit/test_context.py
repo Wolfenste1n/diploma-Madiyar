@@ -394,3 +394,28 @@ async def test_budget_in_words_short_city_and_corrected_amount(seller: Shop) -> 
 def test_more_ways_to_say_yes(text: str) -> None:
     from tests.unit.test_dialogue_fixes import RULES
     assert RULES.confirmation(text) is True
+
+
+@pytest.mark.parametrize(("text", "expected"), [("30 парақ", "30 парақ"), ("20 тақта керек", "20 тақта"), ("12 текше метр", "12 текше метр"), ("40 парағы", "40 парағы")])
+def test_kazakh_units(text: str, expected: str) -> None:
+    from tests.unit.test_dialogue_fixes import RULES
+    assert RULES.quantity_in(text) == expected
+
+
+async def test_same_as_last_time(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="20 пачек", city="Караганда",
+                               urgency="this_week"), make_output("Понял.", intent="buy"), make_output("Понял.", intent="buy", quantity="30 пачек")]
+    await say(c, "Пеноплекс 50 мм, 20 пачек, Караганда, на этой неделе, 87011234567")
+    assert (await say(c, "Да")).state == "Done"
+    r = await say(c, "Нужно то же самое, что в прошлый раз")
+    assert r.fields["product_details"] == "пеноплекс 50 мм" and r.fields["city"] == "Караганда" and not r.fields.get("quantity")
+    assert (r.reply or "").startswith("В прошлой заявке здесь было: пеноплекс 50 мм, 20 пачек, Караганда.") and "?" in (r.reply or "")
+    assert (await say(c, "30 пачек")).fields["quantity"] == "30 пачек"
+
+
+async def test_same_as_last_time_without_a_last_time(seller: Shop) -> None:
+    c, llm = seller
+    llm.answers = [make_output("Понял.", intent="buy")]
+    r = await say(c, "мне то же самое что в прошлый раз", chat="new")
+    assert (r.reply or "").startswith("Прошлую заявку в этом чате не вижу") and "?" in (r.reply or "")

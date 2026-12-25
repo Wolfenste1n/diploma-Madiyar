@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     retention_days: int = 90
     # Names, phones and companies of customers who have not written for so long are erased (0 = never).
     personal_data_days: int = 365
+    # Short messages sent one after another are answered together after so many seconds of silence (0 = one by one).
+    join_messages_s: float = 0
 
     # Language model (local Ollama)
     llm_base_url: str = "http://localhost:11434"

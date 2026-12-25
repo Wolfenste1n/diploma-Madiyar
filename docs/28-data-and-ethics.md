@@ -51,4 +51,4 @@ The customer uses his own messenger, so text size, contrast and screen reader su
 
 Not supported: voice messages (the customer is asked to write), sign language, reading of photos.
 
-The test chat page is a tool of the administrator and is not shown to customers. It was not checked against WCAG 2.2; this must be done if the page is ever given to customers.
+The test chat page is a tool of the administrator and is not shown to customers. Reviewed on 25 December against the criteria of WCAG 2.2 level AA that apply to it: labels of the fields, order of headings, visible keyboard focus, a live region for new messages, layout on a narrow screen, contrast (text 4.9:1 or higher, borders of the fields 3.6:1). A test with a screen reader was not made.

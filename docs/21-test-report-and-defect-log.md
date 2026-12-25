@@ -45,6 +45,9 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-16 | "8 701 123 45" (two digits missing) while another question is open | The customer is told that the number is not complete | The number was ignored | Medium | `test_cut_phone_is_noticed_at_any_question` |
 | D-17 | A question after "Заявка принята" | The question goes to the manager | A new empty request was opened | Medium | `test_question_after_the_request_is_accepted_opens_no_new_one` |
 | D-18 | The same advice asked twice | A new answer or a handoff of the question | The same long text word for word | Low | Prepared advice is sent once in a dialogue |
+| D-19 | "пеноплекс", "50", "20 листов" one after another | One answer | Three answers in a row | Medium | Messages of one burst are joined (DIP-46); `test_burst_gets_one_answer_with_all_the_data` |
+| D-20 | "мне то же самое, что в прошлый раз" | The last request is used | "Какой материал вас интересует?" | Low | `test_same_as_last_time` |
+| D-21 | Evaluation of the one-prompt baseline | No field checks, as docs/09 says | The checks of the agent removed values of the baseline, mostly deadlines, so its results were too low | High for the comparison | `test_baseline_without_checks_keeps_what_the_model_wrote`; the baseline was run again, see `agent/docs/EVALUATION.md` |
 
 ## 21.3 What the checks do not show
 
