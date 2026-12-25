@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from leadagent.core.lead_schema import FIELD_LABELS_RU, LEAD_FIELDS, describe_value
@@ -57,6 +58,7 @@ def confirmation_text(fields: dict[str, Any], rules: Rules, language: str = "ru"
 def short_line(fields: dict[str, Any], rules: Rules) -> str:
     """What the manager reads first: "Пеноплекс 50 мм, 20 листов, Караганда"."""
     what = str(fields.get("product_details") or "") or rules.categories.get(fields.get("product_category") or "", "").split(":")[0]
+    what = re.sub(r",?\s*(?:размер|единицу)\s+уточнит менеджер", "", what)  # "Пеноплекс, размер уточнит менеджер": the product stays
     parts = [what[:70], str(fields.get("quantity") or "")[:40], str(fields.get("city") or "")]
     return ", ".join(p for p in parts if p and "уточнит менеджер" not in p)
 
