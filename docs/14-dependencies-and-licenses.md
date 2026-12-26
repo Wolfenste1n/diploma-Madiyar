@@ -1,6 +1,6 @@
 # 14. External dependencies and licences
 
-Python packages are pinned in `agent/requirements.txt`; container images are set in `agent/docker-compose.yml` and `agent/Dockerfile`: Qdrant and cloudflared by an exact version, PostgreSQL, Redis and Python by the major or minor version. Packages that these packages need themselves are not pinned. This table is updated with every release tag. Licences were taken from the projects' own repositories or model cards.
+Python packages are pinned in `agent/requirements.txt`; container images are set in `agent/docker-compose.yml` and `agent/Dockerfile`: PostgreSQL, Redis, Qdrant and cloudflared by an exact version, Python by the minor version. Packages that these packages need themselves are not pinned. This table is updated with every release tag. Licences were taken from the projects' own repositories or model cards.
 
 ## 14.1 Software
 

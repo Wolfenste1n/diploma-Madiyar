@@ -6,7 +6,7 @@ State on 25 December 2026.
 
 | Question | Answer |
 |---|---|
-| What is in the sets | Dialogues between a customer and the agent, with the expected fields, the handoff and, in `insulation_test3` and `insulation_test4`, the class |
+| What is in the sets | Dialogues between a customer and the agent, with the expected fields, the handoff and, since `insulation_test3`, the class |
 | Where | `agent/eval/datasets/*.yaml` |
 | Origin | All dialogues are synthetic. No message of a real customer is included |
 | People in the data | Invented. Names are common first names, phone numbers are examples |
@@ -67,4 +67,4 @@ State on 25 December 2026. "Written" means an answer in the questionnaire of the
 | Price list and other documents of the client | Knowledge base of the bot on the own server | Given to the author for the bot. Not published: the repository has invented example prices |
 | Real dialogues with customers | Nothing | **No permission.** One representative agreed on the condition that he sees the result first, the other one asked how it would look. The customers were not asked. No dialogue was collected |
 | Names of the two experts of October (docs/02) | Evidence of relevance | [MADIYAR: is there a consent to publish the names? If not, replace them with the roles] |
-| Scientific papers | Literature review | Only files whose licence allows it may be kept in the repository (papers/README.md) |
+| Scientific papers | Literature review | 13 PDF files are in the repository; papers/README.md names the licence of each and says for which of them no permission to distribute is known |

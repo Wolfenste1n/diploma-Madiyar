@@ -79,3 +79,4 @@ There are 19 mandatory requirements: the 15 of October (8 functional and 7 non-f
 | 25 December 2026 | NFR-01 | The target is the same; a remark about the load was added | The load was measured for the first time |
 | 25 December 2026 | NFR-05 | "Only whitelisted tools; no destructive CRM tools" was replaced | The model never got tools (docs/26) |
 | 25 December 2026 | Section 6.3 | `confidence` is used for the handoff, not only stored; new field `wishes` | The text did not match the code |
+| 27 December 2026 | NFR-02, NFR-03 | No new text. The limit of messages from one customer (`MAX_MESSAGES_PER_HOUR`) and the note about failed logins (DIP-53) belong to these requirements | A check of the documents asked where the new functions belong |

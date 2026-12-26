@@ -109,6 +109,7 @@ Figures 13–15 are in [docs/08](08-ux-prototype.md).
 - **Why:** the risky points are a slow or failed LLM, invalid JSON, a CRM error and repeated updates. Each has an explicit rule:
   - a repeated message is found by the unique key (channel, chat id and message id) in PostgreSQL and ignored; `update_id` only moves the offset of the poller;
   - LLM timeout (30 s by default) or invalid output: one more attempt, then handoff (`llm_unavailable` or `invalid_output`; the profiles allow one such turn, `max_invalid_outputs: 1`). The customer gets a prepared text;
+  - another message before the pause for quick messages is over (`JOIN_MESSAGES_S`): the model, which already works, is stopped, the transaction is rolled back and the turn starts again with the joined text; nothing is sent before the pause is over;
   - an unsupported price, percent, phone or promise in the reply: the whole reply is replaced by a fixed text;
   - CRM error: the note says that the card is not written yet; the card is sent again after 1, 2, 4 … 60 minutes. If the request did not need the manager yet, he is warned after the third failed attempt; the attempts go on;
   - the reply cannot be sent: two attempts, then a note to the manager;

@@ -1,12 +1,12 @@
 % Sources of the thesis. Data follow docs/references.md (1-36), docs/04 and docs/26. Only cited sources are printed.
 %
-% Count (45 cited sources):
-%   academic (papers, proceedings, journals)            33  = docs/references 1-20 and 26-36 + wilson1927, mcnemar1947
+% Count (49 cited sources):
+%   academic (papers, proceedings, journals)            35  = docs/references 1-20 and 26-36 + wilson1927, mcnemar1947, borisov2025, yeshpanov2024
 %   standards                                            3  = iso29148, iso42010 (DOI), iso25010
 %   legal acts of the Republic of Kazakhstan             2  = lawpd2013, lawai2025
-%   internet sources (documentation, web pages)          7  = highlevel, moonai, n8n, meta, telegram, bitrix24, owaspllm
-% Share of internet sources: 7 of 45 = 16 %. If the two legal acts and ISO/IEC 25010 (read on the web) are
-% counted as internet sources too: 10 of 45 = 22 %. The limit of the guidelines is 30 %, the minimum is 20 sources.
+%   internet sources (documentation, web pages)          9  = highlevel, moonai (2), n8n, meta (2), telegram, bitrix24, owaspllm
+% Share of internet sources: 9 of 49 = 18 %. If the two legal acts and ISO/IEC 25010 (read on the web) are
+% counted as internet sources too: 12 of 49 = 24 %. The limit of the guidelines is 30 %, the minimum is 20 sources.
 
 % ---- docs 1-20: academic
 @inproceedings{yao2023react, author={Yao, S. and others}, title={{ReAct}: Synergizing reasoning and acting in language models}, booktitle={Proc. Int. Conf. Learn. Represent. (ICLR)}, year={2023}, url={https://openreview.net/forum?id=WE_vluYUL-X}}
@@ -44,7 +44,7 @@
 @inproceedings{singha2026, author={Singha Roy, S.}, title={Numerical hallucinations in retrieval-augmented generation: Detection and analysis}, booktitle={Proc. 49th Int. ACM SIGIR Conf. Res. Develop. Inf. Retr.}, year={2026}, pages={4127--4132}, doi={10.1145/3805712.3809882}}
 
 % ---- docs 21-25: documentation (internet sources)
-@online{highlevel2026, author={{HighLevel}}, title={How to create and set up a {Conversation AI} bot in {HighLevel}}, date={2026-11-11}, url={https://help.gohighlevel.com/support/solutions/articles/155000004401-how-to-set-up-a-conversation-ai-bot}, urldate={2026-12-08}}
+@online{highlevel2026, author={{HighLevel}}, title={How to create and set up a {Conversation AI} bot in {HighLevel}}, date={2026-11-11}, url={https://help.gohighlevel.com/support/solutions/articles/155000004401-how-to-set-up-a-conversation-ai-bot}, urldate={2026-12-25}}
 @online{meta2026, author={{Meta}}, title={About the {WhatsApp Business Platform}}, date={2026-12-11}, url={https://developers.facebook.com/documentation/business-messaging/whatsapp/about-the-platform}, urldate={2026-12-25}}
 @online{telegram2026, author={{Telegram}}, title={{Telegram Bot API}, version 10.5}, date={2026-11-22}, url={https://core.telegram.org/bots/api}, urldate={2026-12-08}}
 @online{bitrix2026, author={{Bitrix24}}, title={{Bitrix24 REST API} and marketplace applications}, url={https://apidocs.bitrix24.com}, urldate={2026-12-08}}
@@ -64,3 +64,9 @@
 % ---- statistical methods used in eval/metrics.py (records checked in Crossref on 25 December 2026)
 @article{wilson1927, author={Wilson, E. B.}, title={Probable inference, the law of succession, and statistical inference}, journal={J. Amer. Statist. Assoc.}, volume={22}, number={158}, pages={209--212}, year={1927}, doi={10.1080/01621459.1927.10502953}}
 @article{mcnemar1947, author={McNemar, Q.}, title={Note on the sampling error of the difference between correlated proportions or percentages}, journal={Psychometrika}, volume={12}, number={2}, pages={153--157}, year={1947}, doi={10.1007/BF02295996}}
+
+% ---- added on 27 December 2026
+@online{moonaisite2026, author={{MoonAI}}, title={{MoonAI}: product page}, organization={MoonAI}, url={https://moonai.kz}, urldate={2026-12-27}}
+@online{metasend2026, author={{Meta}}, title={Sending messages: customer service window}, organization={WhatsApp Business Platform}, url={https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages}, urldate={2026-12-27}}
+@inproceedings{borisov2025, author={Borisov, M. and Kozhirbayev, Z. and Malykh, V.}, title={Low-resource machine translation for code-switched {Kazakh}-{Russian} language pair}, booktitle={Proc. Conf. Nations Amer. Chapter Assoc. Comput. Linguistics, Student Res. Workshop}, year={2025}, pages={66--76}, doi={10.18653/v1/2025.naacl-srw.7}}
+@inproceedings{yeshpanov2024, author={Yeshpanov, R. and Varol, H. A.}, title={{KazSAnDRA}: {Kazakh} sentiment analysis dataset of reviews and attitudes}, booktitle={Proc. Joint Int. Conf. Comput. Linguistics, Lang. Resour. Eval. (LREC-COLING)}, year={2024}, pages={9657--9667}, url={https://aclanthology.org/2024.lrec-main.844/}}

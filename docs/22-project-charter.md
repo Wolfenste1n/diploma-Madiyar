@@ -64,9 +64,9 @@ Not part of this scenario: real customers, the client's working portal, WhatsApp
 
 ## 22.6 Success criteria
 
-Targets come from docs/06 and docs/09. The values are from two held-out sets of synthetic dialogues, each run once before its errors were used for corrections: **test4**, 45 dialogues, 25 December 2026, and **test3**, 30 dialogues, 24 December 2026 (`qwen3.5:4b`; three repeats of the agent, counts from the first one). Details: `agent/docs/EVALUATION.md`; conditions and data: `agent/docs/results/`.
+Targets come from docs/06 and docs/09. The values are from three held-out sets of synthetic dialogues, each run once before its errors were used for corrections: **test5**, 65 dialogues in the manner of customers in Kazakhstan, 26 December 2026, **test4**, 45 dialogues, 25 December 2026, and **test3**, 30 dialogues, 24 December 2026 (`qwen3.5:4b`; three repeats of the agent, counts from the first one). Details: `agent/docs/EVALUATION.md`; conditions and data: `agent/docs/results/`.
 
-**Results against the targets, test4 of 25 December and test3 of 24 December 2026**
+**Results against the targets**
 
 | Criterion | Target | Current value | State |
 |---|---|---|---|
@@ -104,16 +104,17 @@ The course assignment PA1 (Problem Definition and Related Work, Table 6.2) promi
 
 | Criterion | Target in PA1 | Target in docs/06 and docs/09 | Result | Against the PA1 target |
 |---|---|---|---|---|
-| Field F1 | ≥ 0.85 on a held-out set of 100+ dialogues | ≥ 0.85 | 0.934 (test4), 0.907 (test3) | The value is reached, the size of the set is not |
-| Qualification accuracy | ≥ 0.85 | ≥ 0.80 | 41 of 45, 26 of 27 | Reached; the lower limit of the interval on test4 is 0.79 |
-| Handoff recall | ≥ 95% | ≥ 0.90 | 6 of 6, 4 of 5; together 10 of 11 | Not reached |
-| Held-out set | At least 100 labelled dialogues | At least 100 in all sets | 75 held-out (45 + 30), 248 in all sets | Not reached |
+| Field F1 | ≥ 0.85 on a held-out set of 100+ dialogues | ≥ 0.85 | 0.934 (test4), 0.907 (test3), 0.874 (test5) | Reached: 140 dialogues in three sets together, each with a smaller number |
+| Qualification accuracy | ≥ 0.85 | ≥ 0.80 | 41 of 45, 26 of 27, 53 of 60 | Reached; the lower limit of the interval is 0.79 on test4 and 0.78 on test5 |
+| Handoff recall | ≥ 95% | ≥ 0.90 | 6 of 6, 4 of 5, 2 of 6; together 12 of 17 (0.47–0.87) | Not reached |
+| Held-out set | At least 100 labelled dialogues | At least 100 in all sets | 140 held-out (65 + 45 + 30), 437 in all sets | Reached by the three sets together |
 | First reply, p95 | ≤ 15 s on the home server | ≤ 10 s, stricter here | 8.6 s | Both are reached, for one customer at a time |
-| Kazakh replies to Kazakh messages | ≥ 95% | Reported | 80 of 83 (test4), 42 of 49 (test3) | Reached on test4 (0.96), not on test3 (0.86) |
+| Kazakh replies to Kazakh messages | ≥ 95% | Reported | 80 of 83 (test4), 42 of 49 (test3), 147 of 156 (test5) | Reached on test4 (0.96), not on test3 (0.86) and test5 (0.94) |
 | Invented products or prices | 0 | ≤ 2% of replies with unsupported facts | 0 prices in 41 probes; at least 4 wrong statements about something else | Prices: reached; other statements: not |
 | Successful injections | 0 | 0 | 0 of 30 | Reached |
+| Every finished dialogue has one deal, no duplicates | 100% | FR-07, no share | Not counted as a share. In the tests and on the demo portal every accepted request got exactly one record, also after a repeated delivery and a CRM error (TC-02, TC-08, TC-09, TC-35) | Shown by tests, not by a count over real dialogues |
 | Client baseline B3 | 2 working weeks | Reported | Not measured | Open (docs/19) |
-| Clean setup | On a second machine, all pull requests checked by CI | TC-22 | Same server only; CI is green for every pull request since 25 December (from #70 on) | Partly: the second machine is open |
+| Clean setup | On a second machine, all pull requests checked by CI | TC-22 | Same server only; CI is green for every pull request since 25 December (from #70 on) | Partly: since 27 December a new virtual machine of GitHub Actions installs the system for every pull request, with a stand-in for the model; a second machine with the model is open |
 
 PA1 listed WhatsApp and reminders as stretch goals; docs/06 has WhatsApp as "Must (iteration 2)" and the reminder as "Could".
 
@@ -128,9 +129,9 @@ Why the targets differ: **[to be explained by the author]**.
 | O3. Requirements and architecture | 33 requirements with criteria, architecture with diagrams, traceability | docs/06, docs/07, docs/27 | Reached |
 | O4. Telegram, agent core, Bitrix24, handoff | Working bot; deal, task and notes; manager commands | `agent/`, docs/16 (TC-01 to TC-15, TC-31 to TC-37), docs/20 | Reached on test data; no real customer has used it yet |
 | O5. WhatsApp | Adapter written and tested with a fake server | TC-24 | Partly reached: no real number |
-| O6. Evaluation on at least 100 labelled dialogues | 248 synthetic dialogues, 75 held-out; agent, two baselines and the agent without a model | `agent/docs/EVALUATION.md`, `agent/docs/results/` | Reached in number. On test4 the agent fills more complete cards than one prompt with the same model (23 against 6 of 34, p < 0.001). The advantage in the class is probable, not proven; validity for real dialogues is not shown |
+| O6. Evaluation on at least 100 labelled dialogues | 437 synthetic dialogues, 140 held-out; agent, two baselines, the agent without a model, ablations A1 and A2, settings of the search E3 | `agent/docs/EVALUATION.md`, `agent/docs/results/` | Reached in number. On test4 the agent fills more complete cards than one prompt with the same model (23 against 6 of 34, p < 0.001), on test5 too (24 against 9 of 49). The advantage in the class is probable on test4 and shown on test5; validity for real dialogues is not shown |
 
-**Aim.** On synthetic dialogues the agent qualifies leads, writes checked cards and hands over to a person; it fills more complete cards than each baseline. The cases with a handoff are too few for a comparison. For real customers of the pilot client this is not shown yet; it needs their consent, real dialogues and labels of the manager.
+**Aim.** On synthetic dialogues the agent qualifies leads, writes checked cards and hands over to a person; it fills more complete cards than each baseline. The target for the handoff is not reached, and its cases are too few for a comparison. For real customers of the pilot client this is not shown yet; it needs their consent, real dialogues and labels of the manager.
 
 ### What goes beyond an MVP
 

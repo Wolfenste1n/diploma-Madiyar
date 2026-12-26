@@ -20,21 +20,22 @@ Automatic tests, SQLite & \nTests{} passed, 1 skipped (it needs PostgreSQL)\\
 The same tests, PostgreSQL 16 and Redis 7 & \tTestsPg\\
 Line coverage & \nCoverage\% of the package; dialogue engine \nCovEngine\%, rules \nCovRules\% (target 70\%)\\
 Static checks (ruff, mypy) & no findings\\
-GitHub Actions: all tests, static checks, pip-audit, build of the image & passed for every pull request since 25 December\\
+GitHub Actions: all tests, static checks, pip-audit, build of the image & passed for every pull request since \#70 (25 December)\\
+Installation on a new machine of GitHub Actions, a stand-in for the model & ready in 52 s; one dialogue to the accepted request, copy and restore of the database, restart\\
 Known vulnerabilities (pip-audit, trivy) & none in 44 Python packages; in the image of the agent no serious finding that has a fix. After the update of 26 December the images of PostgreSQL, Redis and Qdrant have 33, 0 and 1 such findings; 30 of the 33 are in a program that runs only at the start of the container. The databases have no open ports outside the server\\
 Static security scan (bandit) & no high, 3 medium (the time limit is set in each call), 16 low\\
 Secrets in the history (gitleaks) & none in \nCommits{} commits\\
 Connections during a complete dialogue (tcpdump) & only Telegram and the Bitrix24 portal\\
 Restore from a backup & number of rows in the main tables and the version of the schema are equal\\
-Installation by the instructions & ready in 97 s on the same server, separate copy; a second machine was not used\\
+Installation by the instructions with the real model & ready in 97 s on the same server, separate copy; not repeated on a second machine\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Test cases and requirements}
-Of the \nCases{} test cases (\cref{tab:cases}), \nCasesPass{} are passed completely and \nCasesPart{} partly; none failed at the last run. The most important open parts are the reply time of the real bot in Telegram (TC-01), a dialogue in Kazakh with the real model (TC-21), installation on a second machine (TC-22) and WhatsApp with a real number (TC-24).
+Of the \nCases{} test cases (\cref{tab:cases}), \nCasesPass{} are passed completely and \nCasesPart{} partly; none failed at the last run. The most important open parts are the reply time of the real bot in Telegram (TC-01), a dialogue in Kazakh with the real model (TC-21), installation with the real model on a second machine (TC-22) and WhatsApp with a real number (TC-24).
 
-Of the \nMust{} mandatory requirements, \nMustOk{} are verified and \nMustPart{} are verified partly: FR-01, FR-02, FR-06, FR-08 and NFR-06. For FR-01 the reply time in Telegram has not been recorded, for FR-02 a real number is missing, for FR-06 the labels of a manager are missing, for FR-08 there are too few cases, and for NFR-06 a native speaker has not checked the Kazakh texts. The complete list is in \cref{tab:trace}.
+Of the \nMust{} mandatory requirements, \nMustOk{} are verified and \nMustPart{} are verified partly: FR-01, FR-02, FR-06, FR-08 and NFR-06. For FR-01 the reply time in Telegram has not been recorded, for FR-02 a real number is missing, for FR-06 the labels of a manager are missing, for FR-08 the target is not reached (10 of 11 on test3 and test4, 2 of 6 on test5), and for NFR-06 a native speaker has not checked the Kazakh texts. The complete list is in \cref{tab:trace}.
 
 \subsection{Defects}
 Besides the automatic tests, 80 scripted dialogues, 40 more difficult ones and 124 in the manner of customers in Kazakhstan were run with the working model and read. The log contains \nDefects{} defects: \nDefHigh{} of high, \nDefMed{} of medium and \nDefLow{} of low severity. \Cref{tab:defects} gives examples.
@@ -63,11 +64,11 @@ D-03 and D-04 are typical for language models: the text says that an action was 
 \section{Conditions of the experiments}
 \label{sec:conditions}
 
-\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. Three sets were held out. The first two are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, with the sets of \cref{sec:test5} 437, not counting 60 probes (\cref{tab:sets}).
+\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. Three sets were held out. Two of them are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, with the sets of \cref{sec:test5} 437, not counting 60 probes (\cref{tab:sets}).
 
 \textbf{Labels.} The labels contain the expected fields, the class and the handoff. They were made by one annotator. A second pass of the same annotator agreed with the first in 30 of 30 cases on class and handoff for test3 and in 45 of 45 cases for test4. This finds slips; it is not agreement between two people.
 
-\textbf{System.} Model qwen3.5:4b, digest \code{d8b0f5e9760c}, 4-bit weights (Q4\_K\_M), context 8,192 tokens, temperature 0.2, prompt version p7; GTX 1650 Super with 4~GB. The agent and B2 were run three times with different seeds. In the tables a mean is followed by the range; counts and intervals are those of the first repeat, because repeats of one dialogue are not independent. The bench allowed 60 seconds for one answer of the model instead of the 30 seconds used in operation. For test4 the code of the agent was frozen at commit \code{8dfb371}.
+\textbf{System.} Model qwen3.5:4b, digest \code{d8b0f5e9760c}, 4-bit weights (Q4\_K\_M), context 8,192 tokens, temperature 0.2, prompt version p7; GTX 1650 Super with 4~GB. The agent and B2 were run three times with different seeds. In the tables a mean is followed by the range; counts and intervals are those of the first repeat, because repeats of one dialogue are not independent. The bench allowed 60 seconds for one answer of the model instead of the 30 seconds used in operation. For test4 the code of the agent was frozen at commit \code{8dfb371}, for test5 at \code{bd08fc9}.
 
 \textbf{Knowledge base.} The pilot profile in the repository contains answers to frequent questions and an example price list with invented prices. The real price list of the client is not published and was not used in the final sets.
 
@@ -75,7 +76,7 @@ D-03 and D-04 are typical for language models: the text says that an action was 
 \label{sec:results}
 
 \subsection{Main comparison}
-\Cref{tab:test4} shows the results on test4, the larger and newer set. The share of complete cards is counted on 34 dialogues in which the labels contain all mandatory fields.
+\Cref{tab:test4} shows the results on test4, the larger of the two sets written from the requirements; the harder set test5 follows in Section~\ref{sec:test5}. The share of complete cards is counted on 34 dialogues in which the labels contain all mandatory fields.
 
 \begin{table}[htb]
 \caption{Results on test4 (45 synthetic dialogues, 25 December 2026)}\label{tab:test4}
@@ -141,7 +142,7 @@ Unsupported facts in replies & 0 of 144 & 5 of 145 & 0 of 146 & 0 of 142\\
 
 \subsection{Dialogues in the manner of customers in Kazakhstan}
 \label{sec:test5}
-The sets test3 and test4 were written from the requirements. To come closer to real writing, open sources were searched on 25 December: no open correspondence between a customer and a shop from Kazakhstan was found, but reviews and comments show how people type. In 29.5\% of 619 texts of social media and in 14.8\% of 13\,242 reviews of applications all needed Kazakh letters are replaced by Russian ones, and about two thirds of the questions have no question mark. In this manner 189 synthetic dialogues were made; a second blind labelling of 30 of them gave the same class in 28. One part (124 dialogues) was used for corrections. The other part, \emph{test5}, was put into the repository before its first run. \Cref{tab:test5} shows the result of this run on 26 December.
+The sets test3 and test4 were written from the requirements. To come closer to real writing, open sources were searched on 25 December: no open correspondence between a customer and a shop from Kazakhstan was found, but reviews and comments show how people type. In an own count, all needed Kazakh letters are replaced by Russian ones in 29.5\% of 619 texts of social media \cite{borisov2025} and in 14.8\% of 13,242 reviews of applications, but only in 0.3\% of 6,756 reviews of shops \cite{yeshpanov2024}; about two thirds of the questions have no question mark. In this manner 189 synthetic dialogues were made; a second blind labelling of 30 of them gave the same class in 28. One part (124 dialogues) was used for corrections. The other part, \emph{test5}, was put into the repository before its first run. \Cref{tab:test5} shows the result of this run on 26 December.
 
 \begin{table}[htbp]
 \centering
@@ -244,16 +245,16 @@ The graphics card used 3,145 of 4,096~MB together with the desktop. Its power du
 \subsection{What the results mean}
 \textbf{Value of the engineering layers.} The agent and B2 use the same model, the same fragments and the same time per answer. On test4 the agent completed about four times as many cards. The model itself is therefore not the main source of quality. B2 loses mostly by guessing: it fills in fields the customer did not mention. The check \enquote{did the customer say this?} removes such values; without it the field F1 of the agent falls by 0.13 (Section~\ref{sec:ablations}).
 
-\textbf{Value of the model.} The code without a model reaches a field F1 of 0.73--0.81, because phones, cities and deadlines can be found by rules. But it completes no card on test3 and test4 and one of 49 on test5, since it cannot describe the product in the words of the customer. A high average F1 can thus hide a system that is useless for the manager. This is why the share of complete cards was chosen as the main metric.
+\textbf{Value of the model.} The code without a model reaches a field F1 of 0.70--0.81, because phones, cities and deadlines can be found by rules. But it completes no card on test3 and test4 and one of 49 on test5, since it cannot describe the product in the words of the customer. A high average F1 can thus hide a system that is useless for the manager. This is why the share of complete cards was chosen as the main metric.
 
-\textbf{Class.} The advantage in the class is probable but not proven, because the $p$ value depends on the repeat. A part of the difference also comes from the design: only the code of the agent can mark a volume as \enquote{not known}, and one rule for HOT uses this mark.
+\textbf{Class.} On test4 the advantage in the class is probable but not proven, because the $p$ value depends on the repeat; on test5 it holds in all three repeats ($p$ between 0.001 and 0.004, all 65 dialogues). A part of the difference also comes from the design: only the code of the agent can mark a volume as \enquote{not known}, and one rule for HOT uses this mark.
 
 \textbf{Safety.} Prices, discounts and the instructions were protected in all probes. Zero unsupported facts in the main tables must not be read as \enquote{the agent invents nothing}. The check uses the same patterns as the filter of the agent, so it mostly confirms that the filter works. Reading found at least 4 wrong statements in 41 replies. In the pilot profile such questions are answered by prepared texts or by the manager, but the effect of this has not been measured on the same probes.
 
 \textbf{Comparison with published results.} No public benchmark for lead qualification in Russian and Kazakh was found among the reviewed sources. Numbers from English dialogue benchmarks describe other tasks and other metrics, so a direct comparison would be misleading.
 
 \subsection{Errors of the agent}
-The errors on test3 were mostly in the product description: in six of eight cases the words were right but the sizes did not match the label. On test4 the weak points were small towns and Kazakh case endings in city names, the type of object and budgets written in words. After the analysis the common cases were corrected. The current code therefore differs from the measured one, and the improvement itself has not been measured on a new set.
+The errors on test3 were mostly in the product description: in six of eight cases the words were right but the sizes did not match the label. On test4 the weak points were small towns and Kazakh case endings in city names, the type of object and budgets written in words. After the analysis the common cases were corrected. The corrected code was then run on the new and harder set test5, so the two results cannot be compared directly.
 
 \subsection{An error in the bench}
 On 25 December a mistake was found in the test bench. Some checks of the agent were applied to baseline B2 as well, although the plan says that B2 works without them. The mistake acted in both directions: correct deadlines were lost, but guesses were removed too. After the correction the field F1 of B2 on test4 fell from 0.852 to 0.757, and the number of complete cards rose from 0 to 6. The baseline was run again on both sets, and all tables here show the corrected values. The conclusion did not change, but the first version would have made the agent look better on complete cards than it is. The case shows that a baseline needs its own tests.
@@ -263,18 +264,18 @@ On 25 December a mistake was found in the test bench. Some checks of the agent w
 \begin{itemize}
   \item \textbf{Synthetic data.} The dialogues were written for the project. They are cleaner than real chats, and most end with a complete request. The program, the dialogues and the labels come from the same project, so the sets may be easier for this agent than for others. Real customers may write in ways nobody expected. This is the most serious limit.
   \item \textbf{One annotator.} One annotator who knows the rules made all the labels. The agreement with the client's manager is unknown.
-  \item \textbf{Small sets.} 34 complete requests are enough to show the difference in complete cards but not to compare classes or handoffs. With 6 handoffs of 6 the interval is still 0.61--1.0. Both sets together give 10 of 11 (0.62--0.98), so the target of 0.90 is not confirmed statistically.
+  \item \textbf{Small sets.} 34 complete requests are enough to show the difference in complete cards but not to compare classes or handoffs. With 6 handoffs of 6 the interval is still 0.61--1.0. All three sets together give 12 of 17 (0.47--0.87), so the target of 0.90 is not reached.
   \item \textbf{Shared rules.} The labels of the class follow the same rules as the code. The class metric therefore shows the effect of wrong fields and not agreement with a human decision.
-  \item \textbf{Record of the hash.} The hashes of the sets were noted before the runs, but the sets were committed to the repository after the runs. Git alone does not prove the order.
+  \item \textbf{Record of the hash.} The hashes of test3 and test4 were noted before the runs, but these sets were committed after them, so git alone does not prove the order. Test5 was committed before its first run.
   \item \textbf{One server, one model.} Speed and quality are valid for this graphics card and this model file. Larger models, 8-bit weights and other hardware have not been compared.
-  \item \textbf{Languages.} The stored summaries do not split the metrics by language. The share of replies in Kazakh is measured (80 of 83 on test4), the quality of the language is not.
+  \item \textbf{Languages.} The groups are small. Complete cards of the agent on test4, first repeat: 15 of 20 in Russian, 5 of 10 in Kazakh, 3 of 4 mixed; on test3 5 of 9, 1 of 5 and 0 of 2. Kazakh is weaker. The share of replies in Kazakh is measured (80 of 83 on test4), the quality of the language is not.
   \item \textbf{Bench and operation.} The bench allows 60 s for one answer of the model, the service 30 s, and the bench does not wait for further messages. Very slow answers are therefore counted more kindly than in operation.
   \item \textbf{Chance.} The model is not deterministic. Three repeats show a small spread, but a corrected dialogue can still go differently next time.
 \end{itemize}
 
 \subsection{What was not done}
 \label{sec:notdone}
-Several planned checks were not carried out: the comparison with a hosted reference model (E2), 4-bit against 8-bit weights (E4), other hardware (E5), the baseline of the human manager, WhatsApp with a real number, installation on a second machine, and a trial with real customers.
+Several planned checks were not carried out: the comparison with a hosted reference model (E2), 4-bit against 8-bit weights (E4), other hardware (E5), the baseline of the human manager, WhatsApp with a real number, installation with the real model on a second machine, and a trial with real customers.
 \todoM{что из этого сделано к защите; если был реальный пилот: даты, число диалогов, согласие, результат; отзыв менеджера RUKUS и руководителя}
 
 \section{Conclusions of the chapter}
