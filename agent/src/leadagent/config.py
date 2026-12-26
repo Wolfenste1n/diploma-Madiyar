@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     personal_data_days: int = 365
     # Short messages sent one after another are answered together after so many seconds of silence (0 = one by one).
     join_messages_s: float = 0
+    # One customer may ask the model so many times an hour; then a person is called (0 = no limit).
+    max_messages_per_hour: int = 60
 
     # Language model (local Ollama)
     llm_base_url: str = "http://localhost:11434"

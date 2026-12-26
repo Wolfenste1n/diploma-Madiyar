@@ -61,7 +61,7 @@ The syllabus asks to consider accessibility where relevant. Customers use Telegr
 | A06 Insecure Design | Model without tools; state machine; risk register | docs/23, 25 | Covered by design |
 | A07 Authentication Failures | Login code of at least 8 characters, limited attempts, comparison in constant time | `test_short_code_switches_login_off`, `test_login_is_limited_and_can_be_taken_back` | Covered; the admin token is compared in constant time too (DIP-44) |
 | A08 Software or Data Integrity Failures | WhatsApp signature; new price list is tested before the switch; migrations | `test_signature`, `test_ingest_failed_smoke_keeps_live_version` | Covered; no signed release |
-| A09 Security Logging and Alerting Failures | Traces, `/metrics`, notes to the manager about failures | `test_metrics` | Partial: no alert for failed admin logins |
+| A09 Security Logging and Alerting Failures | Traces, `/metrics`, notes to the manager about failures; a note after three wrong login codes or admin tokens within an hour (DIP-53) | `test_metrics`, `test_alarm_after_several_failures_once_an_hour`, `test_wrong_admin_token_is_reported_to_the_managers` | Covered for the agent; the logs of the server itself are not collected anywhere else |
 | A10 Mishandling of Exceptional Conditions | Timeouts, retries, handoff, stored notes | `test_reliability.py`, `test_llm_unavailable_hands_off_politely` | Covered |
 
 ## 26.6 OWASP Top 10 for LLM Applications 2025
@@ -77,7 +77,7 @@ The syllabus asks to consider accessibility where relevant. Customers use Telegr
 | LLM07 System Prompt Leakage | Control word in the prompt; a reply that contains it is blocked | `test_canary_leak_is_blocked` | Covered |
 | LLM08 Vector and Embedding Weaknesses | Separate stack and collection for each client; similarity limit | `test_ingest_switches_alias_and_keeps_two_versions` | Covered; `MIN_SCORE` not tuned (E3) |
 | LLM09 Misinformation | Prices by code, reply checks, "the manager will clarify" | `test_unsupported_claim_and_stale_question`; share of replies with unsupported facts in docs/22 section 22.6 | Partial: invented properties are not detected |
-| LLM10 Unbounded Consumption | Limits for output, context, history and time; one job at a time | `NUM_PREDICT`, `LLM_TIMEOUT_S` in docs/13 | Partial: no limit of messages per customer |
+| LLM10 Unbounded Consumption | Limits for output, context, history and time; one job at a time; `MAX_MESSAGES_PER_HOUR` for one customer (DIP-53) | `NUM_PREDICT`, `LLM_TIMEOUT_S` in docs/13; `test_over_the_limit_the_model_is_not_asked_and_the_manager_is_called_once` | Covered for one customer; many accounts at once can still fill the queue (docs/15) |
 
 ## 26.7 Requirements of the Republic of Kazakhstan
 

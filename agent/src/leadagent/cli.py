@@ -63,7 +63,7 @@ async def _telegram() -> None:
     from leadagent.container import build_container
     from leadagent.core.customer_commands import MENU as CUSTOMER_MENU
     from leadagent.core.customer_commands import handle_customer_command
-    from leadagent.core.manager_access import ManagerAccess
+    from leadagent.core.manager_access import LoginAlarm, ManagerAccess
     from leadagent.core.manager_commands import HELP as MANAGER_HELP
     from leadagent.core.manager_commands import MENU as MANAGER_MENU
     from leadagent.core.manager_commands import handle_command
@@ -85,6 +85,7 @@ async def _telegram() -> None:
     access = ManagerAccess(s.manager_telegram_chat_id, os.environ.get("MANAGER_LOGIN_CODE", "").strip(),
                            Path(os.environ.get("MANAGERS_FILE", "/app/data/telegram_managers.txt")))
     company = str(c.rules.company.get("name") or "компании")
+    alarm = LoginAlarm()
 
     async def manager_menu(chat_id: str) -> None:
         try:
@@ -123,6 +124,9 @@ async def _telegram() -> None:
                         f"Если это не ваш сотрудник, отключите его: /kick {chat[-4:]}")))
             else:
                 await tell(OutboundMessage(chat_id=chat, text="Не получилось войти. Проверьте код или спросите администратора."))
+                if access.code and (count := alarm.failed()):
+                    await c.notifier.notify(f"Неудачные попытки войти в бота как менеджер: {count} за час, последняя из чата ***{chat[-4:]}. "
+                                            "Если это не ваш сотрудник, смените код MANAGER_LOGIN_CODE на сервере.")
             return
         if words[:1] == ["/logout"] and chat in access.ids:
             left = access.logout(chat)

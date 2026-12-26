@@ -73,6 +73,7 @@ All settings are environment variables in `.env` (example with placeholders: `ag
 | `QUALIFICATION_CONFIG` | Business rules of the client | `config/qualification.yaml` |
 | `RETENTION_DAYS` | Days after which messages and traces of finished or abandoned conversations are deleted | `90` |
 | `JOIN_MESSAGES_S` | Seconds of silence after which short messages sent one after another are answered together; the pause is shorter after a message that looks finished (a question, a phone, five words or more); `0` answers each one. With PostgreSQL the model already works during the pause | `2.5` |
+| `MAX_MESSAGES_PER_HOUR` | Messages of one customer within an hour that the agent answers; then the customer and the manager are told once and the agent is silent until the hour is over. The messages are stored. Chats that a person has taken over are not limited; `0` switches the limit off | `60` |
 | `PERSONAL_DATA_DAYS` | Days without a message after which the name, the phone, the chat number and, in the lead card, the company and the quotes of the customer (terms, wishes) are erased; product, amount and class stay for statistics; `0` switches it off | `365` |
 | `ADMIN_TOKEN` | Token for admin endpoints; in production at least 16 characters, otherwise the API does not start | secret |
 | `DEMO_UI` | Test chat page at `/` | `true` |

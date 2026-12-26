@@ -10,7 +10,7 @@ import asyncio
 import logging
 import re
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -65,6 +65,7 @@ from leadagent.core.phrases import (
     RETRY_AFTER_ERROR,
     SAME_AGAIN,
     SAME_UNKNOWN,
+    TOO_MANY,
     WHAT_TO_FIX,
     _kazakh_text_ok,
     _own_gender,
@@ -87,6 +88,8 @@ from leadagent.retrieval.store import Chunk
 from leadagent.timeutil import utcnow
 
 log = logging.getLogger(__name__)
+
+LIMIT_WINDOW = timedelta(hours=1)  # MAX_MESSAGES_PER_HOUR
 
 
 class Engine(CardFields):
@@ -139,7 +142,7 @@ class Engine(CardFields):
             if restarted:
                 result.flags.append(restarted)
             msg.processed_at = utcnow()
-            if (turn.sync_reason is None and self.progressive_crm and "after_done" not in result.flags
+            if (turn.sync_reason is None and self.progressive_crm and not {"after_done", "too_many"} & set(result.flags)
                     and self._is_inquiry(dict(lead.fields or {}), msg.body or "")):
                 # The CRM card follows the dialogue: fields, class, stage and the conversation after every message.
                 turn.sync_reason = "progress"
@@ -341,6 +344,29 @@ class Engine(CardFields):
             res.reply = reply
         return res
 
+    async def _too_many(self, t: _Turn) -> bool:
+        """The customer has used up his messages of this hour. Counted for the contact, so /new does not help."""
+        limit = self.options.max_messages_per_hour
+        if limit <= 0 or t.msg.created_at is None:
+            return False
+        count = (await t.s.execute(select(func.count()).select_from(Message).join(Conversation, Message.conversation_id == Conversation.id).where(
+            Conversation.contact_id == t.contact.id, Message.direction == "in",
+            Message.created_at > t.msg.created_at - LIMIT_WINDOW, Message.created_at <= t.msg.created_at))).scalar_one()
+        return int(count) > limit
+
+    async def _over_limit(self, t: _Turn, res: TurnResult, text: str) -> TurnResult:
+        """The customer and the managers are told once an hour; the messages stay in the conversation."""
+        res.state = State(t.conv.state)
+        res.flags.append("too_many")
+        told = (await t.s.execute(select(Message.id).join(Conversation, Message.conversation_id == Conversation.id).where(
+            Conversation.contact_id == t.contact.id, Message.kind == "limit", Message.created_at > t.msg.created_at - LIMIT_WINDOW).limit(1))).first()
+        if told is None:
+            await self._tell(t, self._customer_wrote(t, text, f"Клиент прислал больше {self.options.max_messages_per_hour} сообщений за час, "
+                                                              "бот ему пока не отвечает. Посмотрите переписку"))
+            res.reply = self.rules.msg("too_many_messages", t.language) or TOO_MANY.get(t.language) or TOO_MANY["ru"]
+            await self._send(t, res.reply, False, kind="limit")
+        return res
+
     # ======================================================================= turn
     async def _process(self, t: _Turn) -> TurnResult:
         res = TurnResult(conversation_id=t.conv.id)
@@ -406,6 +432,9 @@ class Engine(CardFields):
             await self._tell(t, self._customer_wrote(t, text, "Бот в этом чате остановлен, клиент пишет"))
             res.state = state
             return res
+
+        if await self._too_many(t):
+            return await self._over_limit(t, res, text)
 
         first_turn = state == State.NEW
         if state == State.NEW:
@@ -1150,7 +1179,7 @@ class Engine(CardFields):
             await t.pause.over()
         await self.notifier.notify(text)
 
-    async def _send(self, t: _Turn, text: str, ask_phone: bool, choices: list[str] | None = None) -> None:
+    async def _send(self, t: _Turn, text: str, ask_phone: bool, choices: list[str] | None = None, kind: str = "text") -> None:
         """Send the reply. A channel error does not lose the turn: the lead data is still saved
         and the manager is told that the customer did not get an answer."""
         if t.pause:
@@ -1175,7 +1204,6 @@ class Engine(CardFields):
             t.disclosed = True
         sender = self.senders.get(t.contact.channel)
         out_id = None
-        kind = "text"
         if sender is not None:
             msg = OutboundMessage(chat_id=t.contact.external_chat_id, text=text,
                                   ask_phone=ask_phone and t.contact.channel == "telegram", choices=choices or [])

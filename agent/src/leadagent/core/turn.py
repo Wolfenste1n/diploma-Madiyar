@@ -30,6 +30,7 @@ class EngineOptions:
     max_history: int = 6
     analysis: bool = False             # a short private analysis before the reply (JSON field "analysis")
     max_reply_chars: int = 700
+    max_messages_per_hour: int = 0     # of one customer; 0 = no limit (evaluation)
 
 
 @dataclass
