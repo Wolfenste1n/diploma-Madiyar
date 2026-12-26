@@ -70,6 +70,7 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-37 | "Отменяйте, брат уже привёз" after the acceptance | Class COLD, a note to the manager | The class stayed HOT | Medium | `test_cancel_after_the_request_is_accepted` |
 | D-38 | "salem", "Аға" at the beginning; "87… Alibek" | The name is Alibek | "Salem" and "Аға" were stored as names | Medium | `test_address_word_is_not_a_name_and_the_name_next_to_the_phone_wins`, `test_brands_and_names_in_latin_letters` |
 | D-39 | An offer of easy money | A short answer, nothing in the card | Questions about materials, class HOT | Low | `test_easy_money_gets_no_questions_about_materials`; `spam_patterns` in the client file |
+| D-40 | "na sleduyushei nedele", "na sledushei nedele", "v pyatnicu" | "на следующей неделе", "в пятницу" in the card | The class of the deadline was found, the card did not show the words of the customer | Low | `test_next_week_in_many_spellings`, `test_card_has_the_words_of_the_customer`; towns and goods stay as they are: `test_no_word_of_the_profile_becomes_a_word_of_time` |
 
 ## 21.3 What the checks do not show
 
