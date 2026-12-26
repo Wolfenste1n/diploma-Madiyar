@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
 from leadagent.container import Container
-from leadagent.core.service import join_quick_messages
+from leadagent.core.service import answer_early, join_quick_messages
 from leadagent.db.models import Contact, Conversation, Message
 from leadagent.jobs.followup import run_followups
 from leadagent.jobs.retention import run_retention
@@ -32,6 +32,9 @@ class Worker:
     def __init__(self, c: Container, concurrency: int = 1) -> None:
         self.c = c
         self.concurrency = concurrency
+        # The model starts during the pause for quick messages. Not on SQLite: while a turn is open there, no other
+        # connection can store the next message, so the agent waits first.
+        self.early_start = not c.settings.is_sqlite()
         self._stop = asyncio.Event()
         self.processed = 0
         self.failed = 0
@@ -47,8 +50,11 @@ class Worker:
         key = job.get("conversation_id") or job["message_id"]
         try:
             async with self.c.queue.lock(key):
-                message_id = await join_quick_messages(self.c.sessionmaker, uuid.UUID(job["message_id"]), self.c.settings.join_messages_s)
-                await self.c.engine.handle_message(message_id)
+                message_id, quiet_s = uuid.UUID(job["message_id"]), self.c.settings.join_messages_s
+                if self.early_start and quiet_s > 0:
+                    await answer_early(self.c.sessionmaker, message_id, quiet_s, self.c.engine.handle_message)
+                else:
+                    await self.c.engine.handle_message(await join_quick_messages(self.c.sessionmaker, message_id, quiet_s))
             self.processed += 1
         except Exception:
             attempts = int(job.get("attempts", 0)) + 1

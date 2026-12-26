@@ -79,7 +79,7 @@ from leadagent.core.prompt import (
 )
 from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules
 from leadagent.core.state_machine import FINAL_STATES, Event, InvalidTransition, State, can, next_state
-from leadagent.core.turn import EngineOptions, Said, TurnResult, _LLMOutcome, _Turn
+from leadagent.core.turn import EngineOptions, QuietPause, Said, TurnResult, _LLMOutcome, _Turn
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
 from leadagent.llm.base import ChatMessage, LLMClient, LLMResult
 from leadagent.retrieval.retriever import Retriever
@@ -118,7 +118,10 @@ class Engine(CardFields):
         self.canary = new_canary()
 
     # ======================================================================= entry
-    async def handle_message(self, message_id: uuid.UUID) -> TurnResult:
+    async def handle_message(self, message_id: uuid.UUID, pause: QuietPause | None = None) -> TurnResult:
+        """One turn. With `pause` the model works while the agent still waits for further messages: before the first
+        reply or note the pause must be over. If the customer has added something, the pause raises an exception,
+        the transaction is rolled back and nothing of this turn is left."""
         async with self.sessionmaker() as s:
             msg = await s.get(Message, message_id)
             if msg is None or msg.direction != "in" or msg.processed_at is not None:
@@ -130,7 +133,7 @@ class Engine(CardFields):
             conv, restarted = await self._fresh_conversation(s, conv, msg)
             lead = await self._lead_for(s, conv)
             history = await self._history(s, conv.id, exclude=msg)
-            turn = _Turn(s=s, msg=msg, conv=conv, contact=contact, lead=lead, history=history)
+            turn = _Turn(s=s, msg=msg, conv=conv, contact=contact, lead=lead, history=history, pause=pause)
             fields_before, class_before = dict(lead.fields or {}), lead.qualification
             result = await self._process(turn)
             if restarted:
@@ -304,7 +307,7 @@ class Engine(CardFields):
         known = self.rules.quick_answer(text, t.language) if self._about_done(text) else ""
         if reason != "complaint" and t.conv.state == State.DONE and self._cancels(text, dict(t.lead.fields or {})):
             # "Отменяйте, брат уже привёз" after "Заявка принята": nobody should call for nothing.
-            await self.notifier.notify(self._customer_wrote(t, text, "Клиент отказался от принятой заявки"))
+            await self._tell(t, self._customer_wrote(t, text, "Клиент отказался от принятой заявки"))
             t.lead.fields = {**(t.lead.fields or {}), "asks_terms": f"клиент отказался: «{' '.join(text.split())[:100]}»"}
             t.lead.qualification = "COLD"
             t.sync_reason = "updated"
@@ -328,7 +331,7 @@ class Engine(CardFields):
                     t.s.add(Handoff(conversation_id=t.conv.id, reason=reason))
                     res.state, res.handoff_reason = State.HANDOFF, reason
                 head = "Жалоба после принятой заявки" if reason == "complaint" else "Клиент просит менеджера, заявка уже принята"
-            await self.notifier.notify(self._customer_wrote(t, text, head))
+            await self._tell(t, self._customer_wrote(t, text, head))
             if t.msg.kind == "unsupported":
                 await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
             reply = (self.rules.msg("handoff", t.language) if reason else "") or (
@@ -356,14 +359,14 @@ class Engine(CardFields):
             if await self._manager_answered_at(t.s, t.conv) is not None:
                 res.state = state
                 res.flags.append("manager_talks")
-                await self.notifier.notify(self._customer_wrote(t, text, "Клиент ответил вам"))
+                await self._tell(t, self._customer_wrote(t, text, "Клиент ответил вам"))
                 if t.msg.kind == "unsupported":
                     await self.notifier.forward_file(t.msg.channel, t.msg.channel_message_id)
                 return res
             return await self._after_done(t, res, text)
 
         if state == State.HANDOFF:
-            await self.notifier.notify(self._customer_wrote(t, text, "Клиент написал в чат на ручной обработке"))
+            await self._tell(t, self._customer_wrote(t, text, "Клиент написал в чат на ручной обработке"))
             res.state = state
             res.flags.append("handoff_active")
             if t.msg.kind == "unsupported":
@@ -400,7 +403,7 @@ class Engine(CardFields):
                 if number:
                     paused_fields["phone"] = t.contact.phone = number
                 return await self._handoff(t, res, reason, paused_fields)
-            await self.notifier.notify(self._customer_wrote(t, text, "Бот в этом чате остановлен, клиент пишет"))
+            await self._tell(t, self._customer_wrote(t, text, "Бот в этом чате остановлен, клиент пишет"))
             res.state = state
             return res
 
@@ -515,7 +518,8 @@ class Engine(CardFields):
             outcome = _LLMOutcome(ModelOutput(lead=LeadFields(), confidence=1.0), LLMResult(), 0, None, True)
         else:
             messages = build_messages(self.rules, ctx, canary, self.options.analysis)
-            outcome = await self._call_llm(messages)
+            call = self._call_llm(messages)
+            outcome = await (t.pause.during(call) if t.pause else call)
             res.schema_valid_first_try = outcome.valid_first_try
             res.latency_ms = outcome.result.latency_ms
         trace = self._trace(t, outcome, chunks, res.flags)
@@ -951,7 +955,7 @@ class Engine(CardFields):
         res.choices = self._offered(t, text, fields, State(state))
         await self._send(t, _own_gender(text), ask_phone, res.choices)
         if "question_to_manager" in res.flags and self.rules.model_handoff == "soft":
-            await self.notifier.notify(self._customer_wrote(t, t.msg.body or "", "Вопрос клиента, на который бот не ответил"))
+            await self._tell(t, self._customer_wrote(t, t.msg.body or "", "Вопрос клиента, на который бот не ответил"))
         res.state, res.reply, res.ask_phone = state, text, ask_phone
         res.fields, res.qualification, res.missing = dict(t.lead.fields), t.lead.qualification, list(t.lead.missing_fields)
         return res
@@ -1029,7 +1033,7 @@ class Engine(CardFields):
         res.flags.append("grievance")
         said = any(d == "out" and self.rules.msg("grievance", t.language) in (body or "") for d, body in t.history)
         if not said:
-            await self.notifier.notify(self._customer_wrote(t, text, "Клиент недоволен прошлым разом"))
+            await self._tell(t, self._customer_wrote(t, text, "Клиент недоволен прошлым разом"))
         self._add_wish(fields, f"недоволен: «{' '.join(text.split())[:120]}»")
         asked = self.rules.next_field_to_ask(fields)
         lead_in = self.rules.msg("grievance_again" if said else "grievance", t.language) or self.rules.msg("grievance", t.language)
@@ -1042,7 +1046,7 @@ class Engine(CardFields):
         t.forced_class = "COLD"
         fields["asks_terms"] = f"клиент отказался: «{' '.join(text.split())[:100]}»"
         t.conv.closed_at = utcnow()
-        await self.notifier.notify(self._customer_wrote(t, text, "Клиент отказался от заявки"))
+        await self._tell(t, self._customer_wrote(t, text, "Клиент отказался от заявки"))
         return await self._reply(t, res, self.rules.msg("cancelled", t.language), fields,
                                  next_state(State(t.conv.state), Event.CANCELLED))
 
@@ -1140,9 +1144,17 @@ class Engine(CardFields):
         t.lead.qualification = label
         t.lead.schema_version = SCHEMA_VERSION
 
+    async def _tell(self, t: _Turn, text: str) -> None:
+        """A note to the managers about this message."""
+        if t.pause:
+            await t.pause.over()
+        await self.notifier.notify(text)
+
     async def _send(self, t: _Turn, text: str, ask_phone: bool, choices: list[str] | None = None) -> None:
         """Send the reply. A channel error does not lose the turn: the lead data is still saved
         and the manager is told that the customer did not get an answer."""
+        if t.pause:
+            await t.pause.over()
         if not any(d == "out" for d, _ in t.history) and not t.disclosed and self.rules.msg("welcome"):
             # A configured welcome (who answers, the price list file) goes first as its own message.
             t.disclosed = True
