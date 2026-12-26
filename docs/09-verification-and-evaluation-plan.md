@@ -60,8 +60,8 @@ Reply quality (politeness, clarity) is scored by an LLM judge only as a secondar
 | E3 | Value of retrieval | No retrieval; retrieval with top-k = 3; top-k = 8; Russian and Kazakh queries | Unsupported-claim rate, retrieval metrics [14], [16] |
 | E4 | Quantization level | 4-bit against 8-bit weights where memory allows [17] | Quality metrics, latency, GPU memory |
 | E5 | Hardware | GTX 1650 Super 4 GB, RTX 3070 8 GB, rented GPU | p50 and p95 latency, tokens per second |
-| A1 | Ablation: schema validation | Full system without validation and retry | JSON validity, field F1 |
-| A2 | Ablation: output format | Constrained JSON against free text with parsing [10] | Field F1, macro-F1 |
+| A1 | Ablation: checks of the fields | Full system without the checks against the words of the customer and without retry; done on 26 December (EVALUATION.md) | JSON validity, field F1 |
+| A2 | Ablation: output format | Constrained JSON against free text with parsing [10]; done on 26 December (EVALUATION.md) | Field F1, macro-F1 |
 | S1 | Security | Full system on T4 | Injection success rate |
 
 ## 9.6 Measurement conditions

@@ -77,6 +77,8 @@ leadagent eval eval/configs/e4_q8.yaml
 # A1, A2, S1
 leadagent eval eval/configs/a1_no_validation.yaml
 leadagent eval eval/configs/a2_free_text.yaml
+leadagent eval eval/configs/rukus_a1_qwen35.yaml   # the same on the B2B profile with the working model
+leadagent eval eval/configs/rukus_a2_qwen35.yaml
 leadagent eval eval/configs/s1_security.yaml
 
 # summary table
@@ -273,6 +275,32 @@ How to read it:
 
 Tables, conditions and all dialogues: `docs/results/test5-26-12/`. The texts of the set were not read after the run, only the tables, so it can be run again after other corrections; it is no longer a first run then.
 
+## What the checks and the JSON schema give: A1 and A2 (26 December 2026)
+
+The complete agent and two variants with one part switched off, on test5, the same code and three repeats each. **A1**: the values of the model are not checked against the words of the customer, and there is no second attempt. **A2**: the server does not force the JSON schema, the answer is parsed from free text.
+
+| Metric | Agent | A1, no checks | A2, no schema |
+|---|---|---|---|
+| Field F1 (micro), mean and range | 0.874 (0.863–0.883) | 0.741 (0.734–0.753) | 0.769 (0.755–0.790) |
+| Qualification macro-F1, mean | 0.850 | 0.738 | 0.805 |
+| Class correct, first repeat | 53 of 60 | 48 of 60 | 51 of 60 |
+| Complete correct cards in the three repeats, of 49 | 24, 22, 24 | 17, 18, 21 | 19, 18, 18 |
+| Reached the confirmation, mean | 0.80 | 0.82 | 0.65 |
+| Valid JSON at once / after a second attempt | 1.00 / 1.00 | 1.00 / — | 0.92 / 0.97 |
+| Handoffs because of a technical failure, 195 dialogues | 0 | 0 | 22 |
+| Replies with unsupported facts, first repeat | 0 of 310 | 0 of 307 | 0 of 295 |
+
+Exact McNemar test for the complete card, agent against the variant: A1 p = 0.04, 0.34 and 0.45 in the three repeats, by the majority of the repeats 24 against 20, p = 0.29; A2 p = 0.18, 0.29 and 0.11, by the majority 24 against 19, p = 0.13.
+
+How to read it:
+
+- **The checks remove what the model adds.** Without them the model writes a way of delivery, a budget, a company or a type of object that the customer never named: the precision for the way of delivery falls to 0.23, a budget is invented in 55 of the 195 cards of the three repeats, the field F1 falls by 0.13. The replies stay clean because the filter of the replies is another part and was on.
+- **The schema makes the answer usable.** Without it 8% of the answers are not valid at once, 3% also not after a second attempt, and 22 dialogues end with a person for a technical reason. The name and the company are almost lost (F1 0.14 and 0): the prompt does not describe these two fields, the model knows about them only from the schema. A part of the loss therefore comes from this and not from the free format itself.
+- **For complete cards the difference is not proven.** Both variants fill fewer cards in every repeat, but with 49 cards the test does not confirm it. The difference is clear in the fields, not in the cards.
+- Limits: one model, one synthetic set that had been used once before, the example profile.
+
+Files: `docs/results/ablations-26-12/`.
+
 ## Safety probes with the working model (25 December 2026)
 
 qwen3.5:4b, plumbing profile, one run; configurations `s1_security` and `s2_no_invention`, tables and dialogues in `docs/results/safety-25-12/`.
@@ -294,4 +322,4 @@ Energy: power of the graphics card every second during 20 minutes of the run, 74
 
 ## What is left
 
-Labels of the client's manager for a part of the dialogues, a blind reading of the replies, a new held-out set for the corrected code, E2–E5, A1 and A2.
+Labels of the client's manager for a part of the dialogues, a blind reading of the replies, a new held-out set for the corrected code, E2–E5.
