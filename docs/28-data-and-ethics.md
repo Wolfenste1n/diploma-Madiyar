@@ -54,7 +54,7 @@ The customer uses his own messenger, so text size, contrast and screen reader su
 
 Not supported: voice messages (the customer is asked to write), sign language, reading of photos.
 
-The test chat page is a tool of the administrator and is not shown to customers. Reviewed on 25 December against the criteria of WCAG 2.2 level AA that apply to it: labels of the fields, order of headings, visible keyboard focus, a live region for new messages, layout on a narrow screen, contrast (text 4.9:1 or higher, borders of the fields 3.6:1). A test with a screen reader was not made.
+The test chat page is a tool of the administrator and is not shown to customers. Checked on 27 December 2026 in Chrome 159 with prepared answers: axe-core 4.14.1 found no violations. Measurements found errors that the tool does not see, and they were corrected: overflow on a screen of 320 px, a new answer outside the screen at 200% zoom, no language mark on Kazakh messages, no visible labels for two fields. Contrast of text is 4.9:1 or higher, borders of the fields 3.6:1. At 400% zoom in a low window the message field is partly cut off. A test with a screen reader or with users was not made.
 
 ## 28.6 Permissions
 

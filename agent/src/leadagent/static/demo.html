@@ -7,40 +7,47 @@
 <style>
   :root { --bg:#f6f6f3; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d8d2; --me:#e6efe6; --bot:#ffffff; --accent:#2f5d50; --edge:#82817b; }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; font:15px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
   header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   header h1 { margin:0 auto 0 0; font-size:inherit; }
   input, button, textarea { font:inherit; }
+  header label { display:inline-flex; flex-wrap:wrap; gap:4px 8px; align-items:center; font-size:13px; }
   input { padding:6px 8px; border:1px solid var(--edge); border-radius:6px; background:#fff; }
+  header input { font-size:15px; }
+  ::placeholder { color:var(--muted); opacity:1; }
   button { padding:6px 12px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; cursor:pointer; }
   :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   button.secondary { background:#fff; color:var(--accent); }
-  main { display:grid; grid-template-columns: 1fr 320px; gap:0; height:calc(100vh - 61px); }
-  #log { flex:1; overflow-y:auto; padding:16px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:0; flex:1; min-height:0; }
+  #log { flex:1; overflow-y:auto; padding:16px; position:relative; }
+  #log:focus-visible { outline-offset:-3px; }
+  .msg, pre { overflow-wrap:anywhere; }
+  #wait { min-height:18px; margin:4px 16px; }
   .msg { max-width:70%; margin:6px 0; padding:8px 12px; border-radius:10px; white-space:pre-wrap; border:1px solid var(--line); }
   .in { background:var(--me); margin-left:auto; }
-  .out { background:var(--bot); }
+  .out, .sys { background:var(--bot); }
   .meta { font-size:12px; color:var(--muted); margin:2px 0 10px; }
   form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); }
-  form input { flex:1; }
+  form input { flex:1; min-width:0; }
   aside { border-left:1px solid var(--line); padding:16px; overflow-y:auto; background:#fff; }
   aside h2 { margin:0 0 8px; font-size:14px; }
   pre { font-size:12px; background:var(--bg); padding:8px; border-radius:6px; white-space:pre-wrap; }
   .chatcol { display:flex; flex-direction:column; min-height:0; }
-  @media (max-width: 800px) { main { grid-template-columns: 1fr; height:auto; } #log { min-height:50vh; } aside { border-left:0; border-top:1px solid var(--line); } }
+  @media (max-width: 800px) { body { height:auto; } main { grid-template-columns:minmax(0,1fr); } #log { flex:none; height:50vh; } aside { border-left:0; border-top:1px solid var(--line); } }
 </style>
 </head>
 <body>
 <header>
   <h1>LeadAgent — тестовый чат</h1>
-  <label class="sr" for="token">Токен администратора</label><input id="token" placeholder="ADMIN_TOKEN" type="password" size="14">
-  <label class="sr" for="chat">Номер чата</label><input id="chat" placeholder="chat id" value="demo-1" size="10">
+  <label>Токен администратора <input id="token" type="password" size="14"></label>
+  <label>Номер чата <input id="chat" value="demo-1" size="10"></label>
   <button class="secondary" id="newchat" type="button">Новый чат</button>
 </header>
 <main>
   <div class="chatcol">
     <div id="log" role="log" aria-live="polite" aria-label="Переписка" tabindex="0"></div>
+    <p id="wait" class="meta" role="status"></p>
     <form id="f"><label class="sr" for="t">Сообщение клиента</label><input id="t" placeholder="Сообщение клиента…" autocomplete="off"><button>Отправить</button></form>
   </div>
   <aside aria-label="Карточка лида"><h2>Карточка лида</h2><pre id="lead">—</pre><h2>Служебное</h2><pre id="info">—</pre></aside>
@@ -50,27 +57,30 @@ const $ = (id) => document.getElementById(id);
 try { $("token").value = sessionStorage.getItem("la_token") || ""; } catch (e) {}
 function add(text, cls, meta) {
   const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text;
-  const who = document.createElement("span"); who.className = "sr"; who.textContent = cls === "in" ? "Клиент: " : "Агент: "; d.prepend(who); $("log").appendChild(d);
+  if (/[әғқңөұүһі]/i.test(text)) d.lang = "kk";
+  const who = document.createElement("span"); who.className = "sr"; who.lang = "ru"; who.textContent = { in: "Клиент: ", out: "Агент: " }[cls] || "Система: "; d.prepend(who); $("log").appendChild(d);
   if (meta) { const m = document.createElement("div"); m.className = "meta"; m.textContent = meta; m.style.textAlign = cls === "in" ? "right" : "left"; $("log").appendChild(m); }
   $("log").scrollTop = $("log").scrollHeight;
 }
-$("newchat").onclick = () => { $("chat").value = "demo-" + Math.random().toString(36).slice(2, 7); $("log").innerHTML = ""; $("lead").textContent = "—"; $("info").textContent = "—"; };
+$("newchat").onclick = () => { $("chat").value = "demo-" + Math.random().toString(36).slice(2, 7); $("log").innerHTML = ""; $("lead").textContent = "—"; $("info").textContent = "—"; $("wait").textContent = "Начат новый чат " + $("chat").value; $("t").focus(); };
 $("f").onsubmit = async (e) => {
   e.preventDefault();
   const text = $("t").value.trim(); if (!text) return;
   try { sessionStorage.setItem("la_token", $("token").value); } catch (e) {}
   add(text, "in"); $("t").value = "";
+  $("wait").textContent = "Агент готовит ответ…";
   const started = performance.now();
   try {
     const r = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Token": $("token").value }, body: JSON.stringify({ chat_id: $("chat").value, text }) });
     const j = await r.json();
-    if (!r.ok) { add("Ошибка: " + (j.detail || r.status), "out"); return; }
+    if (!r.ok) { add("Ошибка: " + (j.detail || r.status), "sys"); return; }
     const secs = ((performance.now() - started) / 1000).toFixed(1);
     if (j.reply) add(j.reply, "out", `${j.state} · ${secs} с` + (j.handoff_reason ? ` · передано менеджеру: ${j.handoff_reason}` : ""));
-    else add("(агент не отвечает: чат у менеджера)", "out", j.state);
+    else add("(агент не отвечает: чат у менеджера)", "sys", j.state);
     $("lead").textContent = JSON.stringify({ класс: j.qualification, не_хватает: j.missing_fields, ...j.lead }, null, 2);
     $("info").textContent = JSON.stringify({ state: j.state, flags: j.flags, conversation_id: j.conversation_id, llm_ms: j.latency_ms }, null, 2);
-  } catch (err) { add("Сеть недоступна: " + err, "out"); }
+  } catch (err) { add("Сеть недоступна: " + err, "sys"); }
+  finally { $("wait").textContent = ""; }
 };
 </script>
 </body>
