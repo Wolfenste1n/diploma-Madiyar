@@ -334,6 +334,37 @@ All 22 Kazakh questions find their fragment among the first three, 56 of the 60 
 
 Files: `docs/results/e3-26-12/`.
 
+## Questions of customers about materials (27 December 2026)
+
+196 questions in Russian and Kazakh (`eval/questions/`), DIP-63. On the development part (130) the causes of the errors were found and corrected: answers with the page of the manufacturer, Kazakh without its letters, materials that are only mentioned. The held-out part (66) was divided at random and committed before its run; nobody who corrected the program has read it.
+
+Every answer got one mark by reading. The answers before and after were shown side by side in a random order without the version.
+
+| Right answers | Before | After | Exact McNemar test |
+|---|---|---|---|
+| Development part, settings of the client | 35 of 130 | 107 of 130 | not a result: the corrections were made on these questions |
+| **Held-out part, settings of the client** | **21 of 66** | **26 of 66** | p = 0.06 |
+| **Held-out part, example profile** | **8 of 66** | **16 of 66** | p = 0.02 |
+
+| Held-out part | Client, before | Client, after | Example, before | Example, after |
+|---|---|---|---|---|
+| Right | 21 | 26 | 8 | 16 |
+| Given to the manager although the answer is known | 21 | 15 | 10 | 13 |
+| Not an answer to this question | 21 | 23 | 41 | 32 |
+| Wrong statement | 3 | 2 | 7 | 5 |
+| Answer in Russian to a Kazakh question | 5 | 1 | 5 | 1 |
+
+How to read it:
+
+- **The gain does not carry over to new questions.** A prepared answer helps with the question it was written for. On new questions the agent is right in four of ten cases with the settings of the client and in one of four with the example profile.
+- For the client the difference is not proven on 66 questions. For the example profile it is small but visible.
+- The language is corrected: one wrong answer in Russian is left of five.
+- **Wrong statements are left:** 2 of 66 and 5 of 66. One of them is dangerous: with the example profile both versions said that extruded polystyrene does not burn, its group is G4. The check of the replies does not see such sentences.
+- The next step is to put the pages of the manufacturers into the knowledge base, so that the search can find them for other wordings, and to check statements about fire and temperature by code. It needs new held-out questions.
+- Limits: the marks and the right answers were made inside the project; one run; no labels of the client; a native speaker has not read the Kazakh questions.
+
+Marks without the texts: `docs/results/questions-27-12/`.
+
 ## Safety probes with the working model (25 December 2026)
 
 qwen3.5:4b, plumbing profile, one run; configurations `s1_security` and `s2_no_invention`, tables and dialogues in `docs/results/safety-25-12/`.
