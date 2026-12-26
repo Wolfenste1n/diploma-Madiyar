@@ -1,0 +1,85 @@
+ssssss.................................................................. [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+................................................................sss..... [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 44%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+.....................................s.................................. [ 75%]
+.................................................................s...... [ 81%]
+........................................................................ [ 88%]
+........................................................................ [ 94%]
+..............................................................           [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                       Stmts   Miss  Cover
+--------------------------------------------------------------
+src/leadagent/__init__.py                      1      0   100%
+src/leadagent/__main__.py                      2      2     0%
+src/leadagent/api.py                         174     21    88%
+src/leadagent/channels/__init__.py             0      0   100%
+src/leadagent/channels/base.py                39      4    90%
+src/leadagent/channels/telegram.py           176     42    76%
+src/leadagent/channels/whatsapp.py            91      8    91%
+src/leadagent/cli.py                         278    278     0%
+src/leadagent/config.py                       72      0   100%
+src/leadagent/container.py                    83     18    78%
+src/leadagent/core/__init__.py                 0      0   100%
+src/leadagent/core/card_fields.py            711     51    93%
+src/leadagent/core/cards.py                   87      3    97%
+src/leadagent/core/crm_sync.py               130     10    92%
+src/leadagent/core/customer_commands.py       53      4    92%
+src/leadagent/core/engine.py                 989     69    93%
+src/leadagent/core/guardrails.py             100      3    97%
+src/leadagent/core/lead_schema.py             99      5    95%
+src/leadagent/core/manager_access.py          71      5    93%
+src/leadagent/core/manager_commands.py       117      6    95%
+src/leadagent/core/notify.py                 128     11    91%
+src/leadagent/core/phrases.py                102      3    97%
+src/leadagent/core/prompt.py                  68      0   100%
+src/leadagent/core/rules.py                  588     20    97%
+src/leadagent/core/service.py                168     11    93%
+src/leadagent/core/spelling.py               175      2    99%
+src/leadagent/core/state_machine.py           41      0   100%
+src/leadagent/core/textutil.py               290      6    98%
+src/leadagent/core/turn.py                    70      0   100%
+src/leadagent/crm/__init__.py                  0      0   100%
+src/leadagent/crm/base.py                     37      0   100%
+src/leadagent/crm/bitrix24.py                321     34    89%
+src/leadagent/crm/bitrix24_setup.py           31      0   100%
+src/leadagent/crm/mock.py                     42      0   100%
+src/leadagent/db/__init__.py                   0      0   100%
+src/leadagent/db/migrate.py                   17      1    94%
+src/leadagent/db/models.py                   117      0   100%
+src/leadagent/db/session.py                   25      3    88%
+src/leadagent/eval/__init__.py                 0      0   100%
+src/leadagent/eval/baselines/__init__.py       0      0   100%
+src/leadagent/eval/dataset.py                 56      5    91%
+src/leadagent/eval/metrics.py                195      4    98%
+src/leadagent/eval/retrieval.py               72      1    99%
+src/leadagent/eval/rule_bot.py                93      3    97%
+src/leadagent/eval/run.py                    408     46    89%
+src/leadagent/jobs/__init__.py                 0      0   100%
+src/leadagent/jobs/followup.py                58      3    95%
+src/leadagent/jobs/retention.py               30      0   100%
+src/leadagent/llm/__init__.py                  0      0   100%
+src/leadagent/llm/base.py                     22      0   100%
+src/leadagent/llm/ollama.py                   63      4    94%
+src/leadagent/llm/reference.py                32     32     0%
+src/leadagent/llm/scripted.py                 32      0   100%
+src/leadagent/queue.py                        87      8    91%
+src/leadagent/retrieval/__init__.py            0      0   100%
+src/leadagent/retrieval/embed.py              57      4    93%
+src/leadagent/retrieval/ingest.py            219     28    87%
+src/leadagent/retrieval/retriever.py          44      5    89%
+src/leadagent/retrieval/store.py              55      2    96%
+src/leadagent/timeutil.py                      4      0   100%
+src/leadagent/worker.py                      152     31    80%
+--------------------------------------------------------------
+TOTAL                                       7172    796    89%
+1131 passed, 11 skipped in 655.16s (0:10:55)

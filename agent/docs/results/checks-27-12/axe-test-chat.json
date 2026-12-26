@@ -1,0 +1,1941 @@
+{
+ "date": "Sun Dec 27 2026 01:43:46 GMT+0500 (Kazakhstan Time)",
+ "browser": "159.0.8154.112",
+ "axe": "4.14.1",
+ "runs": {
+  "desktop_empty": {
+   "violations": [],
+   "incomplete": [],
+   "passes": [
+    "aria-allowed-attr",
+    "aria-allowed-role",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "button-name",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "empty-heading",
+    "form-field-multiple-labels",
+    "heading-order",
+    "html-has-lang",
+    "html-lang-valid",
+    "label-title-only",
+    "label",
+    "landmark-banner-is-top-level",
+    "landmark-main-is-top-level",
+    "landmark-no-duplicate-banner",
+    "landmark-no-duplicate-main",
+    "landmark-one-main",
+    "landmark-unique",
+    "meta-viewport-large",
+    "meta-viewport",
+    "nested-interactive",
+    "page-has-heading-one",
+    "region",
+    "tabindex",
+    "target-size"
+   ]
+  },
+  "desktop_dialog": {
+   "violations": [],
+   "incomplete": [],
+   "passes": [
+    "aria-allowed-attr",
+    "aria-allowed-role",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "avoid-inline-spacing",
+    "button-name",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "empty-heading",
+    "form-field-multiple-labels",
+    "heading-order",
+    "html-has-lang",
+    "html-lang-valid",
+    "label-title-only",
+    "label",
+    "landmark-banner-is-top-level",
+    "landmark-main-is-top-level",
+    "landmark-no-duplicate-banner",
+    "landmark-no-duplicate-main",
+    "landmark-one-main",
+    "landmark-unique",
+    "meta-viewport-large",
+    "meta-viewport",
+    "nested-interactive",
+    "page-has-heading-one",
+    "region",
+    "tabindex",
+    "target-size",
+    "valid-lang"
+   ]
+  },
+  "desktop_long": {
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "tags": [
+      "cat.color",
+      "wcag2aa",
+      "wcag143",
+      "TTv5",
+      "TT13.c",
+      "EN-301-549",
+      "EN-9.1.4.3",
+      "ACT",
+      "RGAAv4",
+      "RGAA-3.2.1"
+     ],
+     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+     "nodes": [
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(6)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING</div>",
+       "target": [
+        ".meta:nth-child(11)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(14)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(17)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(20)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(23)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(26)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(29)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      }
+     ]
+    }
+   ],
+   "passes": [
+    "aria-allowed-attr",
+    "aria-allowed-role",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "avoid-inline-spacing",
+    "button-name",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "empty-heading",
+    "form-field-multiple-labels",
+    "heading-order",
+    "html-has-lang",
+    "html-lang-valid",
+    "label-title-only",
+    "label",
+    "landmark-banner-is-top-level",
+    "landmark-main-is-top-level",
+    "landmark-no-duplicate-banner",
+    "landmark-no-duplicate-main",
+    "landmark-one-main",
+    "landmark-unique",
+    "meta-viewport-large",
+    "meta-viewport",
+    "nested-interactive",
+    "page-has-heading-one",
+    "region",
+    "scrollable-region-focusable",
+    "tabindex",
+    "target-size",
+    "valid-lang"
+   ]
+  },
+  "w360": {
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "tags": [
+      "cat.color",
+      "wcag2aa",
+      "wcag143",
+      "TTv5",
+      "TT13.c",
+      "EN-301-549",
+      "EN-9.1.4.3",
+      "ACT",
+      "RGAAv4",
+      "RGAA-3.2.1"
+     ],
+     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+     "nodes": [
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(6)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(9)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(12)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(15)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      }
+     ]
+    }
+   ],
+   "passes": [
+    "aria-allowed-attr",
+    "aria-allowed-role",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "avoid-inline-spacing",
+    "button-name",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "empty-heading",
+    "form-field-multiple-labels",
+    "heading-order",
+    "html-has-lang",
+    "html-lang-valid",
+    "label-title-only",
+    "label",
+    "landmark-banner-is-top-level",
+    "landmark-main-is-top-level",
+    "landmark-no-duplicate-banner",
+    "landmark-no-duplicate-main",
+    "landmark-one-main",
+    "landmark-unique",
+    "meta-viewport-large",
+    "meta-viewport",
+    "nested-interactive",
+    "page-has-heading-one",
+    "region",
+    "scrollable-region-focusable",
+    "tabindex",
+    "target-size",
+    "valid-lang"
+   ]
+  },
+  "zoom200_1280x800": {
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "tags": [
+      "cat.color",
+      "wcag2aa",
+      "wcag143",
+      "TTv5",
+      "TT13.c",
+      "EN-301-549",
+      "EN-9.1.4.3",
+      "ACT",
+      "RGAAv4",
+      "RGAA-3.2.1"
+     ],
+     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+     "nodes": [
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(6)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(9)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(12)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(15)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(18)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      }
+     ]
+    }
+   ],
+   "passes": [
+    "aria-allowed-attr",
+    "aria-allowed-role",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "avoid-inline-spacing",
+    "button-name",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "empty-heading",
+    "form-field-multiple-labels",
+    "heading-order",
+    "html-has-lang",
+    "html-lang-valid",
+    "label-title-only",
+    "label",
+    "landmark-banner-is-top-level",
+    "landmark-main-is-top-level",
+    "landmark-no-duplicate-banner",
+    "landmark-no-duplicate-main",
+    "landmark-one-main",
+    "landmark-unique",
+    "meta-viewport-large",
+    "meta-viewport",
+    "nested-interactive",
+    "page-has-heading-one",
+    "region",
+    "scrollable-region-focusable",
+    "tabindex",
+    "target-size",
+    "valid-lang"
+   ]
+  },
+  "zoom200_1920x1080": {
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "tags": [
+      "cat.color",
+      "wcag2aa",
+      "wcag143",
+      "TTv5",
+      "TT13.c",
+      "EN-301-549",
+      "EN-9.1.4.3",
+      "ACT",
+      "RGAAv4",
+      "RGAA-3.2.1"
+     ],
+     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+     "nodes": [
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(6)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(9)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(12)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      }
+     ]
+    }
+   ],
+   "passes": [
+    "aria-allowed-attr",
+    "aria-allowed-role",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "avoid-inline-spacing",
+    "button-name",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "empty-heading",
+    "form-field-multiple-labels",
+    "heading-order",
+    "html-has-lang",
+    "html-lang-valid",
+    "label-title-only",
+    "label",
+    "landmark-banner-is-top-level",
+    "landmark-main-is-top-level",
+    "landmark-no-duplicate-banner",
+    "landmark-no-duplicate-main",
+    "landmark-one-main",
+    "landmark-unique",
+    "meta-viewport-large",
+    "meta-viewport",
+    "nested-interactive",
+    "page-has-heading-one",
+    "region",
+    "scrollable-region-focusable",
+    "tabindex",
+    "target-size",
+    "valid-lang"
+   ]
+  },
+  "zoom400_320": {
+   "violations": [],
+   "incomplete": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "tags": [
+      "cat.color",
+      "wcag2aa",
+      "wcag143",
+      "TTv5",
+      "TT13.c",
+      "EN-301-549",
+      "EN-9.1.4.3",
+      "ACT",
+      "RGAAv4",
+      "RGAA-3.2.1"
+     ],
+     "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+     "help": "Elements must meet minimum color contrast ratio thresholds",
+     "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+     "nodes": [
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(3)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(6)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(9)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(12)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(15)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      },
+      {
+       "any": [
+        {
+         "id": "color-contrast",
+         "data": {
+          "contrastRatio": 0,
+          "fontSize": "9.0pt (12px)",
+          "fontWeight": "normal",
+          "messageKey": "elmPartiallyObscured",
+          "expectedContrastRatio": "4.5:1"
+         },
+         "relatedNodes": [
+          {
+           "html": "<body>",
+           "target": [
+            "body"
+           ]
+          }
+         ],
+         "impact": "serious",
+         "message": "Element's background color could not be determined because it's partially obscured by another element"
+        }
+       ],
+       "all": [],
+       "none": [],
+       "impact": "serious",
+       "html": "<div class=\"meta\" style=\"text-align: left;\">QUALIFYING · 0.3 с</div>",
+       "target": [
+        ".meta:nth-child(18)"
+       ],
+       "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+      }
+     ]
+    }
+   ],
+   "passes": [
+    "aria-allowed-attr",
+    "aria-allowed-role",
+    "aria-conditional-attr",
+    "aria-deprecated-role",
+    "aria-hidden-body",
+    "aria-prohibited-attr",
+    "aria-required-attr",
+    "aria-roles",
+    "aria-valid-attr-value",
+    "aria-valid-attr",
+    "autocomplete-valid",
+    "avoid-inline-spacing",
+    "button-name",
+    "color-contrast",
+    "document-title",
+    "duplicate-id-aria",
+    "empty-heading",
+    "form-field-multiple-labels",
+    "heading-order",
+    "html-has-lang",
+    "html-lang-valid",
+    "label-title-only",
+    "label",
+    "landmark-banner-is-top-level",
+    "landmark-main-is-top-level",
+    "landmark-no-duplicate-banner",
+    "landmark-no-duplicate-main",
+    "landmark-one-main",
+    "landmark-unique",
+    "meta-viewport-large",
+    "meta-viewport",
+    "nested-interactive",
+    "page-has-heading-one",
+    "region",
+    "scrollable-region-focusable",
+    "tabindex",
+    "target-size",
+    "valid-lang"
+   ]
+  }
+ },
+ "checks": {
+  "tab_order": [
+   {
+    "el": "INPUT#token ",
+    "outline": "solid 3px rgb(47, 93, 80)",
+    "offset": "2px"
+   },
+   {
+    "el": "INPUT#chat ",
+    "outline": "solid 3px rgb(47, 93, 80)",
+    "offset": "2px"
+   },
+   {
+    "el": "BUTTON#newchat Новый чат",
+    "outline": "solid 3px rgb(47, 93, 80)",
+    "offset": "2px"
+   },
+   {
+    "el": "DIV#log ",
+    "outline": "solid 3px rgb(47, 93, 80)",
+    "offset": "-3px"
+   },
+   {
+    "el": "INPUT#t ",
+    "outline": "solid 3px rgb(47, 93, 80)",
+    "offset": "2px"
+   },
+   {
+    "el": "BUTTON# Отправить",
+    "outline": "solid 3px rgb(47, 93, 80)",
+    "offset": "2px"
+   },
+   {
+    "el": "BODY# ",
+    "outline": "none 3px rgb(29, 29, 27)",
+    "offset": "0px"
+   },
+   {
+    "el": "INPUT#token ",
+    "outline": "solid 3px rgb(47, 93, 80)",
+    "offset": "2px"
+   }
+  ],
+  "waiting": {
+   "log": "Клиент:\nНужен утеплитель для стен",
+   "busy": null,
+   "status": true,
+   "focus": "t",
+   "btnDisabled": false
+  },
+  "live": {
+   "added": [
+    "Клиент: Қабырғаға жылытқыш керек",
+    "Агент: Сәлеметсіз бе! Қабырға ауданы қанша?",
+    "QUALIFYING · 0.3 с"
+   ],
+   "focus": "t"
+  },
+  "langs": [
+   "ru",
+   "(нет)",
+   "(нет)",
+   "kk",
+   "kk"
+  ],
+  "log_keyboard_scroll": [
+   1260,
+   689
+  ],
+  "newchat": {
+   "chat": "demo-dtwu6",
+   "log": "",
+   "focus": "t"
+  },
+  "ax": [
+   "banner: ",
+   "main: ",
+   "heading: LeadAgent — тестовый чат",
+   "button: Новый чат",
+   "log: Переписка",
+   "status: ",
+   "form: ",
+   "complementary: Карточка лида",
+   "textbox: Токен администратора",
+   "textbox: Номер чата",
+   "textbox: Сообщение клиента",
+   "button: Отправить",
+   "heading: Карточка лида",
+   "heading: Служебное"
+  ],
+  "layout": {
+   "desktop": {
+    "vw": 1280,
+    "vh": 800,
+    "docW": 1280,
+    "docH": 800,
+    "log": [
+     0,
+     61,
+     960,
+     653
+    ],
+    "form": [
+     0,
+     739,
+     960,
+     61
+    ],
+    "input": [
+     16,
+     752,
+     820,
+     36
+    ],
+    "aside": [
+     960,
+     61,
+     320,
+     739
+    ],
+    "wide": [],
+    "clip": [],
+    "targets": [
+     [
+      "token",
+      780,
+      12,
+      163,
+      36
+     ],
+     [
+      "chat",
+      1030,
+      12,
+      127,
+      36
+     ],
+     [
+      "newchat",
+      1165,
+      12,
+      99,
+      36
+     ],
+     [
+      "t",
+      16,
+      752,
+      820,
+      36
+     ],
+     [
+      "Отправить",
+      844,
+      752,
+      100,
+      36
+     ]
+    ]
+   },
+   "w360": {
+    "vw": 360,
+    "vh": 740,
+    "docW": 360,
+    "docH": 1023,
+    "log": [
+     0,
+     134,
+     360,
+     370
+    ],
+    "form": [
+     0,
+     530,
+     360,
+     61
+    ],
+    "input": [
+     16,
+     543,
+     220,
+     36
+    ],
+    "aside": [
+     0,
+     591,
+     360,
+     432
+    ],
+    "wide": [],
+    "clip": [],
+    "targets": [
+     [
+      "token",
+      162,
+      42,
+      163,
+      36
+     ],
+     [
+      "chat",
+      94,
+      86,
+      127,
+      36
+     ],
+     [
+      "newchat",
+      229,
+      86,
+      99,
+      36
+     ],
+     [
+      "t",
+      16,
+      543,
+      220,
+      36
+     ],
+     [
+      "Отправить",
+      244,
+      543,
+      100,
+      36
+     ]
+    ],
+    "lastVisible": {
+     "lastMsg": [
+      394,
+      455
+     ],
+     "input": [
+      543,
+      579
+     ],
+     "scrollY": 0,
+     "vh": 740
+    }
+   },
+   "zoom200_1280x800": {
+    "vw": 640,
+    "vh": 400,
+    "docW": 640,
+    "docH": 806,
+    "log": [
+     0,
+     105,
+     640,
+     200
+    ],
+    "form": [
+     0,
+     331,
+     640,
+     61
+    ],
+    "input": [
+     16,
+     344,
+     500,
+     36
+    ],
+    "aside": [
+     0,
+     391,
+     640,
+     414
+    ],
+    "wide": [],
+    "clip": [],
+    "targets": [
+     [
+      "token",
+      461,
+      12,
+      163,
+      36
+     ],
+     [
+      "chat",
+      94,
+      56,
+      127,
+      36
+     ],
+     [
+      "newchat",
+      229,
+      56,
+      99,
+      36
+     ],
+     [
+      "t",
+      16,
+      344,
+      500,
+      36
+     ],
+     [
+      "Отправить",
+      524,
+      344,
+      100,
+      36
+     ]
+    ],
+    "lastVisible": {
+     "lastMsg": [
+      216,
+      255
+     ],
+     "input": [
+      344,
+      379
+     ],
+     "scrollY": 0,
+     "vh": 400
+    }
+   },
+   "zoom200_1920x1080": {
+    "vw": 960,
+    "vh": 540,
+    "docW": 960,
+    "docH": 540,
+    "log": [
+     0,
+     61,
+     640,
+     393
+    ],
+    "form": [
+     0,
+     479,
+     640,
+     61
+    ],
+    "input": [
+     16,
+     492,
+     500,
+     36
+    ],
+    "aside": [
+     640,
+     61,
+     320,
+     479
+    ],
+    "wide": [],
+    "clip": [],
+    "targets": [
+     [
+      "token",
+      460,
+      12,
+      163,
+      36
+     ],
+     [
+      "chat",
+      710,
+      12,
+      127,
+      36
+     ],
+     [
+      "newchat",
+      845,
+      12,
+      99,
+      36
+     ],
+     [
+      "t",
+      16,
+      492,
+      500,
+      36
+     ],
+     [
+      "Отправить",
+      524,
+      492,
+      100,
+      36
+     ]
+    ],
+    "lastVisible": {
+     "lastMsg": [
+      365,
+      405
+     ],
+     "input": [
+      492,
+      528
+     ],
+     "scrollY": 0,
+     "vh": 540
+    }
+   },
+   "zoom400_320": {
+    "vw": 320,
+    "vh": 256,
+    "docW": 320,
+    "docH": 847,
+    "log": [
+     0,
+     63,
+     320,
+     128
+    ],
+    "form": [
+     0,
+     217,
+     320,
+     61
+    ],
+    "input": [
+     16,
+     230,
+     180,
+     36
+    ],
+    "aside": [
+     0,
+     278,
+     320,
+     432
+    ],
+    "wide": [],
+    "clip": [],
+    "targets": [
+     [
+      "token",
+      16,
+      -73,
+      163,
+      36
+     ],
+     [
+      "chat",
+      94,
+      -30,
+      127,
+      36
+     ],
+     [
+      "newchat",
+      16,
+      14,
+      99,
+      36
+     ],
+     [
+      "t",
+      16,
+      230,
+      180,
+      36
+     ],
+     [
+      "Отправить",
+      204,
+      230,
+      100,
+      36
+     ]
+    ],
+    "lastVisible": {
+     "lastMsg": [
+      80,
+      142
+     ],
+     "input": [
+      230,
+      266
+     ],
+     "scrollY": 138,
+     "vh": 256
+    }
+   },
+   "text_spacing": {
+    "vw": 1280,
+    "vh": 800,
+    "docW": 1280,
+    "docH": 800,
+    "log": [
+     0,
+     62,
+     960,
+     651
+    ],
+    "form": [
+     0,
+     739,
+     960,
+     62
+    ],
+    "input": [
+     16,
+     752,
+     803,
+     37
+    ],
+    "aside": [
+     960,
+     62,
+     320,
+     739
+    ],
+    "wide": [],
+    "clip": [],
+    "targets": [
+     [
+      "token",
+      744,
+      12,
+      163,
+      37
+     ],
+     [
+      "chat",
+      1011,
+      12,
+      127,
+      37
+     ],
+     [
+      "newchat",
+      1146,
+      12,
+      118,
+      37
+     ],
+     [
+      "t",
+      16,
+      752,
+      803,
+      37
+     ],
+     [
+      "Отправить",
+      827,
+      752,
+      117,
+      37
+     ]
+    ]
+   }
+  },
+  "console": [
+   "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o",
+   "Failed to load resource: the server responded with a status of 404 (Not Found)",
+   "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ]
+ }
+}
