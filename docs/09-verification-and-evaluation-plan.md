@@ -22,7 +22,7 @@
 
 Labels: two annotators (the author and, if possible, the client's manager) label fields, class and handoff; agreement is reported as Cohen's kappa. Test sets are frozen before tuning; tuning uses only D. A set whose errors were used for corrections becomes a development set, and a new one is written for the final numbers.
 
-State on 25 December 2026: all dialogues are synthetic and have one set of labels; there is no second annotator yet, so agreement is not reported. `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026; `insulation_test4` (45 dialogues) was fixed by its hash and run once on 25 December 2026. Both have since been used for corrections, so a new set is needed for the next numbers. In the development sets the class is computed from the gold fields by the same rules as in the agent; in test3 and test4 it was written by hand from the rules of docs/18. In both cases macro-F1 shows mostly the effect of extraction errors, not agreement with a person from the business; that needs classes given by the manager.
+State on 25 December 2026: all dialogues are synthetic and have one set of labels; for the sets up to test4 there is only one labelling, so agreement is not reported for them (for the new sets of 25 December see 9.10). `insulation_test`, `insulation_kk_test` and `insulation_test2` have been used for corrections and are no longer held-out; `insulation_test3` was written after the last correction and run once on 24 December 2026; `insulation_test4` (45 dialogues) was fixed by its hash and run once on 25 December 2026. Both have since been used for corrections, so a new set is needed for the next numbers. The new set is `insulation_test5` (9.10), run once on 26 December 2026. In the development sets the class is computed from the gold fields by the same rules as in the agent; in test3 and test4 it was written by hand from the rules of docs/18. In both cases macro-F1 shows mostly the effect of extraction errors, not agreement with a person from the business; that needs classes given by the manager.
 
 ## 9.3 Outcome metrics
 
@@ -115,3 +115,24 @@ What can make the numbers better or worse than the truth, and what was done abou
 | Reproducibility | The answers of the model are not fully deterministic; the versions of indirect Python packages were not saved | A repeat gives slightly different numbers | Three repeats with a range; model digest, hashes and settings are stored |
 
 Numbers from other papers are not compared directly with these results: the languages, the fields, the size of the models and the way of counting are different.
+
+## 9.10 Sets in the manner of customers in Kazakhstan (25 December 2026)
+
+**Why.** The earlier sets were written from the requirements. The new ones start from the question how people in Kazakhstan really write.
+
+**Search.** Open pages and open data sets were read on 25 December 2026. No open correspondence between a customer and a shop from Kazakhstan was found: there are "I will buy" announcements, a forum, reviews, comments and invented question sets. What was measured in open texts:
+
+| Observation | Value | Source |
+|---|---|---|
+| Kazakh texts in which every Kazakh letter that is needed is replaced ("канша турады") | 29.5% of 619 texts of social media; 14.8% of 13,242 reviews of applications; 0.3% of 6,756 shop reviews | [KRCS](https://aclanthology.org/2025.naacl-srw.7/), [KazSAnDRA](https://aclanthology.org/2024.lrec-main.844/), [shop reviews](https://github.com/akanat/russian_reviews_dataset); own count |
+| Kazakh texts in Latin letters | 0 to 1.7%, by the authors of KazSAnDRA about 1.5% | the same |
+| Questions without a question mark | 59 of 89 and 754 of 1,095 | KRCS, KazSAnDRA; own count |
+| "I will buy" topics about building materials with a size or an amount; with a town; with an exact deadline | 8, 2 and 0 of 18 | forum vse.kz, copies of 2013–2014 |
+
+The words were assigned to a language by dictionaries; in a check on KRCS this found 74% of the words with a replaced letter, so the shares are rather too low. The numbers describe reviews and comments, not messages to a shop.
+
+**Composition.** 189 synthetic dialogues in this manner: 91 in Russian, 27 in Kazakh, 28 in Kazakh without its letters, 27 mixed, 16 in Latin letters (more than in real texts, on purpose). They cover 64 types of situations: buyers of companies, foremen, private customers, corrections, lists, refusals, complaints, people who are not customers, attempts to deceive the bot. No text of a real person was copied; names, companies and phone numbers are invented. The Kazakh texts have not been read by a native speaker yet.
+
+**Labels.** By the rules of docs/18, sections 18.1–18.4, written before any run. A second labelling of 30 random dialogues was made by the same rules without seeing the first one: the same class in 28 of 30 (kappa 0.89), the same handoff in 30 of 30, the same category in 25 of 25. It shows that the rules are clear; it is not a judgement of the client. After it 13 dialogues were corrected (missing intent, a missing product or way of delivery).
+
+**Division, before the first run.** Random, with fixed shares of the kinds of writing and of complete requests: `insulation_local_dev.yaml` (124) for reading and corrections, `insulation_test5.yaml` (65, of them 47 complete requests) held out. The held-out file is in the repository with its SHA-256 in the message of the commit, which is older than the first run. Nobody who corrected the program read it before the run.

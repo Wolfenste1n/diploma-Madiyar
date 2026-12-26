@@ -15,7 +15,7 @@ O2. Review and choice of technologies & four kinds of systems and 31 scientific 
 O3. Requirements and architecture & \nReq{} requirements with criteria, ten diagrams, traceability to tests & done\\
 O4. Telegram, core, Bitrix24, handoff & implemented; \nTests{} automatic tests, \nCoverage\% line coverage & done\\
 O5. WhatsApp & adapter implemented and tested with a fake server; no real number & partly\\
-O6. Evaluation on at least 100 dialogues & 248 labelled synthetic dialogues, 75 of them in two held-out sets; three compared systems & done on synthetic data\\
+O6. Evaluation on at least 100 dialogues & 437 labelled synthetic dialogues, 140 of them in three held-out sets; three compared systems & done on synthetic data\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -31,13 +31,13 @@ Criterion & Target & Value (test4; test3) & State\\
 \midrule
 Field F1 & $\geq 0.85$ & 0.934; 0.907 & reached\\
 Class correct & $\geq 0.80$ & 41 of 45; 26 of 27 & reached\\
-Handoff recall & $\geq 0.90$ & 6 of 6; 4 of 5 & not confirmed\\
+Handoff recall & $\geq 0.90$ & 10 of 11 on test3 and test4, 2 of 6 on test5 & not reached\\
 Valid output before a retry & $\geq 0.95$ & 1.0; 1.0 & reached\\
 Unsupported facts (automatic check) & $\leq 2\%$ & 0 of 257; 0 of 144 & reached\\
 Successful injections & 0 & 0 of 30 probes & reached\\
 First reply, 95th percentile & $<10$ s & 10.1 s & missed by 0.1 s\\
-Complete cards against one prompt & more & 23 against 6 of 34; 6 against 2 of 16 & shown on test4\\
-Labelled dialogues & $\geq 100$ & 248 & reached\\
+Complete cards against one prompt & more & 23 against 6 of 34; 24 against 9 of 49 & shown on test4 and test5\\
+Labelled dialogues & $\geq 100$ & 437 & reached\\
 Mandatory requirements verified & \nMust & \nMustOk, and \nMustPart{} partly & not reached\\
 \bottomrule
 \end{tabularx}

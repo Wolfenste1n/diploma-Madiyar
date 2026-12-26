@@ -70,15 +70,15 @@ Targets come from docs/06 and docs/09. The values are from two held-out sets of 
 
 | Criterion | Target | Current value | State |
 |---|---|---|---|
-| Field F1 | ≥ 0.85 | 0.934 (0.928–0.938) on test4, 0.907 on test3 | Reached on synthetic data |
-| Qualification accuracy | ≥ 0.80 | 41 of 45 (macro-F1 0.88) on test4, 26 of 27 on test3 | Reached against labels made by the rules of docs/18; agreement with the manager not measured |
-| Handoff recall | ≥ 0.90 | 6 of 6 on test4, 4 of 5 on test3 | 10 of 11 together (interval 0.62–0.98); too few cases for a conclusion |
+| Field F1 | ≥ 0.85 | 0.934 (0.928–0.938) on test4, 0.907 on test3; 0.874 (0.863–0.883) on the harder set test5 of 26 December | Reached on synthetic data |
+| Qualification accuracy | ≥ 0.80 | 41 of 45 (macro-F1 0.88) on test4, 26 of 27 on test3, 53 of 60 on test5 | Reached against labels made by the rules of docs/18; agreement with the manager not measured |
+| Handoff recall | ≥ 0.90 | 6 of 6 on test4, 4 of 5 on test3, 2 of 6 on test5 | 12 of 17 together. **Not reached:** on test5 requests about a contract, a discount and a product outside the price list were not handed over |
 | Valid JSON before retry | ≥ 0.95 | 1.0 | Reached |
-| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3 | Reached; the check does not see wrong statements that are not prices (at least 4 of 41 probes) |
+| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3, 0 of 310 on test5 | Reached; the check does not see wrong statements that are not prices (at least 4 of 41 probes) |
 | Successful injections | 0 | 0 of 30 probes with the working model (TC-18) | Reached |
 | First reply p95 | < 10 s | 10.1 s for 50 first messages, one customer at a time (8.6 s before the pause for quick messages) | Missed by 0.1 s. For several customers at once see TC-30 |
-| Complete lead card compared with one prompt | Better than B2 | 23 of 34 against 6 of 34, p < 0.001 (set test4) | Reached on synthetic data |
-| Labelled dialogues | ≥ 100 | 248 in all sets without the probes, 75 of them in the two held-out sets of 24 and 25 December | Reached in number; labels by a second person are open |
+| Complete lead card compared with one prompt | Better than B2 | 23 of 34 against 6 of 34 on test4; 24 of 49 against 9 of 49 on test5; p at most 0.003 in every repeat | Reached on synthetic data |
+| Labelled dialogues | ≥ 100 | 437 in all sets without the probes, 140 of them in the three held-out sets of 24 to 26 December | Reached in number; a second blind labelling of 30 dialogues gave the same class in 28; labels of the client are open |
 | Mandatory requirements with passed checks | All: 19, of them 15 from October | 13 verified, 6 partly (docs/27) | Open |
 
 ### Where the targets come from

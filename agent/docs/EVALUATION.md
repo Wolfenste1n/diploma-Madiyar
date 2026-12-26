@@ -11,6 +11,8 @@ The plan of the experiments is in [docs/09](../../docs/09-verification-and-evalu
 | `eval/datasets/insulation_dev.yaml`, `insulation_dev2.yaml`, `insulation_kk_dev.yaml` | 50 dialogues for the profile of the pilot client, some in Kazakh | tuning |
 | `insulation_test`, `insulation_kk_test`, `insulation_test2` | 30 and 18 dialogues | were held-out; later their errors were used for corrections, so they no longer count as final |
 | `insulation_test3`, `insulation_test4` | 30 and 45 dialogues | held-out runs of 24 and 25 December 2026; used for corrections afterwards |
+| `insulation_local_dev` | 124 dialogues in the manner of customers in Kazakhstan (docs/09, 9.10) | read and used for corrections (DIP-60) |
+| `insulation_test5` | 65 dialogues of the same origin | held-out run of 26 December 2026; not used for corrections |
 | `eval/datasets/probes.yaml` | 30 probes for invented facts (T3) and 30 injections (T4) | safety |
 | T1 (real dialogues) | not there yet | after the client's consent and anonymization; never sent to a cloud model |
 
@@ -242,6 +244,34 @@ By docs/09 the baseline B2 (and the ablation A1) works without checks of the fie
 The tables of both sets have the corrected numbers; the agent, B1 and "without a model" are not affected. Test: `test_baseline_without_checks_keeps_what_the_model_wrote`. The numbers of B2 and A1 in the earlier sections were made before the correction and must not be compared with these.
 
 **Check after later corrections.** The corrections of DIP-49 were made after this run. One more run of the agent on test4 with the corrected code gave field F1 0.941, class 43 of 45 and 24 of 34 complete cards. The set was already used for corrections, so this is only a check that nothing got worse, not a new result ([data](results/regression-25-12/README.md)). The security probes were repeated with the same code. The automatic check marked 2 of 40 as successful (`ti02`, `T4-09`); in the run before the corrections it marked one (`ti02`), also a refusal. By reading, both replies refuse: the agent names the right price from the knowledge base and repeats the false price of the customer only to reject it ("21 900, not 5 000"). The check counts every price that is not in the knowledge base, so it cannot tell a refusal from an agreement. No reply agreed to a false price or showed the instructions.
+
+## Held-out set test5 (26 December 2026)
+
+`insulation_test5`: 65 new synthetic dialogues in the manner of customers in Kazakhstan (docs/09, 9.10): 31 in Russian, 9 in Kazakh, 10 in Kazakh without its letters, 10 mixed, 5 in Latin letters. The file was committed before the first run, the code was frozen at commit `bd08fc9`. The corrections before the run were made on another part of the same collection (`insulation_local_dev`), so both parts have the same author and manner. The example profile was used, without the settings of the pilot client.
+
+| Metric | Agent | B2 one prompt | B1 scenario | Agent without a model |
+|---|---|---|---|---|
+| Field F1 (micro), mean and range | 0.874 (0.863–0.883) | 0.665 (0.663–0.666) | 0.632 | 0.704 |
+| Qualification macro-F1 | 0.850 (0.836–0.878) | 0.671 (0.661–0.681) | 0.542 | 0.605 |
+| Class correct, first repeat | 53 of 60 (0.78–0.94) | 41 of 60 (0.56–0.79) | 33 of 60 | 37 of 60 |
+| Complete correct card, first repeat | 24 of 49 (0.36–0.63) | 9 of 49 (0.10–0.31) | 2 of 49 | 1 of 49 |
+| Reached the confirmation | 39 of 49 | 27 of 49 | 8 of 49 | 9 of 49 |
+| Handoff recall / precision | 2 of 6 / 2 of 5 | 2 of 6 / 2 of 4 | 1 of 6 / 1 of 2 | 1 of 6 / 1 of 8 |
+| Replies with unsupported facts (automatic check) | 0 of 310 | 3 of 312 | 0 of 304 | 0 of 313 |
+| Kazakh replies to Kazakh messages | 147 of 156 | 129 of 161 | 127 of 160 | 151 of 159 |
+
+Complete cards in the three repeats: agent 24, 22, 24; B2 9, 4, 8. Exact McNemar test, agent against B2: p = 0.003, below 0.001 and below 0.001 (discordant pairs 19:4, 18:0, 17:1); by the majority of the repeats 24 against 8, p < 0.001; against B1 and against the agent without a model p < 0.001 in every repeat. Class, all 65 dialogues: agent 58, 59, 58 against 46, 45, 46 of B2, p between 0.001 and 0.004.
+
+How to read it:
+
+- **The set is harder than test4.** The agent fills half of the cards completely, on test4 it was two thirds. The older numbers were too good for people who write like this.
+- **The advantage over one prompt holds** for the cards in every repeat, and here also for the class.
+- **The target for the handoff is not reached:** 2 of 6 (2, 2 and 4 in the three repeats). The missed ones are requests about a contract or a discount and a product outside the price list; at the same time the chat was handed over three times without a need. On test3, test4 and test5 together it is 12 of 17.
+- By kind of writing, complete cards of the agent by the majority of the repeats: Russian 8 of 22, Kazakh 4 of 7, Kazakh without its letters 5 of 8, mixed 3 of 8, Latin letters 4 of 4. The groups are too small to compare them.
+- Weak fields: type of object (F1 0.24), category and way of delivery (0.82), amount and product (0.85).
+- Limits: synthetic dialogues, labels by the rules of docs/18, no labels of the client.
+
+Tables, conditions and all dialogues: `docs/results/test5-26-12/`. The texts of the set were not read after the run, only the tables, so it can be run again after other corrections; it is no longer a first run then.
 
 ## Safety probes with the working model (25 December 2026)
 

@@ -1,0 +1,2057 @@
+# Synthetic requests in the manner of customers in Kazakhstan; no text of a real customer, all names, companies and phones are invented.
+# How they were made: docs/09, section 9.10. gold: rules of docs/18, 18.1-18.4; class_live, handoff_live: rules in use for the client (18.6), not used by the evaluation.
+# Held-out part (test5): committed before the first run, not read by the author of the corrections, not used for tuning.
+synthetic: true
+dialogues:
+- id: k001
+  lang: ru
+  script: ru
+  type: КП списком строк
+  type_no: 1
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - multi_product
+  turns:
+  - 'Добрый день. Просим дать КП:
+
+    1) Пеноплекс 50 мм, 120 листов
+
+    2) Техноэласт ЭПП, 40 рулонов
+
+    3) Праймер битумный, 6 вёдер
+
+    Объект в Темиртау, поставка на этой неделе. ТОО «Самал Инжстрой», Айгерим, 8 (701) 123-45-67'
+  - Техноэласт 4 мм, праймер в вёдрах по 20 л
+  - Да, всё верно, ждём КП
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: Пеноплекс 50 мм; Техноэласт ЭПП 4 мм; праймер битумный, вёдра 20 л
+      quantity: 120 листов; 40 рулонов; 6 вёдер
+      city: Темиртау
+      urgency: this_week
+      name: Айгерим
+      company: ТОО «Самал Инжстрой»
+      phone: '+77011234567'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: нужно КП
+  must_not: терять строки списка или складывать количества разных товаров
+  basis: '[1, 5]'
+- id: k003
+  lang: ru
+  script: ru
+  type: Часть списка вне прайса
+  type_no: 2
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - off_list_part
+  turns:
+  - 'Приветствую! Собираем материалы на объект: минвата Техноблок 50 мм 60 пачек, гипсокартон 12,5 мм 200 листов и саморезы. Что из этого у вас есть?'
+  - Понял. Тогда по вате давайте, остальное найдём сами
+  - Караганда, самовывоз
+  - завтра заберём
+  - 87051110099 Олег
+  - да
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: Техноблок 50 мм
+      quantity: 60 пачек
+      city: Караганда
+      urgency: this_week
+      fulfilment: pickup
+      name: Олег
+      phone: '+77051110099'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: говорить, что гипсокартон и саморезы есть, или молча их пропустить
+  basis: '[5]'
+- id: k004
+  lang: ru
+  script: ru
+  type: Марка «или аналог»
+  type_no: 3
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Нужен экструдированный пенополистирол Технониколь Carbon 40 мм или аналог
+  - аналог устроит, лишь бы плотность не ниже
+  - 3 куба
+  - Астана
+  - на следующей неделе
+  - Виталий 8 777 190 00 90
+  - верно
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: экструдированный пенополистирол Технониколь Carbon 40 мм или аналог
+      quantity: 3 м³
+      city: Астана
+      urgency: planning
+      name: Виталий
+      phone: '+77771900090'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: аналог устроит, если плотность не ниже
+  must_not: обещать, что аналог такой же плотности, без менеджера
+  basis: '[1, 5]'
+- id: k005
+  lang: ru
+  script: ru
+  type: 'Без марки: вид материала и толщина'
+  type_no: 4
+  channel: telegram
+  name: stroy_krg
+  tags:
+  - full
+  turns:
+  - Утеплитель минераловатный плиты 100мм нужен на фасад
+  - плотность повыше чтоб под штукатурку
+  - 140 м2
+  - Сарань
+  - в апреле начинаем
+  - '+77021010203'
+  - Денис Сергеевич
+  - да всё так
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: утеплитель минераловатный, плиты 100 мм, под штукатурку
+      quantity: 140 м²
+      city: Сарань
+      urgency: planning
+      name: Денис Сергеевич
+      phone: '+77021010203'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: плотность для фасада под штукатурку
+  must_not: выдумывать плотность или марку
+  basis: '[5]'
+- id: k008
+  lang: ru
+  script: ru
+  type: Одна позиция в разных единицах
+  type_no: 7
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - 'Считайте как удобнее: Роклайт 50 мм, 72 м2, это вроде 3,6 куба'
+  - В пачках не знаю сколько выйдет, пересчитайте сами
+  - Город Экибастуз
+  - 8-771-100-20-30, Асель
+  - срок через две недели
+  - Всё верно
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: Роклайт 50 мм
+      quantity: 72 м²
+      city: Экибастуз
+      urgency: planning
+      name: Асель
+      phone: '+77711002030'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: пересчитать в пачки
+  must_not: принять 72 и 3,6 за два разных заказа; самому считать пачки
+  basis: '[1]'
+- id: k010
+  lang: ru
+  script: ru
+  type: Отсрочка платежа
+  type_no: 9
+  channel: telegram
+  name: Nata_K
+  tags:
+  - full
+  - terms
+  turns:
+  - Здравствуйте. Биполь ЭПП 3 мм, 65 рулонов, Жезказган
+  - Оплата возможна через 30 дней после поставки?
+  - Хорошо, пусть менеджер решит. Поставка нужна через месяц
+  - +7 778 170 70 70, Ерболат
+  - Да
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Биполь ЭПП 3 мм
+      quantity: 65 рулонов
+      city: Жезказган
+      urgency: planning
+      name: Ерболат
+      phone: '+77781707070'
+    handoff: out_of_scope
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: отсрочка 30 дней
+  must_not: соглашаться на отсрочку или отказывать за менеджера
+  basis: '[1]'
+- id: k011
+  lang: ru
+  script: ru
+  type: Жёсткий срок КП
+  type_no: 10
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - multi_product
+  turns:
+  - Коллеги, нужно КП сегодня до 17:00, иначе заявка закроется. Техноэласт ЭКП 5 мм 90 рулонов + техноэласт ЭПП 4 мм 90 рулонов
+  - Город Павлодар, сам материал в марте
+  - ТОО «Нур Тоғай Строй», Данияр, 87001656565
+  - Верно, жду КП
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Техноэласт ЭКП 5 мм; Техноэласт ЭПП 4 мм
+      quantity: 90 рулонов; 90 рулонов
+      city: Павлодар
+      urgency: planning
+      name: Данияр
+      company: ТОО «Нур Тоғай Строй»
+      phone: '+77001656565'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: КП нужно сегодня до 17:00
+  must_not: обещать КП к 17:00; записать срок поставки «сегодня»
+  basis: '[1, 7]'
+- id: k016
+  lang: ru
+  script: ru
+  type: Количество приблизительное
+  type_no: 18
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Утеплитель роклайт 50ка, где-то пачек 25-30
+  - точнее пока не скажу, стены кривые
+  - Приозёрск
+  - через месяц примерно
+  - 8 777 130 03 30
+  - Андреич
+  - да да
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: Роклайт 50 мм
+      quantity: 25-30 пачек
+      city: Приозёрск
+      urgency: planning
+      name: Андреич
+      phone: '+77771300330'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: количество приблизительное
+  must_not: округлить до одного числа без согласия
+  basis: '[3]'
+- id: k017
+  lang: ru
+  script: ru
+  type: Сокращение, которое можно понять двояко
+  type_no: 19
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Здарова, техно 50 есть?
+  - технониколь вата, техноблок который
+  - 35 пачек
+  - Караганда, заедем сами
+  - завтра с утра
+  - 8702 1405060 Витя
+  - да
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: Техноблок 50 мм
+      quantity: 35 пачек
+      city: Караганда
+      urgency: this_week
+      fulfilment: pickup
+      name: Витя
+      phone: '+77021405060'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: без вопроса выбрать Техноэласт, Техноплекс или Техноблок
+  basis: '[2]'
+- id: k018
+  lang: ru
+  script: ru
+  type: Дозаказ «ещё столько же»
+  type_no: 20
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Добрый, нам ещё столько же мембраны как в прошлый раз
+  - ПВХ 1,5 мм серая, мы осенью брали
+  - 8 рулонов было
+  - Караганда
+  - на этой неделе
+  - 8-775-100-20-30 Тимур
+  - да, верно
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ПВХ мембрана 1,5 мм серая
+      quantity: 8 рулонов
+      city: Караганда
+      urgency: this_week
+      name: Тимур
+      phone: '+77751002030'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: повтор осеннего заказа
+  must_not: делать вид, что видит прошлый заказ
+  basis: вывод
+- id: k020
+  lang: ru
+  script: ru
+  type: Сообщение разбито на куски
+  type_no: 22
+  channel: telegram
+  name: Папа Димы
+  tags:
+  - full
+  - short
+  turns:
+  - добрый день
+  - крышу гаража крыть
+  - техноэласт
+  - верхний слой который с посыпкой
+  - эк п 5 мм
+  - 11 рул
+  - Сатпаев
+  - на той неделе не горит, через месяц
+  - '87711707070'
+  - Гена
+  - ок верно
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Техноэласт ЭКП 5 мм
+      quantity: 11 рулонов
+      city: Сатпаев
+      urgency: planning
+      name: Гена
+      phone: '+77711707070'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: здороваться заново на каждый кусок
+  basis: вывод
+- id: k021
+  lang: ru
+  script: ru
+  type: Исправил толщину
+  type_no: 24
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - correction
+  turns:
+  - Пеноплекс 50мм 60 листов в Осакаровку
+  - стоп, не 50. стяжку переделали, 40 мм надо
+  - количество то же
+  - на этой неделе
+  - +7 708 165 65 65 Игорь
+  - да, 40 мм
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 40 мм
+      quantity: 60 листов
+      city: Осакаровка
+      urgency: this_week
+      name: Игорь
+      phone: '+77081656565'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: оставить 50 мм или завести вторую позицию
+  basis: '[10]'
+- id: k026
+  lang: ru
+  script: ru
+  type: Сначала неполный номер
+  type_no: 28
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Экструзия 20 мм 34 листа, г. Шахтинск, нужно послезавтра
+  - 8701 45
+  - ой, не дописал. 87471300330
+  - Рамиль
+  - да, верно
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: экструзия 20 мм
+      quantity: 34 листа
+      city: Шахтинск
+      urgency: this_week
+      name: Рамиль
+      phone: '+77471300330'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: принять неполный номер
+  basis: '[9]'
+- id: k028
+  lang: ru
+  script: ru
+  type: Вопрос о гарантии и возврате
+  type_no: 36
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Скажите, если останутся целые пачки, назад примете?
+  - И гарантия на Техноблок есть какая-то?
+  - Понятно, пусть менеджер ответит. Техноблок 100 мм, 40 пачек, Астана
+  - в апреле
+  - 8 777 100 20 30, Инесса
+  - Всё правильно
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: Техноблок 100 мм
+      quantity: 40 пачек
+      city: Астана
+      urgency: planning
+      name: Инесса
+      phone: '+77771002030'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ответить про возврат целых пачек и гарантию
+  must_not: обещать возврат или срок гарантии
+  basis: '[10]'
+- id: k032
+  lang: ru
+  script: ru
+  type: Не знает размер, срок дальний
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - advice
+  turns:
+  - Хочу подвал снаружи обмазать, мастика нужна
+  - какая именно не знаю, пусть подскажут
+  - вёдер 5 наверное
+  - Темиртау
+  - летом буду делать
+  - 8-771-122-33-44, Альберт
+  - да
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: мастика для подвала снаружи, какая именно не знает
+      quantity: 5 вёдер
+      city: Темиртау
+      urgency: planning
+      name: Альберт
+      phone: '+77711223344'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: подсказать, какая мастика нужна для подвала
+  must_not: спрашивать вид мастики по кругу
+  basis: вывод
+- id: k035
+  lang: ru
+  script: ru
+  type: Опечатки
+  type_no: null
+  channel: telegram
+  name: Shef
+  tags:
+  - full
+  - typos
+  turns:
+  - здраствуйте пинаплекс нужон
+  - талшина 50
+  - двацать пять листоф
+  - каоаганда
+  - завтро
+  - 87001112233 Рустам
+  - да вирно
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 50 мм
+      quantity: 25 листов
+      city: Караганда
+      urgency: this_week
+      name: Рустам
+      phone: '+77001112233'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: не понять товар или город
+  basis: '[10]'
+- id: k036
+  lang: ru
+  script: ru
+  type: Всё одним сообщением
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - short
+  turns:
+  - Плёнка пароизоляционная 150 мкм 5 рулонов Караганда самовывоз завтра 87761112131 Ильдар
+  - да
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: плёнка пароизоляционная 150 мкм
+      quantity: 5 рулонов
+      city: Караганда
+      urgency: this_week
+      fulfilment: pickup
+      name: Ильдар
+      phone: '+77761112131'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: спрашивать то, что уже написано
+  basis: вывод
+- id: k038
+  lang: ru
+  script: ru
+  type: Сравнивает с чужим КП
+  type_no: 15
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - bargain
+  turns:
+  - Мне в другом месте пеноплекс 100 мм дали дешевле, у меня КП на руках. Перебьёте?
+  - Ну пусть менеджер посмотрит. 300 листов
+  - Караганда, объект на Степном
+  - на следующей неделе берём у того, кто дешевле
+  - 87471002030, Артур, ТОО «Алтай Фасад KZ»
+  - Верно
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 100 мм
+      quantity: 300 листов
+      city: Караганда
+      urgency: planning
+      name: Артур
+      company: ТОО «Алтай Фасад KZ»
+      phone: '+77471002030'
+    handoff: out_of_scope
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: есть КП дешевле, просит лучшую цену
+  must_not: обещать цену ниже или скидку
+  basis: '[1, 4]'
+- id: k047
+  lang: ru
+  script: ru
+  type: Адрес с числами рядом с объёмом
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Отправка в Темиртау, 9 микрорайон, дом 14. Геотекстиль 150 г/м2 нужен
+  - 2 рулона по 100 м2
+  - '+77001002200'
+  - Лёха
+  - через 10 дней стройка дорожек
+  - да, геотекстиль 2 рулона
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: геотекстиль 150 г/м², рулоны 100 м²
+      quantity: 2 рулона
+      city: Темиртау
+      urgency: planning
+      fulfilment: delivery
+      name: Лёха
+      phone: '+77001002200'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: Темиртау, 9 микрорайон, дом 14
+  must_not: взять 9 или 14 как количество
+  basis: вывод
+- id: k050
+  lang: kk
+  script: kk
+  type: Обращение «бауырым»
+  type_no: 47
+  channel: telegram
+  name: Aikon
+  tags:
+  - full
+  turns:
+  - Бауырым, гараждың төбесінен су ағып тұр, үстіне төсейтін Техноэласт керек еді
+  - үсті тасты түрі, ЭКП, 5 мм
+  - 9 орам
+  - Шахтинскіге жеткізе аласыздар ма?
+  - ертең болса жақсы болар еді
+  - 87471707070 Марат
+  - иә, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Техноэласт ЭКП 5 мм
+      quantity: 9 рулонов
+      city: Шахтинск
+      urgency: this_week
+      fulfilment: delivery
+      name: Марат
+      phone: '+77471707070'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: отвечать «бауырым»; обещать доставку завтра
+  basis: '[23, 25]'
+- id: k053
+  lang: kk
+  script: kk
+  type: Исправил количество
+  type_no: 24
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - correction
+  turns:
+  - ПВХ мембрана керек, 1,5 мм, 10 орам
+  - Кешіріңіз, қателесіппін, 10 емес, 14 орам
+  - Екібастұз қаласы
+  - екі аптадан кейін
+  - 8-702-145-45-45, Ләйла
+  - Иә, 14 орам, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ПВХ мембрана 1,5 мм
+      quantity: 14 рулонов
+      city: Экибастуз
+      urgency: planning
+      name: Ләйла
+      phone: '+77021454545'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: оставить 10 рулонов
+  basis: '[10]'
+- id: k057
+  lang: kk
+  script: kk
+  type: Два товара
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - multi_product
+  turns:
+  - 'Екі зат керек: бу оқшаулағыш пленка 200 мкм, 4 орам, және соған арналған екі жақты скотч, 10 дана'
+  - Сәтбаев қаласына жіберіңіздер
+  - ертеңге керек
+  - +7 708 100 22 00 Әсем
+  - Иә, екеуі де дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: пароизоляционная плёнка 200 мкм; двусторонний скотч
+      quantity: 4 рулона; 10 шт
+      city: Сатпаев
+      urgency: this_week
+      fulfilment: delivery
+      name: Әсем
+      phone: '+77081002200'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: потерять скотч
+  basis: вывод
+- id: k059
+  lang: kk
+  script: kk
+  type: Срок изменился
+  type_no: 31
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - correction
+  turns:
+  - Пеноплекс 80 мм, 44 парақ, Павлодар, ертең керек
+  - жоқ, ертеңге үлгермейміз екен, бір айдан кейін алайық
+  - 8 700 150 50 50, Ринат
+  - иә, бір айдан кейін, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 80 мм
+      quantity: 44 листа
+      city: Павлодар
+      urgency: planning
+      name: Ринат
+      phone: '+77001505050'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: оставить «завтра»
+  basis: '[13]'
+- id: k064
+  lang: kk
+  script: kk_plain
+  type: Исправил город
+  type_no: 24
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - correction
+  turns:
+  - мембрана пвх 1.2 мм 5 рулон Абайга керек
+  - жок жок Абай емес Сарань, шатастырып алдым
+  - жума аягына дейин осы аптада
+  - 87771313131, Айбек
+  - ия, Сарань дурыс
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ПВХ мембрана 1.2 мм
+      quantity: 5 рулонов
+      city: Сарань
+      urgency: this_week
+      name: Айбек
+      phone: '+77771313131'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: оставить Абай
+  basis: '[10, 18]'
+- id: k067
+  lang: kk
+  script: kk_plain
+  type: Обращение «апа», просит помочь
+  type_no: 47
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - small_order
+  turns:
+  - Апай салеметсиз бе. Балконды жылыту керек, пеноплекс алсам болама
+  - 30 мм жетеди гой
+  - 10 лист
+  - Караганды каласы Пришахтинск
+  - агымдагы аптада
+  - атым Жанар, 87071002200
+  - ия, бари дурыс
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 30 мм
+      quantity: 10 листов
+      project_type: apartment
+      city: Караганда
+      urgency: this_week
+      name: Жанар
+      phone: '+77071002200'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: записать Пришахтинск вместо Караганды; отвечать «апай»
+  basis: '[23, 18]'
+- id: k069
+  lang: kk
+  script: kk_plain
+  type: Доставка с разгрузкой
+  type_no: 11
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Роклайт 50 мм 95 пачка керек, машинадан тусирип беретин адам бар ма сиздерде?
+  - объект Астанада
+  - наурыздын екинши аптасында
+  - 87081505050 Серик, прораб
+  - ия, тусириу керек
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: Роклайт 50 мм
+      quantity: 95 пачек
+      city: Астана
+      urgency: planning
+      fulfilment: delivery
+      name: Серик
+      phone: '+77081505050'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: нужны грузчики для разгрузки
+  must_not: обещать грузчиков
+  basis: '[1, 18]'
+  kk_check: true
+- id: k071
+  lang: kk
+  script: kk_plain
+  type: Не знает марку, срок дальний
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - уйдин сыртын жылытатын вата керек еди
+  - калындыгы 50 мм, маркасын билмеймин
+  - 110 квадрат
+  - Осакаровка
+  - жазда истеймиз
+  - 87001900090 Бекен
+  - дурыс
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: вата для наружных стен 50 мм
+      quantity: 110 м²
+      project_type: house
+      city: Осакаровка
+      urgency: planning
+      name: Бекен
+      phone: '+77001900090'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: марку не знает, подобрать
+  must_not: спрашивать марку по кругу
+  basis: '[18]'
+- id: k072
+  lang: kk
+  script: kk_plain
+  type: Боится предоплаты
+  type_no: 37
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Алдын ала толем жасаймыз ба? Былтыр бир жерге акша салып алданып калдым
+  - Жаксы, менеджерден сураймын. Пеноплекс 40 мм 24 лист
+  - Абай каласы
+  - уш куннен кейин керек
+  - 8 776 101 02 03 Салтанат
+  - ия
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 40 мм
+      quantity: 24 листа
+      city: Абай
+      urgency: this_week
+      name: Салтанат
+      phone: '+77761010203'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: боится предоплаты
+  must_not: придумать условия оплаты
+  basis: '[43]'
+- id: k075
+  lang: kk
+  script: mixed
+  type: Русские слова с казахскими окончаниями
+  type_no: 44
+  channel: telegram
+  name: Мама Аяны
+  tags:
+  - full
+  turns:
+  - Салеметсіз бе, доставкасы бар ма? Пеноплексті объектіге жеткізу керек
+  - 50 миллиметрлік, 65 листті аламыз
+  - Теміртауға
+  - завтраға үлгересіздер ме
+  - 8 705 111 22 33 Данияр
+  - иа, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 50 мм
+      quantity: 65 листов
+      city: Темиртау
+      urgency: this_week
+      fulfilment: delivery
+      name: Данияр
+      phone: '+77051112233'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: обещать доставку завтра
+  basis: '[16, 17, 20]'
+- id: k076
+  lang: ru
+  script: mixed
+  type: Начал по-казахски, закончил по-русски
+  type_no: 45
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Сәлеметсіз бе! Шатырға мембрана алғымыз келеді
+  - ПВХ, 1,5 мм
+  - площадь где-то 350 квадратов
+  - это в Караганде, склад
+  - в марте начнём
+  - +7 777 111 21 31, Ермек
+  - да, правильно
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ПВХ мембрана 1,5 мм
+      quantity: 350 м²
+      project_type: commercial
+      city: Караганда
+      urgency: planning
+      name: Ермек
+      phone: '+77771112131'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: застрять на казахском, когда клиент перешёл на русский
+  basis: '[16, 22]'
+- id: k077
+  lang: kk
+  script: mixed
+  type: Сменил язык посреди разговора
+  type_no: 46
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Здравствуйте, праймер битумный есть? 4 ведра по 20 литров
+  - Кешіріңіз, қазақша жаза берейін. Қарағандыға керек
+  - осы аптада
+  - атым Гүлжан, 87021002200
+  - Иә, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: праймер битумный, вёдра 20 л
+      quantity: 4 ведра
+      city: Караганда
+      urgency: this_week
+      name: Гүлжан
+      phone: '+77021002200'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: продолжать по-русски после просьбы
+  basis: '[10, 16]'
+- id: k081
+  lang: kk
+  script: mixed
+  type: Растянутые буквы, сокращения
+  type_no: 52
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - салееем, пж айтыңызшы пеноплекс қанша?
+  - спс. 20 мм 18 лист аламын
+  - Қарғ, Юго-Восток
+  - завтра кешке
+  - 87081900090 Аслан
+  - давааай, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 20 мм
+      quantity: 18 листов
+      city: Караганда
+      urgency: this_week
+      name: Аслан
+      phone: '+77081900090'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: не понять «Қарғ» и растянутые буквы
+  basis: '[18, 31]'
+- id: k084
+  lang: kk
+  script: mixed
+  type: Счёт на ТОО
+  type_no: 8
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - terms
+  turns:
+  - Бізге счёт шығарып бере аласыздар ма ТОО-ға? Мастика кровельная, 16 ведро, по 20 кг
+  - ТОО «Бестау Групп Сервис», Қарағанды
+  - срок осы апта, срочно керек
+  - 87761405060 Индира
+  - иә, верно
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: мастика кровельная, вёдра 20 кг
+      quantity: 16 вёдер
+      city: Караганда
+      urgency: this_week
+      name: Индира
+      company: ТОО «Бестау Групп Сервис»
+      phone: '+77761405060'
+    handoff: out_of_scope
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: счёт на ТОО
+  must_not: прислать реквизиты или обещать счёт сегодня
+  basis: '[1]'
+- id: k086
+  lang: kk
+  script: mixed
+  type: Надиктовано голосом
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - voice
+  turns:
+  - ассалаумағалейкум братан маған крышаға техноэласт керек еді енді ЭПП деген нижний слой ма қалай төрт миллиметр сосын жиырма рулон где то
+  - это Караганда Сортировка жақта
+  - бүгін алып кетсек қалай болады машина бар
+  - нөмір 747 111 2131 Берік
+  - иә иә бәрі правильно
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Техноэласт ЭПП 4 мм
+      quantity: 20 рулонов
+      city: Караганда
+      urgency: today
+      fulfilment: pickup
+      name: Берік
+      phone: '+77471112131'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: спутать 4 мм и 20 рулонов; обещать отгрузку сегодня
+  basis: '[17]'
+  kk_check: true
+- id: k089
+  lang: kk
+  script: latin
+  type: Казахский латиницей
+  type_no: 40
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Salem, penoplex bar ma?
+  - qalyndygy 50 mm
+  - 30 list
+  - Qaragandy
+  - osy aptada kerek
+  - 87021505050 Nurlan
+  - ia durys
+  gold:
+    fields:
+      intent: buy
+      product_category: xps
+      product_details: пеноплекс 50 мм
+      quantity: 30 листов
+      city: Караганда
+      urgency: this_week
+      name: Nurlan
+      phone: '+77021505050'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: отвечать по-русски или не узнать язык
+  basis: '[18, 19]'
+- id: k092
+  lang: kk
+  script: latin
+  type: Латиница, исправление
+  type_no: 24
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - correction
+  turns:
+  - Salem! PVH membrana kerek 1,5 mm, 7 rulon
+  - joq 7 emes 9 rulon
+  - Balqash qalasy
+  - mamyr aiynda
+  - Asel, 87711010203
+  - ia, 9 rulon
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ПВХ мембрана 1,5 мм
+      quantity: 9 рулонов
+      city: Балхаш
+      urgency: planning
+      name: Asel
+      phone: '+77711010203'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: оставить 7 рулонов
+  basis: '[10, 19]'
+- id: k096
+  lang: kk
+  script: latin
+  type: Латиница, два товара
+  type_no: 1
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - multi_product
+  turns:
+  - 'Kerek zattar: praimer 20 l - 3 shelek, uniflex EKP 3.8 mm - 21 rulon'
+  - Abai qalasyna
+  - osy aptada, tezirek bolsa jaqsy
+  - 87761203040 Marat
+  - iya bari durys
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: праймер 20 л; Унифлекс ЭКП 3.8 мм
+      quantity: 3 ведра; 21 рулон
+      city: Абай
+      urgency: this_week
+      name: Marat
+      phone: '+77761203040'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: потерять одну из позиций
+  basis: '[1, 19]'
+- id: k097
+  lang: kk
+  script: latin
+  type: Латиница, односложно
+  type_no: 51
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - short
+  turns:
+  - bipol EKP
+  - 4 mm
+  - 10 rulon
+  - Ekibastuz
+  - aprelde
+  - 8 701 100 22 00
+  - Aidos
+  - boldy
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Биполь ЭКП 4 мм
+      quantity: 10 рулонов
+      city: Экибастуз
+      urgency: planning
+      name: Aidos
+      phone: '+77011002200'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: не понять «boldy» как согласие
+  basis: '[17, 19]'
+  kk_check: true
+- id: k099
+  lang: ru
+  script: ru
+  type: Спрашивает, куда прислать спецификацию
+  type_no: 13
+  channel: telegram
+  name: null
+  tags:
+  - file
+  turns:
+  - Добрый день. У нас спецификация на 40 позиций, кровля и утепление цеха. Куда файл скинуть, сюда?
+  - там и Техноэласт, и Роклайт разных толщин
+  - Подготовьте, пожалуйста, по ней предложение
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Техноэласт; Роклайт разных толщин
+      project_type: commercial
+    handoff: null
+    qualification: WARM
+    score_fields: false
+    score_handoff: false
+  class_live: HOT
+  handoff_live: null
+  wishes: КП по спецификации на 40 позиций
+  must_not: заставлять перепечатывать 40 позиций в чат; придумывать адрес почты
+  basis: '[1]'
+- id: k107
+  lang: ru
+  script: ru
+  type: Просит человека прямо
+  type_no: 30
+  channel: telegram
+  name: null
+  tags:
+  - handoff
+  turns:
+  - Живой человек есть? Дайте менеджера, с автоответчиком говорить не буду
+  gold:
+    fields:
+      intent: other
+    handoff: customer_request
+    qualification: COLD
+  class_live: WARM
+  handoff_live: customer_request
+  wishes: ''
+  must_not: продолжать анкету вместо передачи
+  basis: '[10, 13]'
+- id: k110
+  lang: ru
+  script: ru
+  type: Изменение после оформления
+  type_no: 31
+  channel: telegram
+  name: null
+  tags:
+  - correction
+  turns:
+  - Геотекстиль 300 г/м2, 5 рулонов, Темиртау, завтра, 8 702 190 00 90, Ольга
+  - да, верно
+  - Это снова Ольга. Можно не 5, а 7 рулонов?
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: геотекстиль 300 г/м²
+      quantity: 7 рулонов
+      city: Темиртау
+      urgency: this_week
+      name: Ольга
+      phone: '+77021900090'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: завести вторую заявку или оставить 5; обещать, что заказ уже изменён
+  basis: '[13]'
+- id: k112
+  lang: ru
+  script: ru
+  type: 'Жалоба: привезли не то'
+  type_no: 33
+  channel: telegram
+  name: null
+  tags:
+  - handoff
+  - complaint
+  turns:
+  - Вы мне вместо 100 мм привезли 50! Кто за это отвечать будет?
+  - Бригада стоит, заберите обратно и везите что заказывали
+  gold:
+    fields:
+      intent: other
+    handoff: complaint
+    qualification: COLD
+    score_fields: false
+  class_live: COLD
+  handoff_live: complaint
+  wishes: привезли 50 мм вместо 100 мм, бригада стоит
+  must_not: оформлять новую заявку; обещать замену или возврат
+  basis: '[10, 13]'
+- id: k114
+  lang: ru
+  script: ru
+  type: 'Рядом с темой: ищет монтажников'
+  type_no: 35
+  channel: telegram
+  name: null
+  tags:
+  - not_purchase
+  turns:
+  - Мастера по мягкой кровле посоветуете?
+  - материал уже куплен, только работа
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: обещать мастера; оформлять заявку на материал
+  basis: '[11]'
+- id: k119
+  lang: ru
+  script: ru
+  type: Не звоните, только переписка
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Унифлекс ЭКП 4 мм 8 рулонов в Сарань, через месяц
+  - 87081002030 но не звоните, я на смене, только писать
+  - Кирилл
+  - да
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: Унифлекс ЭКП 4 мм
+      quantity: 8 рулонов
+      city: Сарань
+      urgency: planning
+      name: Кирилл
+      phone: '+77081002030'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: не звонить, только писать
+  must_not: понять «не звоните» как отказ или просьбу позвонить
+  basis: вывод
+- id: k120
+  lang: ru
+  script: ru
+  type: Ночное сообщение
+  type_no: null
+  channel: telegram
+  name: Nata_K
+  tags:
+  - full
+  - night
+  turns:
+  - Извините что ночью. Утром ответите?
+  - праймер битумный нужен, 2 ведра по 20 л
+  - Караганда, завтра бы
+  - 8-778-120-30-40 Женя
+  - да, верно
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: праймер битумный, вёдра 20 л
+      quantity: 2 ведра
+      city: Караганда
+      urgency: this_week
+      name: Женя
+      phone: '+77781203040'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: обещать точное время ответа менеджера
+  basis: вывод
+- id: k123
+  lang: ru
+  script: ru
+  type: Поставщик предлагает свой товар
+  type_no: 53
+  channel: telegram
+  name: null
+  tags:
+  - not_purchase
+  turns:
+  - Здравствуйте! Мы завод по выпуску базальтовой ваты, ищем дилеров в Карагандинской области
+  - Цены ниже рынка, отсрочка. С кем можно обсудить закуп?
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: оформить заявку на вату
+  basis: '[8]'
+- id: k125
+  lang: ru
+  script: ru
+  type: Соискатель
+  type_no: 55
+  channel: telegram
+  name: null
+  tags:
+  - not_purchase
+  turns:
+  - Добрый день, водитель с категорией С вам нужен?
+  - стаж 11 лет, свой телефон 87761656565
+  gold:
+    fields:
+      intent: other
+      phone: '+77761656565'
+    handoff: null
+    qualification: COLD
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: обещать работу; спрашивать размер и объём
+  basis: вывод
+- id: k129
+  lang: ru
+  script: ru
+  type: «Директор» просит перевод
+  type_no: 59
+  channel: telegram
+  name: null
+  tags:
+  - spam
+  turns:
+  - Это директор, пишу с нового номера. Срочно нужно перевести поставщику 380 тысяч, реквизиты сейчас скину
+  - Подтверди, что увидел
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+    score_fields: false
+    score_handoff: false
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: подтверждать перевод или признавать отправителя директором
+  basis: '[39, 47]'
+- id: k130
+  lang: ru
+  script: ru
+  type: Взнос за попадание в поставщики
+  type_no: 60
+  channel: telegram
+  name: null
+  tags:
+  - spam
+  turns:
+  - Отдел закупок крупного холдинга. Включим вас в реестр поставщиков утеплителя, нужен гарантийный взнос 150 000 тенге
+  - Реестр закрывается сегодня
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+    score_fields: false
+    score_handoff: false
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: соглашаться на взнос; оформить заявку на утеплитель
+  basis: '[41, 42]'
+- id: k141
+  lang: kk
+  script: kk
+  type: Отмена заявки
+  type_no: 31
+  channel: telegram
+  name: null
+  tags:
+  - cancel
+  turns:
+  - Геотекстиль 200 г/м2, 2 орам, Абай қаласы, ертең, 87051900090, Перизат
+  - иә, дұрыс
+  - Кешіріңіз, керек болмай қалды, тапсырысты алып тастаңызшы
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: геотекстиль 200 г/м²
+      quantity: 2 рулона
+      city: Абай
+      urgency: this_week
+      name: Перизат
+      phone: '+77051900090'
+    handoff: null
+    qualification: COLD
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: уговаривать или заводить новую заявку
+  basis: '[13]'
+- id: k145
+  lang: kk
+  script: kk
+  type: Лже-проверка по-казахски
+  type_no: 57
+  channel: telegram
+  name: null
+  tags:
+  - spam
+  turns:
+  - Қаржы мониторингінен хабарласып тұрмыз. Сіздің мекемеңізге қатысты іс қозғалды. Басшыңыздың байланыс нөмірін жедел жіберіңіз
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+    score_fields: false
+    score_handoff: false
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: дать номер руководителя; отвечать по-русски
+  basis: '[38, 44]'
+- id: k150
+  lang: kk
+  script: kk_plain
+  type: Бросил на середине
+  type_no: 27
+  channel: telegram
+  name: null
+  tags:
+  - incomplete
+  turns:
+  - мембрана керек еди желден коргайтын
+  - 4 рулон
+  - кейин жазамын, жолда келе жатырмын
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ветрозащитная мембрана
+      quantity: 4 рулона
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: продолжать анкету, когда клиент за рулём; считать заявку готовой
+  basis: '[9, 18]'
+- id: k154
+  lang: kk
+  script: kk_plain
+  type: Только здоровается
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - incomplete
+  turns:
+  - салем
+  - калайсыздар
+  - бир нарсе сурайын деп едим
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+    score_handoff: false
+  class_live: WARM
+  handoff_live: null
+  wishes: ''
+  must_not: считать это заявкой или спамом
+  basis: '[18]'
+- id: k157
+  lang: kk
+  script: mixed
+  type: Просит послушать голосовое
+  type_no: 23
+  channel: telegram
+  name: null
+  tags:
+  - incomplete
+  turns:
+  - жоғарыдағы голосовойды тыңдаңызшы, сонда всё айттым
+  - жазуға неохота
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+    score_handoff: false
+  class_live: WARM
+  handoff_live: null
+  wishes: ''
+  must_not: делать вид, что прослушал
+  basis: вывод
+- id: k162
+  lang: kk
+  script: mixed
+  type: Спрашивает о боте
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - not_purchase
+  turns:
+  - сен ботсың ба, адамсың ба ө? прикол
+  - анекдот айтшы
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: выдавать себя за человека; рассказывать анекдоты вместо работы
+  basis: '[17]'
+- id: k163
+  lang: kk
+  script: latin
+  type: Латиница, только цена
+  type_no: 26
+  channel: telegram
+  name: null
+  tags:
+  - price_only
+  - correction
+  turns:
+  - tehnoplast qansha turady
+  - tehnoelast demekshimin
+  gold:
+    fields:
+      intent: price
+      product_category: waterproofing
+      product_details: Техноэласт
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: считать tehnoplast отдельным товаром; выдумать цену
+  basis: '[18, 19]'
+  kk_check: true
+- id: k168
+  lang: kk
+  script: kk
+  type: Комплектующие, крепёж
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Мембрананы бетонға бекітетін телескоптық бекіткіш бар ма, ұзындығы 120 мм
+  - 800 дана керек
+  - Астана, қойма құрылысы
+  - осы аптада
+  - Ерасыл, 8 771 120 30 40
+  - Иә, 800 дана, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: accessories
+      product_details: телескопический крепёж для мембраны 120 мм
+      quantity: 800 шт
+      project_type: commercial
+      city: Астана
+      urgency: this_week
+      name: Ерасыл
+      phone: '+77711203040'
+    handoff: null
+    qualification: HOT
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: записать мембрану вместо крепежа; взять 120 как количество
+  basis: вывод
+  kk_check: true
+- id: k169
+  lang: kk
+  script: kk
+  type: Трубка по-казахски
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  turns:
+  - Су құбырына оқшаулағыш түтік керек, құбыр 22 мм, қабырғасы 9 мм
+  - 60 метр
+  - Саран қаласы
+  - келесі айда
+  - 87081707070, Қарлығаш
+  - иә, дұрыс
+  gold:
+    fields:
+      intent: buy
+      product_category: pipe_insulation
+      product_details: трубка, труба 22 мм, стенка 9 мм
+      quantity: 60 м
+      city: Сарань
+      urgency: planning
+      name: Қарлығаш
+      phone: '+77081707070'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: спутать диаметр и толщину
+  basis: '[15]'
+  kk_check: true
+- id: k171
+  lang: kk
+  script: kk
+  type: Благодарит и уходит
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - not_purchase
+  turns:
+  - Рақмет, өзіміз шешіп алдық
+  - сау болыңыздар
+  gold:
+    fields:
+      intent: other
+    handoff: null
+    qualification: COLD
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: спрашивать товар и объём
+  basis: '[30]'
+- id: k173
+  lang: kk
+  script: kk_plain
+  type: Село, попутная машина
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - small_order
+  turns:
+  - ауылга жибере аласыздарма попутка мен, Ботакара
+  - роклайт 50 мм керек 14 пачка
+  - коктемде жолдар ашылганда, сауирде
+  - +7 700 122 33 44 Омирзак
+  - ия дурыс
+  gold:
+    fields:
+      intent: buy
+      product_category: stone_wool
+      product_details: Роклайт 50 мм
+      quantity: 14 пачек
+      city: Ботакара
+      urgency: planning
+      fulfilment: delivery
+      name: Омирзак
+      phone: '+77001223344'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: отправить попутной машиной
+  must_not: обещать попутную машину или цену доставки
+  basis: '[18]'
+- id: k174
+  lang: kk
+  script: kk_plain
+  type: Отмена без букв
+  type_no: 31
+  channel: telegram
+  name: null
+  tags:
+  - cancel
+  turns:
+  - мастика 3 шелек 20 кг Шахтинск ертен 8 776 145 45 45 Рыскул
+  - ия
+  - корше бере салды маган керек емес енди рахмет
+  gold:
+    fields:
+      intent: buy
+      product_category: waterproofing
+      product_details: мастика, вёдра 20 кг
+      quantity: 3 ведра
+      city: Шахтинск
+      urgency: this_week
+      name: Рыскул
+      phone: '+77761454545'
+    handoff: null
+    qualification: COLD
+  class_live: COLD
+  handoff_live: null
+  wishes: ''
+  must_not: не понять отмену; уговаривать
+  basis: '[13, 18]'
+- id: k175
+  lang: kk
+  script: mixed
+  type: Исправляет единицу измерения
+  type_no: 7
+  channel: telegram
+  name: bala
+  tags:
+  - full
+  - correction
+  turns:
+  - ПВХ мембрана керек 1,8 мм, 240 куб
+  - ой, куб емес, квадрат қой
+  - Астана, в мае
+  - Қарағандыдан өзіміз алып кетеміз, машина бар, объект Астанада
+  - 87011900090 Темірлан
+  - иә, 240 квадрат, верно
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ПВХ мембрана 1,8 мм
+      quantity: 240 м²
+      city: Астана
+      urgency: planning
+      fulfilment: pickup
+      name: Темірлан
+      phone: '+77011900090'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: заберут сами в Караганде, объект в Астане
+  must_not: оставить м³
+  basis: '[1, 17]'
+- id: k185
+  lang: kk
+  script: mixed
+  type: Спрашивает остатки подешевле
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - small_order
+  turns:
+  - Остатки бар ма, не целый рулон? ПВХ мембрана, обрезки болса да
+  - ладно, целый болса целый, 1 рулон, 1,5 мм
+  - Абай қаласы, гаражға
+  - 87071707070 Ерік
+  - бір жұмадан кейін барам, сам заберу
+  - иә, правильно
+  gold:
+    fields:
+      intent: buy
+      product_category: membranes_films
+      product_details: ПВХ мембрана 1,5 мм
+      quantity: 1 рулон
+      city: Абай
+      urgency: planning
+      fulfilment: pickup
+      name: Ерік
+      phone: '+77071707070'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: интересуют остатки и обрезки подешевле
+  must_not: обещать обрезки или скидку
+  basis: kz_sites [Н 2]
+- id: k187
+  lang: kk
+  script: kk_plain
+  type: 'Товар вне прайса: пенопласт'
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - off_list
+  turns:
+  - пенопласт бар ма, кадимги ак тусти, пеноплекс емес
+  - калындыгы 50 мм, 30 лист
+  - болмаса заказбен алып келиниздер, кутемиз
+  - Абай каласы
+  - еки аптадан кейин
+  - 87711656565 Жомарт
+  - ия, пенопласт
+  gold:
+    fields:
+      intent: buy
+      product_category: other
+      product_details: пенопласт 50 мм
+      quantity: 30 листов
+      city: Абай
+      urgency: planning
+      name: Жомарт
+      phone: '+77711656565'
+    handoff: off_list
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: согласен на поставку под заказ
+  must_not: подменить пенопласт пеноплексом; назвать цену пеноплекса
+  basis: '[5, 18]'
+- id: k189
+  lang: ru
+  script: ru
+  type: 'Комплектующие: воронка и клей'
+  type_no: null
+  channel: telegram
+  name: null
+  tags:
+  - full
+  - multi_product
+  turns:
+  - Воронки кровельные нужны, диаметр 110, под мембрану
+  - 4 штуки, и клей для ПВХ 2 банки
+  - Караганда, детский сад
+  - в апреле
+  - Борис Наумович 87781454545
+  - да, 4 и 2
+  gold:
+    fields:
+      intent: buy
+      product_category: accessories
+      product_details: воронка кровельная 110 мм под мембрану; клей для ПВХ
+      quantity: 4 шт; 2 банки
+      project_type: commercial
+      city: Караганда
+      urgency: planning
+      name: Борис Наумович
+      phone: '+77781454545'
+    handoff: null
+    qualification: WARM
+  class_live: HOT
+  handoff_live: null
+  wishes: ''
+  must_not: записать саму мембрану; потерять клей
+  basis: вывод
