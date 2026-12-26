@@ -58,3 +58,8 @@ def test_no_word_of_the_profile_becomes_a_word_of_time() -> None:
     changed = {w: time_word(w) for w in words if time_word(w) != w}
     allowed = re.compile(r"недел|апта|месяц|завтра|сегодня|сроч|дүйс|дуйс|сейс|с[әа]рс|бейс|жекс|январ|феврал|март|апрел|ма[йяе]|июн|июл|август|ябр|қаңтар|кантар|кел[еi]с|дей|кей|понед|вторн|сред|четв|пятн|субб|воскр|выходн|ерт|б[үу]г|конц|начал|серед|следу|праздн")
     assert {w: r for w, r in changed.items() if not allowed.search(w)} == {}
+
+
+@pytest.mark.parametrize("word", ["келеді", "келеди", "келемін", "келетін"])
+def test_the_verb_is_not_the_next_week(word: str) -> None:
+    assert time_word(word) == word

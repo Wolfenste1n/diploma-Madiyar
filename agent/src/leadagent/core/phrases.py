@@ -85,6 +85,8 @@ def _is_money(value: str) -> bool:
     """"15 января" and "30 штук" are not a budget; "до 200 тысяч", "150 000" are."""
     numbers = [float(n) for n in re.findall(r"\d+", textutil.join_thousands(value))]
     return bool(numbers) and (max(numbers) >= 1000 or bool(re.search(r"(?i)тыс|млн|миллион|мың|тг|тенге|теңге|₸|\dк\b", value)))
+_ABOUT_ORDER_RE = re.compile(kazakh_tolerant(r"(?i)разгру|доставк|привез|подвез|отгру|оплат|заплат|предоплат|налич|каспи|kaspi|рассроч|сертификат|гаранти|возврат|вернуть|обменя|склад|самовывоз|накладн|сч[её]т"
+                             r"|жеткіз|төле|ақша|тапсырыс|қашан\s+кел|қайтар|шот|кепілдік|қойма|алып\s+кет"))
 _OLD_ROOF_RE = re.compile(r"(?i)стар\w*|снять|снима\w*|лежит|лежал|потреск|протек|теч[её]т|поверх|вместо|аналог|взамен|ескі")
 
 

@@ -135,6 +135,16 @@ class PriceList:
     per_unit: bool = False
 
 
+# "дом под сайдинг", "шифер прибивали", "рубероид салынған үстіне": what is there already, not what the customer wants to buy.
+_ONLY_MENTIONED_RE = re.compile(
+    r"(?i)\b(?:под|поверх|вместо)\s+(?:стар\w+\s+)?(?:сайдинг|шифер|рубероид|профнастил|металлочерепиц|гипсокартон|ондулин)\w*"
+    r"|(?:шифер|рубероид|сайдинг|профнастил)\w*\s+(?:уже\s+)?(?:прибива|прибил|лежит|лежал|постел|сал[ыи]н|төсел|тосел|жаб)\w*"
+    r"|(?:пеноплекс|пеноплэкс)\w*.{0,30}пенопласт\w*\s+(?:емес|ма\b|ли\b)")
+
+
+_RETURN_RE = re.compile(kazakh_tolerant(r"(?i)возврат|вернуть|верн[её]те|обменя|\bбрак|пришл\w*\s+(?:рван|мокр|бит)|қайтар|ауыстырып\s+бер|ақшасын"))
+
+
 @dataclass
 class Rules:
     company: dict[str, str]
@@ -191,6 +201,9 @@ class Rules:
     # The last item says when it is used: "" for questions, "always" also without a question while no product is
     # chosen, "any" for any message ("дорого", "я подумаю").
     quick_answers: list[tuple[list[re.Pattern[str]], dict[str, str], str]] = field(default_factory=list)
+    # Answers to one exact question about a material, each with the page of the manufacturer it was read on (`source`).
+    # They win over the general answers above, over prices and over "not in the price list".
+    facts: list[tuple[list[re.Pattern[str]], dict[str, str]]] = field(default_factory=list)
     # Answers after which nothing more is asked ("next: false").
     last_words: set[str] = field(default_factory=set)
     # Advice about a product ("when: always"): said once per conversation, not again word for word.
@@ -315,6 +328,8 @@ class Rules:
                            if item.get("always") or item.get("when") == "always" for k in ("ru", "kk") if k in item},
             last_words={str(item[k]) for item in (data.get("replies") or {}).get("quick_answers") or []
                         if item.get("next") is False for k in ("ru", "kk") if item.get(k)},
+            facts=[(pats(item.get("patterns")), {k: str(item[k]) for k in ("ru", "kk") if item.get(k)})
+                   for item in (data.get("replies") or {}).get("facts") or []],
             quick_answers=[(pats(item.get("patterns")),
                             {str(k): str(v) for k, v in item.items() if k not in ("patterns", "always", "when", "next")},
                             str(item.get("when") or ("always" if item.get("always") else "")))
@@ -550,6 +565,15 @@ class Rules:
                 return texts.get(language) or texts.get("ru", "")
         return ""
 
+    def fact_answer(self, text: str, language: str) -> str:
+        """What the manufacturer says about exactly this question, or "". A return or a complaint is for the manager."""
+        if _RETURN_RE.search(text):
+            return ""
+        for patterns, texts in self.facts:
+            if any(p.search(text) for p in patterns):
+                return texts.get(language) or texts.get("ru", "")
+        return ""
+
     def always_answer(self, text: str) -> bool:
         """True if one of the answers marked `always` fits the text."""
         return any(when == "always" and any(p.search(text) for p in patterns) for patterns, _, when in self.quick_answers)
@@ -693,6 +717,7 @@ class Rules:
         about products it does not sell."""
         pl = self.price_list
         text = re.sub(r"(?i)[^.,;!?]*\bне\s+(?:нужн|надо)\w*[^.,;!?]*", " ", text)  # "Трубки не нужны"
+        text = _ONLY_MENTIONED_RE.sub(" ", text)
         return pl.strict and any(p.search(text) for p in pl.off_list)
 
     def product_in_question(self, text: str) -> str:
