@@ -128,7 +128,7 @@ agent/       the application
 | `pre-defense-2` | Planned for May 2027: WhatsApp, final experiments, complete thesis text |
 | `final-defense` | Planned for June 2027: final release |
 
-`main` is behind the working version until the open pull requests are merged; they are listed in [CHANGELOG.md](CHANGELOG.md). The plan and the state of the tasks are in [docs/24](docs/24-plan-and-progress.md).
+`main` holds the version that runs on the server. Every pull request is checked by GitHub Actions (`.github/workflows/tests.yml`): ruff, mypy, the tests on SQLite and on PostgreSQL with Redis, a scan of the packages and the build of the image. Changes are listed in [CHANGELOG.md](CHANGELOG.md). The plan and the state of the tasks are in [docs/24](docs/24-plan-and-progress.md).
 
 ## Working conventions
 
