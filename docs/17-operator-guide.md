@@ -6,7 +6,7 @@ Sections 17.1 to 17.4 are for the business owner, the manager and the LeadUp ope
 
 1. Prepare the file: `xlsx` or `csv` with the columns `name`, `category`, `price` (required) and `unit`, `in_stock`, `sku`, `brand`, `description` (optional); FAQ as a `md` file where every question starts with `## `.
 2. Put the file into the `kb/` folder of the client on the server (or send it to the admin).
-3. Run the update: `leadagent ingest /app/kb` (see [docs/12](12-deployment.md)) or `POST /kb/reload` with the admin token.
+3. Run the update: `bash deploy/client.sh <client> run --rm api leadagent ingest /app/kb` (see [docs/12](12-deployment.md)) or `POST /kb/reload` with the admin token.
 4. Read the report: number of products, errors with line numbers (missing columns, prices of 0 or less, duplicates) and the smoke test result. If there are errors, the old price list stays active.
 
 A client in the strict price list mode has its prices in the configuration (`price_list` in `qualification.yaml`), because there the prices are written by code.
@@ -28,7 +28,7 @@ Rules are in `qualification.yaml` of the client: required fields, what makes a l
 | КП отправлено, Счёт и отгрузка, Ждём оплату | the manager | Work with the offer and the order |
 | Продано, Отказ | the manager | End. If the customer cancels the request himself, the class becomes COLD and the field "Просит" says so; the manager closes the deal |
 
-The fields, the stages and the layout are created by one command on a new portal: `leadagent bitrix-setup` (it can be run again, nothing is doubled).
+The fields, the stages and the layout are created by one command on a new portal: `bash deploy/client.sh <client> run --rm api leadagent bitrix-setup` (it can be run again, nothing is doubled).
 
 **Buttons for the customer.** Under a question the customer sees ready answers ("50 мм", "На этой неделе", "Да, всё верно", "Исправить", "Позвать менеджера"). They are kept in `buttons` of the client file (without this setting there are no buttons); an answer in his own words works as before.
 

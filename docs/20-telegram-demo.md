@@ -13,6 +13,8 @@ Goal: show on one inquiry with missing parameters that the agent asks for them, 
 | Telegram | Pilot bot; the customer writes from a second Telegram account; the manager's chat id is set in `MANAGER_TELEGRAM_CHAT_ID` |
 | Screen | Telegram (customer), Telegram (manager), Bitrix24 lead list, terminal |
 
+The commands `leadagent …` run inside the container: `bash deploy/client.sh <client> run --rm api leadagent check`.
+
 Before the demonstration: `leadagent check` shows `llm`, `knowledge_base`, `embeddings`, `queue` and `crm_health` as ok.
 
 ## 20.2 Script

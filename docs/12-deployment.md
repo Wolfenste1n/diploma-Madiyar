@@ -13,12 +13,12 @@ This guide deploys the system on one machine (option H1, section 5.4): the servi
 | Software | Docker Engine with Compose, NVIDIA driver, Ollama, git | Ollama, NVIDIA driver |
 | Network | Internet for Telegram and Bitrix24; Tailscale for remote admin | same local network or Tailscale |
 
-Without a GPU the system starts too, but a reply takes much longer.
+Without a GPU the system starts too, but a reply takes much longer; this was not measured. The limit of one answer is 30 s (`LLM_TIMEOUT_S`); after it the customer is told that the manager will answer.
 
 ## 12.2 Steps on the server
 
 1. Clone the repository and go to the application: `git clone https://github.com/Wolfenste1n/diploma-Madiyar.git && cd diploma-Madiyar/agent`.
-2. Install Docker, Ollama and the models: `bash deploy/server_setup.sh` (what it changes on the machine is listed below). The script also creates `.env` with random passwords. By hand: `cp .env.example .env`, set `ADMIN_TOKEN` and `POSTGRES_PASSWORD`, then `ollama pull bge-m3` and `ollama pull qwen3.5:4b`. Ollama must accept connections from the containers: copy `deploy/ollama-override.conf` as its header says, otherwise `/health` shows `llm: down`. Never commit `.env`; the variables are listed in [docs/13](13-interfaces-and-api.md#133-configuration).
+2. Install Docker, Ollama and the models: `bash deploy/server_setup.sh` (what it changes on the machine is listed below). If Docker was missing, the script installs it and stops: log out, log in and start it again. At the end it creates `.env` with random passwords. By hand: `cp .env.example .env`, set `ADMIN_TOKEN` (at least 16 characters, otherwise the API does not start: `openssl rand -hex 24`) and `POSTGRES_PASSWORD`, then `ollama pull bge-m3` and `ollama pull qwen3.5:4b`. Ollama must accept connections from the containers: copy `deploy/ollama-override.conf` as its header says, otherwise `/health` shows `llm: down`. Never commit `.env`; the variables are listed in [docs/13](13-interfaces-and-api.md#133-configuration).
 3. Put a price list and an FAQ into `kb/` (format in `kb/README.md`). For a demonstration: `cp data/kb_demo/* kb/`.
 4. Start the services: `docker compose up -d --build`. The service `migrate` creates the database schema and stops. Check: `docker compose ps` shows `api`, `worker`, `postgres`, `redis` and `qdrant` as running.
 5. Load the knowledge base: `docker compose run --rm api leadagent ingest /app/kb`. The command prints the number of products and FAQ answers and the errors with line numbers.
@@ -58,7 +58,7 @@ Several clients on one server: `bash deploy/new_client.sh <name> <profile>`, the
 
 1. In Bitrix24 create an inbound webhook with the scopes `crm` and `im` and put the URL into `BITRIX24_WEBHOOK_URL`.
 2. For tests set `CRM_ADAPTER=mock`; for the pilot `CRM_ADAPTER=bitrix24`. If the portal works without leads (Simple CRM mode), set `BITRIX24_ENTITY=deal` or `auto`.
-3. Prepare the portal once: `leadagent bitrix-setup`. It creates the fields of the request, names the stages of the default pipeline and sets one layout of the deal card for everybody. The webhook needs the rights of an administrator for this step. On a portal where the client already works with his own pipeline use `leadagent bitrix-setup --keep-stages`.
+3. Prepare the portal once: `docker compose run --rm api leadagent bitrix-setup` (for a client stack `bash deploy/client.sh <client> run --rm api leadagent bitrix-setup`). It creates the fields of the request, names the stages of the default pipeline and sets one layout of the deal card for everybody. The webhook needs the rights of an administrator for this step. On a portal where the client already works with his own pipeline add `--keep-stages`.
 
 ## 12.6 Backups and restore
 
@@ -81,6 +81,7 @@ The evaluation needs Ollama, except the configurations `oracle` and `b1`:
 
 ```
 leadagent eval eval/configs/rukus_agent_qwen35.yaml
+leadagent eval eval/configs/rukus_b1.yaml        # the script, without a model
 python -m leadagent.eval.run --compare eval/results/rukus_agent_qwen35 eval/results/rukus_b1
 ```
 
@@ -90,6 +91,7 @@ Results are written to `eval/results/<name>/` with the full configuration of the
 
 | Symptom | Check |
 |---|---|
+| The API stops with `set ADMIN_TOKEN` | The token in `.env` is shorter than 16 characters |
 | `/health` shows `llm: down` | Ollama is running; `curl $LLM_BASE_URL/api/tags`; firewall rule |
 | Replies are slow | `ollama ps` shows 100% GPU; if not, the model does not fit in VRAM |
 | Bot does not answer | `docker compose logs telegram worker`; token in `.env`; only one polling process per bot |
@@ -132,6 +134,7 @@ No release after `prob-period-1` exists yet. On 26 December 2026 the working bot
 T=$(date +%Y%m%d-%H%M); B=~/leadagent-backups; mkdir -p $B
 docker tag leadagent:latest leadagent:before-$T
 tar czf $B/code-$T.tgz src migrations deploy clients requirements.txt pyproject.toml Dockerfile docker-compose.yml
+# a single installation without clients/: replace "clients" with ".env config kb"
 chmod 600 $B/code-$T.tgz
 bash deploy/client.sh <client> exec -T postgres pg_dump -U leadagent -d leadagent --format=custom > $B/db-$T.dump
 ls -l $B/db-$T.dump        # stop here if the file is empty

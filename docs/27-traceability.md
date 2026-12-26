@@ -103,8 +103,9 @@ Most statuses rest on automatic tests with a fake CRM, fake channels and prepare
 | TC-41 | NFR-07 | Partial |
 | TC-42 | NFR-02, NFR-05 | Pass |
 | TC-43 | NFR-03 | Pass |
+| TC-44 | NFR-02, NFR-08 | Pass |
 
-43 test cases: 37 Pass, 6 Partial, 0 Fail. A test case can pass while its requirement is only partly verified: the case checks the listed steps, the requirement also has parts that were not checked (for example, labels of the manager for FR-06).
+44 test cases: 38 Pass, 6 Partial, 0 Fail. A test case can pass while its requirement is only partly verified: the case checks the listed steps, the requirement also has parts that were not checked (for example, labels of the manager for FR-06).
 
 ## 27.5 Gaps to close
 

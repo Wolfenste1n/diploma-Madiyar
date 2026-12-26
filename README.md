@@ -32,12 +32,13 @@ Local open-weight LLM in Ollama, retrieval with bge-m3 and Qdrant, Python and Fa
 
 ## Quick start
 
-Needed: Linux with Docker and Compose, git, [Ollama](https://ollama.com/download) and about 30 GB of free disk space. A graphics card with 4 GB makes the answers quick; without it the system works, but slowly. Tokens are not needed for the first start: the training CRM is used. Full instructions: [docs/12-deployment.md](docs/12-deployment.md).
+Needed: Linux with Docker and Compose, git, [Ollama](https://ollama.com/download) and about 30 GB of free disk space. A graphics card with 4 GB makes the answers quick; without it the system starts, but one answer can take longer than the limit of 30 s; then raise `LLM_TIMEOUT_S` (not measured). Tokens are not needed for the first start: the training CRM is used. Full instructions: [docs/12-deployment.md](docs/12-deployment.md).
 
 ```
 git clone https://github.com/Wolfenste1n/diploma-Madiyar.git
 cd diploma-Madiyar/agent
-cp .env.example .env               # set ADMIN_TOKEN and POSTGRES_PASSWORD; tokens of the channels can wait
+cp .env.example .env               # then random passwords; tokens of the channels can wait
+sed -i "s/^ADMIN_TOKEN=.*/ADMIN_TOKEN=$(openssl rand -hex 24)/; s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
 cp data/kb_demo/* kb/              # demo price list and FAQ
 ollama pull bge-m3 && ollama pull qwen3.5:4b
 docker compose up -d --build       # PostgreSQL, Redis, Qdrant, migrations, API, worker
@@ -45,7 +46,9 @@ docker compose run --rm api leadagent ingest /app/kb
 bash deploy/smoke_test.sh          # health and one test message
 ```
 
-Then open `http://127.0.0.1:8000`, paste `ADMIN_TOKEN` and write to the agent.
+Then open `http://127.0.0.1:8000`, paste `ADMIN_TOKEN` from `.env` and write to the agent, for example "Здравствуйте, нужен алюминиевый радиатор на 10 секций": the demo price list is about heating and plumbing. The profile of the pilot (insulation) is started as in [docs/20](docs/20-telegram-demo.md#the-same-demonstration-without-the-clients-data).
+
+The same steps run on a new machine of GitHub Actions for every pull request (`agent/tests/integration/clean_install.sh`), with a stand-in for the model server.
 
 - `/health` shows `llm: down`: Ollama listens only on 127.0.0.1 and the containers cannot reach it. Copy `deploy/ollama-override.conf` as its header says.
 - Port 8000 is taken, or this is a second copy on the same machine: set `API_PORT` and `COMPOSE_PROJECT_NAME` in `.env` ([docs/12.2](docs/12-deployment.md#122-steps-on-the-server)).

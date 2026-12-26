@@ -100,6 +100,7 @@ TC-40 & FR-13 & send a document, a file that cannot be forwarded, a sticker & th
 TC-41 & NFR-07 & read the power of the card for 20 minutes of a run & energy and API cost per dialogue & 0.65 Wh for the graphics card; no run with a hosted model & partial\\
 TC-42 & NFR-02, NFR-05 & one customer writes more than allowed in an hour; others write too & the model is not asked, the customer and the manager are told once, nothing is lost & as expected & pass\\
 TC-43 & NFR-03 & several wrong login codes or admin tokens & one note to the managers in an hour, without the guessed value & as expected & pass\\
+TC-44 & NFR-02, NFR-08 & real PostgreSQL, Redis and Qdrant, a stand-in for the model & migrations, knowledge base, queue and card work together & as expected, 6 tests & pass\\
 \end{longtable}
 \endgroup
 \end{landscape}
