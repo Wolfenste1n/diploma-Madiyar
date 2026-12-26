@@ -1,0 +1,547 @@
+# Questions of customers about insulation and waterproofing, written for the project (held out: one run, not used for corrections).
+# lang: ru; kk; kk_plain = Kazakh without its letters; mixed = Kazakh with Russian. expect: answer, clarify (ask a question first), manager.
+# The words are our own; subject_seen_at is the page where such a subject was found. source is the page of the manufacturer with the answer.
+synthetic: true
+questions:
+- id: q007
+  lang: ru
+  topic: стены
+  text: правильнее стены снаружи утеплять или изнутри?
+  expect: answer
+  answer: 'Снаружи: так не теряется площадь комнаты и несущие стены защищены от перепадов температуры'
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q008
+  lang: ru
+  topic: стены
+  text: под штукатурку какой пеноплекс нужен, гладкий же не держит
+  expect: answer
+  answer: 'ПЕНОПЛЭКС СТЕНА: у плит фрезерованная шероховатая поверхность под штукатурку и плитку'
+  source:
+  - https://www.penoplex.ru/katalog/stena/
+  subject_seen_at: https://www.penoplex.ru/katalog/stena/
+- id: q012
+  lang: ru
+  topic: стены
+  text: саманный дом снаружи пеноплексом можно обшить? стена местами чернеет
+  expect: manager
+  answer_from: the company
+  subject_seen_at: https://otvet.mail.ru/question/218809186
+- id: q013
+  lang: ru
+  topic: стены
+  text: вентфасад на 9 этажей, что из ваты подойдёт
+  expect: clarify
+  answer: ''
+  source:
+  - https://technonicol.com/ru-kz/product/tekhnovent-standart/
+- id: q015
+  lang: ru
+  topic: фундамент
+  text: какой пеноплекс на фундамент берут
+  expect: answer
+  answer: 'ПЕНОПЛЭКС ФУНДАМЕНТ: прочность на сжатие от 250 кПа, рассчитан на конструкции под нагрузкой'
+  source:
+  - https://www.penoplex.ru/katalog/fundament/
+  subject_seen_at: https://www.penoplex.ru/katalog/fundament/
+- id: q016
+  lang: ru
+  topic: фундамент
+  text: утепляю цоколь кирпичного дома, 50 хватит или 100? сотка дорого выходит
+  expect: clarify
+  answer: ''
+  source:
+  - https://www.penoplex.ru/lib/stati/konstruktsiya-fundamenta-tsokolya-i-otmostki/
+  subject_seen_at: https://mastergrad.com/forums/t255240-tolshchina-plity-epps-dlya-utepleniya-cokolya-kirpichnogo-doma/
+- id: q023
+  lang: ru
+  topic: крыша
+  text: гараж, крыша плоская бетонная. что вниз стелить и что наверх?
+  expect: answer
+  answer: Вниз материал с буквой П (плёнка с двух сторон), наверх с буквой К (с крупной посыпкой от солнца)
+  source:
+  - https://technonicol.com/ru-kz/product/bipol-p-epp/
+  - https://technonicol.com/ru-kz/product/bipol-k-ekp/
+- id: q024
+  lang: ru
+  topic: крыша
+  text: биполь в один слой положить нормально будет?
+  expect: answer
+  answer: 'Производитель делает Биполь для многослойного ковра: П это нижний слой, К верхний'
+  source:
+  - https://technonicol.com/ru-kz/product/bipol-p-epp/
+  - https://technonicol.com/ru-kz/product/bipol-k-ekp/
+- id: q032
+  lang: ru
+  topic: пол
+  text: под стяжку какой пеноплекс и крепить его надо?
+  expect: answer
+  answer: ФУНДАМЕНТ, он для полов под нагрузкой. Под стяжкой плиты не крепят, кладут свободно на выровненное основание
+  source:
+  - https://www.penoplex.ru/katalog/fundament/
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  subject_seen_at: https://www.forumhouse.ru/threads/410740/
+- id: q033
+  lang: ru
+  topic: пол
+  text: ламинат прям на пеноплекс можно?
+  expect: answer
+  answer: Нет, плиты продавятся. Сверху нужна армированная стяжка или два слоя ГВЛ или ЦСП
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  subject_seen_at: https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+- id: q039
+  lang: ru
+  topic: баня
+  text: парилку пеноплексом можно утеплить? он же воды не боится
+  expect: answer
+  answer: 'Не стоит: рабочий предел 75 градусов, выше плита меняет свойства. Для парной есть специальные фольгированные материалы'
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://www.forumhouse.ru/threads/307434/
+- id: q042
+  lang: ru
+  topic: отличия марок
+  text: эпп и экп на рулонах это что значит?
+  expect: answer
+  answer: 'Первая буква основа: Э это полиэфир. Вторая верх: К крупная посыпка (верхний слой крыши), П плёнка (нижний слой). Третья низ: П плёнка'
+  source:
+  - https://technonicol.com/ru-kz/product/tekhnoelast-p-epp/
+  - https://technonicol.com/ru-kz/product/tekhnoelast-k-ekp/
+- id: q044
+  lang: ru
+  topic: отличия марок
+  text: техноэласт, унифлекс, биполь. разница только в цене?
+  expect: answer
+  answer: 'Нет, это разные классы. Производитель указывает срок службы: Техноэласт 25-30 лет, Унифлекс 15-25, Биполь 10-15'
+  source:
+  - https://technonicol.com/ru-kz/product/tekhnoelast-p-epp/
+  - https://technonicol.com/ru-kz/product/unifleks-p-epp/
+  - https://technonicol.com/ru-kz/product/bipol-k-ekp/
+- id: q049
+  lang: ru
+  topic: расход и упаковка
+  text: сколько квадратов в пачке пеноплекс фундамент 50?
+  expect: answer
+  answer: В пачке 7 плит 585х1185 мм, это 4,85 м2
+  source:
+  - https://www.penoplex.ru/katalog/fundament/
+- id: q053
+  lang: ru
+  topic: расход и упаковка
+  text: биполь 10 метров или 15 в рулоне? по-разному пишут
+  expect: answer
+  answer: 'Зависит от марки: нижний П 15 метров, верхний К 10 метров, ширина 1 метр'
+  source:
+  - https://technonicol.com/ru-kz/product/bipol-p-epp/
+  - https://technonicol.com/ru-kz/product/bipol-k-ekp/
+- id: q056
+  lang: ru
+  topic: монтаж
+  text: праймер обязательно или можно сразу наплавлять?
+  expect: answer
+  answer: Наплавляют на подготовленное основание, праймер как раз для сцепления битума с бетоном. После него ждут полного высыхания
+  source:
+  - https://technonicol.com/ru-kz/product/praymer-bitumnyy-aquamast/
+  - https://technonicol.com/ru-kz/product/bipol-p-epp/
+- id: q061
+  lang: ru
+  topic: монтаж
+  text: пену на улице открытой оставил, пожелтела. это нормально?
+  expect: answer
+  answer: Монтажная пена не любит солнце. Penosil советует закрыть её краской, герметиком или шпаклёвкой в первые дни
+  source:
+  - https://penosil.com/kz/tsentr-znaniy/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://penosil.com/kz/tsentr-znaniy/chasto-zadavayemyye-voprosy/
+- id: q062
+  lang: ru
+  topic: горючесть
+  text: пеноплекс горит? только честно
+  expect: answer
+  answer: Да, группа горючести Г4. Применять его в домах разрешено, но он должен быть закрыт в конструкции
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  subject_seen_at: https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+- id: q068
+  lang: ru
+  topic: срок службы
+  text: минвата через сколько лет осядет?
+  expect: answer
+  answer: РОКВУЛ подтверждает для своих плит срок не меньше 50 лет, в испытаниях усадки не было. Это при правильном монтаже
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q069
+  lang: ru
+  topic: срок службы
+  text: бикрост 6 лет назад положил, уже течёт. это рано или норма?
+  expect: answer
+  answer: Производитель указывает для Бикроста срок службы 5-7 лет, это эконом-материал. Для долгого срока смотрят классы выше
+  source:
+  - https://technonicol.com/catalogue/krovelnye_rulonnye/bikrost/
+- id: q073
+  lang: ru
+  topic: цена и скидка
+  text: у вас цена за лист стоит или за куб? не пойму
+  expect: answer
+  answer_from: price list
+- id: q074
+  lang: ru
+  topic: цена и скидка
+  text: возьму 100 пачек, скидку сделаете?
+  expect: clarify
+  answer_from: the company
+- id: q077
+  lang: ru
+  topic: доставка
+  text: до Темиртау доставка сколько будет?
+  expect: manager
+  answer_from: the company
+- id: q078
+  lang: ru
+  topic: доставка
+  text: если сейчас закажу сегодня привезёте?
+  expect: manager
+  answer_from: the company
+- id: q081
+  lang: ru
+  topic: самовывоз
+  text: листы пеноплекса в легковую войдут?
+  expect: answer
+  answer: Плита ФУНДАМЕНТ 585х1185 мм, пачка 50 мм из 7 плит примерно 35 см высотой. Прикиньте по багажнику
+  source:
+  - https://www.penoplex.ru/katalog/fundament/
+- id: q085
+  lang: ru
+  topic: счёт и НДС
+  text: у вас цены с ндс или без?
+  expect: manager
+  answer_from: the company
+- id: q086
+  lang: ru
+  topic: сертификаты
+  text: сертификаты на материал дадите? на объект нужны
+  expect: manager
+  answer_from: the company
+  subject_seen_at: https://k-flex.kz/
+- id: q088
+  lang: ru
+  topic: возврат
+  text: если пачки три останется, обратно примете?
+  expect: manager
+  answer_from: the company
+- id: q090
+  lang: ru
+  topic: брак
+  text: скандик распаковал, а плиты не распушились, тонкие. брак?
+  expect: answer
+  answer: 'После сжатия так бывает. РОКВУЛ советует взять плиту за длинную сторону и несколько раз ударить торцом об пол с двух сторон. Не помогло: фото менеджеру'
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q093
+  lang: ru
+  topic: трубы
+  text: паропровод 150 градусов каучук выдержит?
+  expect: answer
+  answer: Обычный нет. У K-FLEX для этого есть SOLAR HT, рабочая температура до +150
+  source:
+  - https://www.k-flex.ru/produkty/teploizolyaciya/k-flex-solar-ht
+  - https://www.k-flex.ru/produkty/teploizolyaciya/k-flex-st
+- id: q095
+  lang: ru
+  topic: плёнки и геотекстиль
+  text: под машину на даче площадку делаю, геотекстиль нужен какой
+  expect: answer
+  answer: Экоспан Гео советует не ниже 100 г/м2, лучше тканый. Он не даёт щебню и песку смешаться с грунтом
+  source:
+  - https://ecospan-geo.gexa.ru/blog/kakoj-geotekstil-vybrat-dlya-parkovki/
+  subject_seen_at: https://ecospan-geo.gexa.ru/blog/kakoj-geotekstil-vybrat-dlya-parkovki/
+- id: q096
+  lang: ru
+  topic: плёнки и геотекстиль
+  text: вместо пароизоляции обычную плёнку для теплиц можно?
+  expect: answer
+  answer: Какое-то время она поработает, но толщина и состав у полиэтилена разные, поэтому на срок службы конструкции надеяться нельзя. Специальная плёнка надёжнее
+  source:
+  - https://ondutiss.pro/faq
+  subject_seen_at: https://ondutiss.pro/faq
+- id: q098
+  lang: kk
+  topic: толщина и материал
+  text: Шыны мақта мен тас мақтаның айырмашылығы неде?
+  expect: answer
+  answer: Каменная вата держит температуру до 1000 градусов и меньше набирает влагу (до 1,5 % против 5 % у стекловаты), режется плитами. Стекловата мягче, обычно в рулонах. По данным РОКВУЛ
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q099
+  lang: kk
+  topic: толщина и материал
+  text: Мақтаны 100-дік бір қабат салған дұрыс па, әлде 50-ден екі қабат па?
+  expect: answer
+  answer: 'По теплу почти одинаково, если стыки плотные (до 2 мм). Меньше слоёв проще: меньше резать и меньше ошибок'
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q103
+  lang: kk
+  topic: фундамент
+  text: Іргетасқа жағатын мастика керек еді, қай түрі дұрыс, шаршысына қанша кетеді?
+  expect: answer
+  answer: 'Для подземной части есть холодная битумная AquaMast: слой до 2 мм, на вертикали около 0,7 кг/м2 на слой, на горизонтали около 1 кг/м2. Для крыши она не годится'
+  source:
+  - https://technonicol.com/ru-kz/product/mastika-gidroizolyatsionnaya-bitumnaya-kholodnaya-aquamast/
+  subject_seen_at: https://technonicol.com/ru-kz/product/mastika-gidroizolyatsionnaya-bitumnaya-kholodnaya-aquamast/
+- id: q110
+  lang: kk
+  topic: крыша
+  text: Суық шатырды тұрғын бөлме қылғымыз келеді, неден бастаймыз?
+  expect: answer
+  answer: Сначала осмотреть стропила, потом мембрана, вентзазор не меньше 5 см, вата, пароизоляция со стороны комнаты и обшивка. По совету РОКВУЛ
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q114
+  lang: kk
+  topic: стены
+  text: Дюбельді газоблокқа қанша тереңдікке кіргізу керек?
+  expect: answer
+  answer: Для пено- и газоблоков производитель Пеноплэкс указывает не меньше 100 мм для дюбеля 8 мм и 120 мм для дюбеля 10 мм
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  subject_seen_at: https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+- id: q115
+  lang: kk
+  topic: пол
+  text: Еденге минватаның үстінен стяжка құюға болады ма?
+  expect: answer
+  answer: Да, но только на специальные плиты для пола, например ТЕХНОФЛОР СТАНДАРТ или ФЛОР БАТТС. РОКВУЛ советует разделительный слой и стяжку не тоньше 40 мм
+  source:
+  - https://technonicol.com/ru-kz/product/tekhnoflor-standart/
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q118
+  lang: kk
+  topic: отличия марок
+  text: Техноэласт пен Унифлекстің қайсысы ұзаққа шыдайды?
+  expect: answer
+  answer: 'Техноэласт: 25-30 лет, Унифлекс: 15-25 лет по данным производителя'
+  source:
+  - https://technonicol.com/ru-kz/product/tekhnoelast-p-epp/
+  - https://technonicol.com/ru-kz/product/unifleks-k-ekp/
+- id: q125
+  lang: kk
+  topic: монтаж
+  text: Қыста үйді сыртынан жылытуға болады ма, әлде жазды күтеміз бе?
+  expect: answer
+  answer: Каркас с ватой можно и зимой, если нет снега и воды внутри. Штукатурный фасад только от +5 градусов
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q126
+  lang: kk
+  topic: горючесть
+  text: Балалар бөлмесіне мақта салуға қорқамын, зияны жоқ па?
+  expect: answer
+  answer: РОКВУЛ пишет, что его плиты можно ставить в детских и больницах. При монтаже нужны перчатки и респиратор
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q129
+  lang: kk
+  topic: срок службы
+  text: Пеноплекс 40 градус аязда жарылып кетпей ме?
+  expect: answer
+  answer: Нет, производитель указывает диапазон от -70 до +75 градусов
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  subject_seen_at: https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+- id: q130
+  lang: kk
+  topic: цена и скидка
+  text: Техноэласттың бір орамы қанша тұрады?
+  expect: clarify
+  answer_from: price list
+- id: q131
+  lang: kk
+  topic: цена и скидка
+  text: Көп алсам арзандатасыздар ма?
+  expect: clarify
+  answer_from: the company
+- id: q134
+  lang: kk
+  topic: самовывоз
+  text: Өзім барып алып кетсем бола ма, қоймаларыңыз қайда?
+  expect: manager
+  answer_from: the company
+- id: q137
+  lang: kk
+  topic: сертификаты
+  text: Сапа сертификаты бар ма, көшірмесін жібере аласыз ба?
+  expect: manager
+  answer_from: the company
+- id: q139
+  lang: kk
+  topic: брак
+  text: Келген пеноплекстің біразы сынған екен, енді не істейміз?
+  expect: manager
+  answer_from: the company
+- id: q143
+  lang: kk_plain
+  topic: толщина и материал
+  text: минвата ма пеноплекс па кайсысы жаксы тобеге
+  expect: clarify
+  answer: ''
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  - https://www.penoplex.ru/lib/stati/uteplenie-ploskoy-krovli/
+  subject_seen_at: https://info.homsters.kz/kz/p-terdi-syrtynan-alaj-zhylylau-a-bolady-zh-ne-b-l-ansha-t-rady/
+- id: q144
+  lang: kk_plain
+  topic: стены
+  text: фасадка сылак астына кандай вата керек
+  expect: answer
+  answer: Плиты для штукатурного фасада, например ТЕХНОФАС КОТТЕДЖ для домов не выше 10 м. Лёгкая вата вроде Роклайта не подходит
+  source:
+  - https://technonicol.com/ru-kz/product/tekhnofas-kottedzh/
+  - https://technonicol.com/ru-kz/product/roklayt/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q145
+  lang: kk_plain
+  topic: стены
+  text: пеноплексти кабыргага тек клеймен жабыстырса устай ма
+  expect: answer
+  answer: 'На стене снаружи одного клея мало: производитель требует ещё и тарельчатые дюбели'
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  subject_seen_at: https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+- id: q146
+  lang: kk_plain
+  topic: стены
+  text: сайдингтин астына макта салсам устинен пленка керек пе
+  expect: answer
+  answer: 'Да, с холодной стороны ставят ветрозащитную мембрану: она бережёт вату от ветра и капель'
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q152
+  lang: kk_plain
+  topic: крыша
+  text: тобеге мастика жаксам неше кило кетеди 50 квадратка
+  expect: answer
+  answer: 'Мастичная кровля ТЕХНОНИКОЛЬ №21: 3,8-5,7 кг/м2, на 50 м2 примерно 190-285 кг'
+  source:
+  - https://technonicol.com/ru-kz/product/mastika-krovelnaya-i-gidroizolyatsionnaya-tekhnonikol-21-tekhnomast/
+- id: q154
+  lang: kk_plain
+  topic: пол
+  text: еденге пеноплекс тосеп устинен стяжка куйсам пленка керек пе
+  expect: manager
+  answer_from: the company
+  subject_seen_at: https://www.forumhouse.ru/threads/410740/
+- id: q159
+  lang: kk_plain
+  topic: отличия марок
+  text: карбон мен сары пеноплекстин кайсысы каттырак
+  expect: clarify
+  answer: ''
+  source:
+  - https://technonicol.com/ru-kz/product/xps-tekhnonikol-carbon-eco/
+  - https://technonicol.com/ru-kz/product/xps-tekhnonikol-carbon-prof/
+  - https://www.penoplex.ru/katalog/fundament/
+- id: q160
+  lang: kk_plain
+  topic: расход и упаковка
+  text: роклайт бир пачкада неше шаршы
+  expect: answer
+  answer_from: price list
+- id: q162
+  lang: kk_plain
+  topic: расход и упаковка
+  text: праймер ведросы канша шаршыга жетеди
+  expect: clarify
+  answer: ''
+  source:
+  - https://technonicol.com/ru-kz/product/praymer-bitumnyy-emulsionnyy-tekhnonikol-04/
+  - https://technonicol.com/ru-kz/product/praymer-polimernyy-tekhnonikol-08-bystrosokhnushchiy/
+- id: q163
+  lang: kk_plain
+  topic: монтаж
+  text: былтыргы клей пена жатыр жарай ма али
+  expect: answer
+  answer: 'Посмотрите дату на баллоне: срок хранения 18 месяцев, хранить при +5 и выше. Перед работой встряхнуть не меньше 15 раз'
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  - https://technonicol.com/ru-kz/product/kley-pena-tekhnonikol-professional-dlya-penopolistirola/
+- id: q170
+  lang: kk_plain
+  topic: цена и скидка
+  text: неге кымбат баска жерде арзан гой
+  expect: manager
+  answer_from: the company
+- id: q172
+  lang: kk_plain
+  topic: доставка
+  text: жеткизу тегин бе
+  expect: manager
+  answer_from: the company
+- id: q176
+  lang: mixed
+  topic: толщина и материал
+  text: Дом газоблок 300, қандай утеплитель қоямыз, толщина қанша болу керек?
+  expect: clarify
+  answer: ''
+  source:
+  - https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+  subject_seen_at: https://www.penoplex.ru/lib/chasto-zadavaemye-voprosy/
+- id: q182
+  lang: mixed
+  topic: фундамент
+  text: Бетонная подготовка орнына мембрана төсесе бола ма, дешевле дейді
+  expect: answer
+  answer: Да, производитель предлагает PLANTER вместо бетонной подготовки. Согласуйте с проектировщиком
+  source:
+  - https://technonicol.com/ru-kz/planter/
+  subject_seen_at: https://technonicol.com/ru-kz/planter/
+- id: q183
+  lang: mixed
+  topic: пол
+  text: Стяжка құяр алдында полиэтилен қоямыз ба минватаның үстіне?
+  expect: answer
+  answer: Да, под мокрую стяжку по вате нужен разделительный слой, чтобы раствор не затёк между плитами
+  source:
+  - https://rvul.ru/chasto-zadavayemyye-voprosy/
+  subject_seen_at: https://rvul.ru/chasto-zadavayemyye-voprosy/
+- id: q185
+  lang: mixed
+  topic: отличия марок
+  text: Проектте Унифлекс ТКП жазылған, ЭКП қойсам бола ма?
+  expect: manager
+  answer_from: the company
+- id: q187
+  lang: mixed
+  topic: монтаж
+  text: Горелка жоқ, холодный способпен рулон жапсыруға болады ма?
+  expect: answer
+  answer: 'Да: есть самоклеящиеся рулоны и приклеивающая мастика ТЕХНОНИКОЛЬ №22 (0,8-1,8 кг/м2), но для неё нужен рулон без плёнки'
+  source:
+  - https://technonicol.com/ru-kz/product/mastika-prikleivayushchaya-tekhnonikol-22-vishera/
+  - https://technonicol.com/ru-kz/product/gidroizolyatsiya-ploskoy-krovli-tekhnonikol/
+- id: q192
+  lang: mixed
+  topic: сертификаты
+  text: Пожарный сертификат керек, НГ деп жазылған, минватаға бар ма сіздерде?
+  expect: manager
+  answer_from: the company
+- id: q195
+  lang: mixed
+  topic: плёнки и геотекстиль
+  text: Мембрананы пароизоляция орнына қойсам не болады, қалып қойған рулон бар еді
+  expect: answer
+  answer: 'Так нельзя: мембрана пропускает пар, и он пойдёт в утеплитель. С тёплой стороны нужна именно пароизоляция'
+  source:
+  - https://ondutiss.pro/kz/faq
+  subject_seen_at: https://ondutiss.pro/kz/faq
