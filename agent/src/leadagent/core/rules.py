@@ -13,6 +13,7 @@ import yaml
 
 from leadagent.core import textutil
 from leadagent.core.notify import WorkHours
+from leadagent.core.spelling import kazakh_tolerant
 
 
 @dataclass
@@ -88,7 +89,8 @@ def _plain(text: str) -> str:
 
 def _has_cue(text: str, cue: str) -> bool:
     """Cue found at the start of a word in an already lower-cased text."""
-    return re.search(rf"(?<!\w){re.escape(cue)}", text) is not None
+    return re.search(rf"(?<!\w){re.escape(cue)}", text) is not None or (
+        re.search(r"[әғқңөұүһі]", cue) is not None and re.search(rf"(?<!\w){kazakh_tolerant(re.escape(cue))}", text) is not None)
 
 
 NUMBER_WORDS = {"один": "1", "одна": "1", "одну": "1", "одного": "1", "два": "2", "две": "2", "пару": "2", "пара": "2",
@@ -232,6 +234,8 @@ class Rules:
     fast_answers: bool = False
     # An upset customer who still orders: the agent apologises, tells the manager and goes on (messages.grievance).
     grievance_patterns: list[re.Pattern[str]] = field(default_factory=list)
+    # Offers of easy money and the like: a short answer, no questions about materials, nothing goes into the card.
+    spam_patterns: list[re.Pattern[str]] = field(default_factory=list)
     # The same question asked again is shorter.
     questions_again: dict[str, dict[str, str]] = field(default_factory=dict)
 
@@ -244,7 +248,7 @@ class Rules:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Rules:
         def pats(items: list[str] | None) -> list[re.Pattern[str]]:
-            return [re.compile(p, re.IGNORECASE) for p in (items or [])]
+            return [re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in (items or [])]
 
         rules = []
         for item in data.get("classification", []):
@@ -268,6 +272,7 @@ class Rules:
             handoff_request=pats(handoff.get("request_patterns")),
             handoff_complaint=pats(handoff.get("complaint_patterns")),
             grievance_patterns=pats(handoff.get("grievance_patterns")),
+            spam_patterns=pats(handoff.get("spam_patterns")),
             out_of_scope=pats(handoff.get("out_of_scope_patterns")),
             min_confidence=float(handoff.get("min_confidence", 0.35)),
             max_misunderstandings=int(handoff.get("max_misunderstandings", 2)),
@@ -289,7 +294,7 @@ class Rules:
             not_required_when={f: {other: [str(v) for v in values] for other, values in (cond or {}).items()}
                                for f, cond in (data.get("not_required_when") or {}).items()},
             style=[str(x) for x in (data.get("style") or [])],
-            category_keywords={str(k): [str(p) for p in v] for k, v in (data.get("category_keywords") or {}).items()},
+            category_keywords={str(k): [kazakh_tolerant(str(p)) for p in v] for k, v in (data.get("category_keywords") or {}).items()},
             attachment_handoff=bool(handoff.get("attachment_handoff", False)),
             attachment_class=str(handoff.get("attachment_class") or ""),
             unknown_patterns=pats(handoff.get("unknown_patterns")),
@@ -491,7 +496,7 @@ class Rules:
             return any(w in text for w in value.lower().split() if len(w) >= 3)
         if name == "city":
             words = [w for w in re.findall(r"[\w-]+", value.lower().replace("ё", "е")) if len(w) >= 4]
-            if any(w[:4] in text for w in words):
+            if any(w[:4] in text or _plain(w[:4]) in _plain(text) for w in words):  # "Қаскелеңге" is Каскелен
                 return True
             if re.fullmatch(r"\w{2,3}", value.strip()) and re.search(rf"(?<!\w){re.escape(value.strip().lower())}(?!\w)", text):
                 return True  # "Шу", "Аса": short, but written by the customer as a word
@@ -734,6 +739,8 @@ class Rules:
             low = re.sub(r"(?<=\d)\s*квадрат\w*", " м2", low)
         later = re.search(r"(?:точнее|вернее|дәлірек)\W+(\d+(?:[.,]\d+)?)(?!\s*(?:мм|см|\d))", low)
         found = [m.groups() for m in QTY_RE.finditer(low) if not re.search(r"\d\s*на\s*$", low[:m.start()])]
+        if not found and (turned := re.findall(rf"(?<!\w){UNIT_RE}\s+(?:где-?\s?то\s+|примерно\s+|около\s+)?(\d+)(?!\d|\s*(?:мм|см|{UNIT_RE}))", low)) and len(turned) == 1:
+            found = [(turned[0][-2] if turned[0][-1] == "" else turned[0][1], turned[0][0])]  # "листов 70", "пачек сорок"
         if len(found) != 1:
             return ""  # none, or several amounts: leave it to the model and the manager
         number, unit = found[0]
@@ -781,7 +788,7 @@ _NOT_A_PERSON = {"доставка", "доставку", "доставкой", "
                  "новый", "другой", "этот", "сюда", "ватсап", "whatsapp", "телеграм"}
 _ANY_QUESTION = {"что", "какой", "какая", "какое", "какие", "қандай", "қайсы"}
 # "Подтверждаю", "Хорошо, спасибо, жду": an answer made only of these words confirms the lead.
-_AGREE_WORDS = {"да", "договорились", "ренжиме", "ренжімеңіз", "верна", "верны", "верное", "записали", "записал", "записано", "бари", "дурыс", "дурус", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
+_AGREE_WORDS = {"да", "теперь", "барлығы", "солай", "осылай", "соны", "сол", "договорились", "ренжиме", "ренжімеңіз", "верна", "верны", "верное", "записали", "записал", "записано", "бари", "дурыс", "дурус", "иа", "ие", "ага", "угу", "верно", "правильно", "все", "всё", "так", "ок", "окей", "ok", "yes", "подтверждаю", "хорошо",
                 "конечно", "давайте", "отлично", "супер", "спасибо", "благодарю", "жду", "ждем", "пожалуйста", "точно", "именно",
                 "согласен", "согласна", "норм", "нормально", "оформляйте", "отправляйте", "передавайте", "устраивает", "подходит",
                 "заявку", "менеджеру", "иә", "ия", "дұрыс", "бәрі", "болады", "рахмет", "жарайды", "мақұл", "жақсы", "растаймын", "күтемін", "и", "можно", "отправляй", "отправьте", "отправить", "отправлять", "отправляем", "передайте", "передавай",
@@ -794,6 +801,10 @@ _OBJECTION_WORDS = {"забудьте", "забудь", "отбой", "уточ�
 _FIX_WORDS = {"исправить", "исправьте", "изменить", "поменять", "түзету", "өзгерту"}
 _DENY_WORDS = {"нет", "не", "так", "да", "верно", "неверно", "неправильно", "правильно", "исправить", "исправьте", "жоқ", "no", "дұрыс",
                "емес", "все"}
+
+# "жаксы", "дурыс": the same words typed without Kazakh letters.
+for _words in (_AGREE_WORDS, _POLITE_WORDS, _OBJECTION_WORDS, _FIX_WORDS, _DENY_WORDS):
+    _words |= {_plain(w) for w in _words} | {w.replace("і", "ы").translate(_PLAIN) for w in _words}
 
 _GREETING_WORDS = ("привет", "приветствую", "здравствуйте", "здравствуй", "здрасте", "добрый", "доброе", "салем",
                    "сәлем", "сәлеметсіз", "салеметсиз", "ассалаумағалейкум", "ассаламуалейкум", "салам", "hello", "hi",
@@ -931,13 +942,13 @@ def _price_list(cfg: dict[str, Any]) -> PriceList:
                 name=str(it["name"]), unit=str(it.get("unit") or group.get("unit") or ""),
                 price=int(price) if isinstance(price, (int, float)) else None,
                 size=str(it.get("size") or "").replace(".", ","), pack=str(it.get("pack") or ""),
-                patterns=[re.compile(p, re.IGNORECASE) for p in group_pats],
-                own=[re.compile(p, re.IGNORECASE) for p in own], category=str(group.get("category") or "")))
-    return PriceList(items=items, ask=[re.compile(p, re.IGNORECASE) for p in cfg.get("ask_patterns") or []],
-                     avail=[re.compile(p, re.IGNORECASE) for p in cfg.get("availability_patterns") or []],
+                patterns=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in group_pats],
+                own=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in own], category=str(group.get("category") or "")))
+    return PriceList(items=items, ask=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in cfg.get("ask_patterns") or []],
+                     avail=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in cfg.get("availability_patterns") or []],
                      notes={str(k): str(v) for k, v in (cfg.get("note") or {}).items()},
                      max_lines=int(cfg.get("max_lines", 5)), strict=bool(cfg.get("strict", False)),
-                     off_list=[re.compile(p, re.IGNORECASE) for p in cfg.get("off_list_patterns") or []],
+                     off_list=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in cfg.get("off_list_patterns") or []],
                      per_unit=bool(cfg.get("per_unit", False)))
 
 

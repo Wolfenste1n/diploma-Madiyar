@@ -39,6 +39,7 @@ from leadagent.core.phrases import (
     _ADVICE_RE,
     _ALSO_RE,
     _ASK_RE,
+    _BUT_RE,
     _BYE_RE,
     _CANCEL_RE,
     _CHOICE_RE,
@@ -76,7 +77,7 @@ from leadagent.core.prompt import (
     retry_message,
     trim_history,
 )
-from leadagent.core.rules import UNIT_RE, Rules
+from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules
 from leadagent.core.state_machine import FINAL_STATES, Event, InvalidTransition, State, can, next_state
 from leadagent.core.turn import EngineOptions, Said, TurnResult, _LLMOutcome, _Turn
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, Lead, LlmTrace, Message
@@ -301,7 +302,16 @@ class Engine(CardFields):
         res.flags.append("after_done")
         reason = self.rules.handoff_reason(text)
         known = self.rules.quick_answer(text, t.language) if self._about_done(text) else ""
-        if reason != "complaint" and t.conv.state == State.CLOSED and self.rules.msg("cancelled") and re.search(r"(?i)отмен\w*", text):
+        if reason != "complaint" and t.conv.state == State.DONE and self._cancels(text, dict(t.lead.fields or {})):
+            # "Отменяйте, брат уже привёз" after "Заявка принята": nobody should call for nothing.
+            await self.notifier.notify(self._customer_wrote(t, text, "Клиент отказался от принятой заявки"))
+            t.lead.fields = {**(t.lead.fields or {}), "asks_terms": f"клиент отказался: «{' '.join(text.split())[:100]}»"}
+            t.lead.qualification = "COLD"
+            t.sync_reason = "updated"
+            res.fields, res.qualification = dict(t.lead.fields), "COLD"
+            res.flags.append("cancelled")
+            reply = self.rules.msg("cancelled", t.language)
+        elif reason != "complaint" and t.conv.state == State.CLOSED and self.rules.msg("cancelled") and re.search(r"(?i)отмен\w*", text):
             reply = self.rules.msg("cancelled", t.language)
         elif not reason and self.rules.only_agrees(text):
             reply = self.rules.msg("thanks_reply", t.language)
@@ -338,6 +348,7 @@ class Engine(CardFields):
             # "skolko stoit", "сарсенбиге": the rules, the model and the card get ordinary spelling; the message is stored as it came.
             latin = any(spelling.typed_in_latin(body) for d, body in t.history if d == "in")
             text = spelling.readable(text, latin, self.rules.latin_brands)
+            typed = [body or "" for d, body in t.history if d == "in"] + [(t.msg.body or "")]
             t.history = [(d, spelling.readable(body, latin, self.rules.latin_brands) if d == "in" else body) for d, body in t.history]
         t.language = textutil.detect_language_in_dialogue(text, t.contact.language) if text else t.contact.language or "ru"
 
@@ -441,6 +452,9 @@ class Engine(CardFields):
             reason = None  # "Не звоните, пишите в ватсап" does not ask for a person
         if self.options.use_state_machine:
             self._note_wish(fields, text, res)
+        if self.options.use_state_machine and not reason and any(p.search(text) for p in self.rules.spam_patterns) and not self.rules.category_hits(text):
+            res.flags.append("spam")
+            return await self._reply(t, res, self.rules.msg("not_a_lead", t.language) or self.rules.msg("off_topic", t.language), fields, state)
         if self.options.use_state_machine and reason != "complaint" and self.rules.grievance(text):
             return await self._sorry(t, res, fields, text, state)
         pending: str | None = None
@@ -529,6 +543,8 @@ class Engine(CardFields):
                      texts=[h[1] for h in t.history if h[0] == "in"] + [text])
         fields, before, dropped = self._read_fields(fields, out, heard, res)
         customer_texts = heard.texts
+        if self.options.use_state_machine and fields.get("name"):
+            fields["name"] = spelling.as_written(str(fields["name"]), typed)
         if "number_corrected" in res.flags and fields.get("phone"):
             t.contact.phone = fields["phone"]
         if pending:
@@ -749,6 +765,8 @@ class Engine(CardFields):
 
         if not missing:
             same = set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", " ".join(str(v) for v in before.values())))
+            if correcting and self.options.use_state_machine and self._agrees_again(text, fields, before):
+                return await self._finish(t, res, fields)  # "Да, Сарань, всё верно", "да, и сертификат приложите"
             if (correcting and not learned and self.options.use_state_machine and "wish_noted" not in res.flags and not asks
                     and not self.rules.only_agrees(text) and not {"number_corrected", "list_changed"} & set(res.flags)):
                 res.flags.append("wish_noted")
@@ -986,6 +1004,25 @@ class Engine(CardFields):
         first = re.match(r"\W*(\w+)", text)
         return bool(first and self.rules.confirmation(first.group(1)) and not re.search(r"\d", rest) and not self.rules.city_in(rest)
                     and not self.rules.category_hits(rest) and not re.search(r"(?i)исправ|измен|помен|замен|неверн|неправ", rest))
+
+    def _agrees_again(self, text: str, fields: dict[str, Any], before: dict[str, Any]) -> bool:
+        """True if the message starts with yes and changes nothing in the card: it repeats what is there or adds a request to the manager."""
+        first = re.match(r"\W*(\w+)", text)
+        if not first or not self.rules.confirmation(first.group(1)) or "?" in text or _BUT_RE.search(text):
+            return False
+        if any(before.get(k) and fields.get(k) != before.get(k) for k in LEAD_FIELDS if k not in ("intent", "project_type")):
+            return False
+        if any(fields.get(k) and not before.get(k) for k in LEAD_FIELDS if k not in ("intent", "project_type", "fulfilment")):
+            return False  # "Да, компания ТОО Ромашка": new data are shown before they are accepted
+        card = " ".join(str(before.get(k) or "") for k in (*LEAD_FIELDS, "deadline_text")).lower()
+        numbers = set(re.findall(r"\d+", textutil.words_to_digits(text.lower(), NUMBER_WORDS)))
+        if not numbers <= set(re.findall(r"\d+", card)):
+            return False
+        new = [w for w in re.findall(r"[^\W\d_]{4,}", text.lower()) if w[:4] not in card and not self.rules.only_agrees(w) and w not in NUMBER_WORDS
+               and not re.fullmatch(UNIT_RE, w)]
+        if new and not any(fields.get(k) and not before.get(k) for k in LEAD_FIELDS):
+            self._add_wish(fields, text)
+        return True
 
     async def _sorry(self, t: _Turn, res: TurnResult, fields: dict[str, Any], text: str, state: State) -> TurnResult:
         """An upset customer: apology, a note to the manager, and nothing from the old story goes into the new request."""
