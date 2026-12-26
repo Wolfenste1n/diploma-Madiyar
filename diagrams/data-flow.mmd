@@ -3,7 +3,7 @@ flowchart TB
   CUST["Customer<br/>Telegram or WhatsApp"]
   subgraph RUN["Own server, production"]
     INT["Intake: deduplicate,<br/>store the message"]
-    RUL{{"Complaint or file?"}}
+    RUL{{"Complaint, file or<br/>limit of messages?"}}
     RET["Search the knowledge base"]
     PLN{{"Plain value: phone, city, date?"}}
     LLM["Local LLM: reply and<br/>fields as JSON"]
@@ -12,7 +12,7 @@ flowchart TB
     GRD{{"No unknown price or promise?"}}
     FIX["Fixed text instead<br/>of the reply"]
     OUT["Reply"]
-    HO["Handoff, note to the manager"]
+    HO["Handoff or note<br/>to the manager"]
     DB[("PostgreSQL<br/>contact, message, lead,<br/>llm_trace, manager_note")]
     RJ["Retention job<br/>and /delete"]
     BK["Daily backup,<br/>kept 14 days"]

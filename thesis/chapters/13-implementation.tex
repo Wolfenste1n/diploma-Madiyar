@@ -151,7 +151,7 @@ The patterns must not be too wide. \enquote{The manager advised me last time} co
 \section{Knowledge base and prices}
 \label{sec:rag}
 
-The question of the customer is turned into a vector by the model bge-m3, which runs on the processor so that the memory of the graphics card stays free for the language model. Qdrant returns the three nearest fragments. Fragments with a similarity below 0.35 are dropped; then the prompt says that there is no data on this question. The numbers three and 0.35 were chosen by experience; an experiment with other values is planned (E3) but has not been run.
+The question of the customer is turned into a vector by the model bge-m3, which runs on the processor so that the memory of the graphics card stays free for the language model. Qdrant returns the three nearest fragments. Fragments with a similarity below 0.35 are dropped; then the prompt says that there is no data on this question. The numbers three and 0.35 were first chosen by experience; the experiment in Section~\ref{sec:e3} did not give a reason to change them.
 
 A price list line or an answer from the FAQ is one fragment. An update never changes the working collection: a new one is built, control questions are asked, and only then the alias is switched (\cref{fig:kb}).
 

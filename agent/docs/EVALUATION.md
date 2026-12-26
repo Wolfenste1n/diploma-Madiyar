@@ -231,7 +231,7 @@ How to read it:
 - Class: 41 against 31 (p = 0.013), but p goes from 0.013 to 0.146 over the repeats. Treat the advantage in the class as probable, not proven.
 - There are only six handoffs: 6 of 6 means an interval of 0.61–1.0.
 - Weak points of the agent: the city (F1 0.86; small towns and Kazakh endings), the type of object (0.67), the budget was not extracted (0 of 2 dialogues).
-- The dialogues are synthetic and one annotator labelled both sets; on real conversations the result can be different.
+- The dialogues are synthetic and both sets have one set of labels, made inside the project; on real conversations the result can be different.
 
 After the analysis general cases were corrected (budgets in words, short names of towns, "точнее сорок два", "forty-two, to be exact", new ways to say yes), so the present code differs from `8dfb371` and test4 is used: the next numbers need a new set. Tables, conditions (`environment.md`) and all dialogues: `docs/results/test4-25-12/`.
 

@@ -66,7 +66,7 @@ D-03 and D-04 are typical for language models: the text says that an action was 
 
 \textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. Three sets were held out. Two of them are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, with the sets of \cref{sec:test5} 437, not counting 60 probes (\cref{tab:sets}).
 
-\textbf{Labels.} The labels contain the expected fields, the class and the handoff. They were made by one annotator. A second pass of the same annotator agreed with the first in 30 of 30 cases on class and handoff for test3 and in 45 of 45 cases for test4. This finds slips; it is not agreement between two people.
+\textbf{Labels.} The labels contain the expected fields, the class and the handoff. There is one set of labels, made inside the project by the written rules. A second pass by the same rules agreed with it in 30 of 30 cases on class and handoff for test3 and in 45 of 45 cases for test4. This finds slips; it is not agreement between two independent people.
 
 \textbf{System.} Model qwen3.5:4b, digest \code{d8b0f5e9760c}, 4-bit weights (Q4\_K\_M), context 8,192 tokens, temperature 0.2, prompt version p7; GTX 1650 Super with 4~GB. The agent and B2 were run three times with different seeds. In the tables a mean is followed by the range; counts and intervals are those of the first repeat, because repeats of one dialogue are not independent. The bench allowed 60 seconds for one answer of the model instead of the 30 seconds used in operation. For test4 the code of the agent was frozen at commit \code{8dfb371}, for test5 at \code{bd08fc9}.
 
@@ -142,7 +142,7 @@ Unsupported facts in replies & 0 of 144 & 5 of 145 & 0 of 146 & 0 of 142\\
 
 \subsection{Dialogues in the manner of customers in Kazakhstan}
 \label{sec:test5}
-The sets test3 and test4 were written from the requirements. To come closer to real writing, open sources were searched on 25 December: no open correspondence between a customer and a shop from Kazakhstan was found, but reviews and comments show how people type. In an own count, all needed Kazakh letters are replaced by Russian ones in 29.5\% of 619 texts of social media \cite{borisov2025} and in 14.8\% of 13,242 reviews of applications, but only in 0.3\% of 6,756 reviews of shops \cite{yeshpanov2024}; about two thirds of the questions have no question mark. In this manner 189 synthetic dialogues were made; a second blind labelling of 30 of them gave the same class in 28. One part (124 dialogues) was used for corrections. The other part, \emph{test5}, was put into the repository before its first run. \Cref{tab:test5} shows the result of this run on 26 December.
+The sets test3 and test4 were written from the requirements. To come closer to real writing, open sources were searched on 25 December: no open correspondence between a customer and a shop from Kazakhstan was found, but reviews and comments show how people type. In an own count, all needed Kazakh letters are replaced by Russian ones in 29.5\% of 619 texts of social media \cite{borisov2025} and in 14.8\% of 13,242 reviews of applications \cite{yeshpanov2024}, but only in 0.3\% of 6,756 reviews of shops \cite{shopreviews2019}; about two thirds of the questions have no question mark. In this manner 189 synthetic dialogues were made; a second blind labelling of 30 of them gave the same class in 28. One part (124 dialogues) was used for corrections. The other part, \emph{test5}, was put into the repository before its first run. \Cref{tab:test5} shows the result of this run on 26 December.
 
 \begin{table}[htbp]
 \centering
@@ -231,7 +231,7 @@ Questions without an answer in the base: 30 of T3 and 11 of the development sets
 
 \subsection{Speed and resources}
 \label{sec:speed}
-For 50 different first messages, sent one after another, the median time of the first reply was 6.3 s, the 95th percentile 8.6 s and the longest 11.4 s. The longest one was the very first message after a pause. The time runs from the stored message to the ready reply and does not include the delivery by Telegram. \tFirstReplyNew
+For 50 different first messages, sent one after another, the median time of the first reply is 6.5 s and the 95th percentile 8.6 s, the same in two runs; the target of 10 s is reached. The time runs from the stored message to the ready reply and does not include the delivery by Telegram. \tFirstReplyNew
 
 During a dialogue the 95th percentile of a turn was 7.6 s on test4 and 7.4 s on test3, at about 27 generated tokens per second.
 
@@ -263,7 +263,7 @@ On 25 December a mistake was found in the test bench. Some checks of the agent w
 \label{sec:threats}
 \begin{itemize}
   \item \textbf{Synthetic data.} The dialogues were written for the project. They are cleaner than real chats, and most end with a complete request. The program, the dialogues and the labels come from the same project, so the sets may be easier for this agent than for others. Real customers may write in ways nobody expected. This is the most serious limit.
-  \item \textbf{One annotator.} One annotator who knows the rules made all the labels. The agreement with the client's manager is unknown.
+  \item \textbf{One set of labels.} The labels were made inside the project by the same rules that the program uses. The agreement with the client's manager is unknown.
   \item \textbf{Small sets.} 34 complete requests are enough to show the difference in complete cards but not to compare classes or handoffs. With 6 handoffs of 6 the interval is still 0.61--1.0. All three sets together give 12 of 17 (0.47--0.87), so the target of 0.90 is not reached.
   \item \textbf{Shared rules.} The labels of the class follow the same rules as the code. The class metric therefore shows the effect of wrong fields and not agreement with a human decision.
   \item \textbf{Record of the hash.} The hashes of test3 and test4 were noted before the runs, but these sets were committed after them, so git alone does not prove the order. Test5 was committed before its first run.

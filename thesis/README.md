@@ -1,6 +1,6 @@
 # Thesis text (explanatory note) in LaTeX
 
-Draft basis of the explanatory note. The author rewrites it in his own words. Pages now: 72 in total, main text (Introduction to Conclusion) pages 9-53 = 45 pages; the guidelines recommend 40-50 without appendices.
+Draft basis of the explanatory note. The author rewrites it in his own words. Pages now: @@; the guidelines recommend 40-50 without appendices.
 
 ## Files
 

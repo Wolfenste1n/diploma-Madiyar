@@ -13,7 +13,7 @@
 
 Customers write to a small supplier in a messenger, in free text and at any time. A manager reads the message, asks for the missing data and should copy the result into the CRM. When the manager is busy, the customer waits and the CRM record is incomplete or missing.
 
-What is known about the pilot client (questionnaire of 14 December 2026, docs/19 section 19.5): 6–10 new inquiries per month, the first reply takes up to one hour in working hours, and almost no inquiry is recorded in Bitrix24. These are the manager's own estimates, not measurements.
+What is known about the pilot client (questionnaire of 14 December 2026, docs/19 section 19.5): 6–10 new inquiries per month (the second representative named 0–2 on 16 December), the first reply takes up to one hour in working hours, and almost no inquiry is recorded in Bitrix24. These are the manager's own estimates, not measurements.
 
 ## 22.2 Stakeholders
 

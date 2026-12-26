@@ -70,4 +70,4 @@ Bitrix24 plan with REST API and webhooks (now a demo portal with a limited perio
 2. Set the tag `readiness-1` (DIP-24). The CI workflow runs since 25 December.
 3. Move the demonstration to a new Bitrix24 portal before the present one ends (RK-12), rehearse and record it.
 4. Ask the two representatives of the client one common question about the rules (RK-18) and agree on the count of chats (DIP-28).
-5. Repeat the installation on a second machine (TC-22, DIP-24); experiments A1, A2 and E3 (DIP-58, DIP-59).
+5. Repeat the installation on a second machine (TC-22, DIP-24); experiments E2, E4 and E5 (A1, A2 and E3 are done: DIP-58, DIP-59).
