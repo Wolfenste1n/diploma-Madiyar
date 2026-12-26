@@ -1,4 +1,4 @@
-\begin{tikzpicture}[x=0.93cm,uc/.style={ellipse,draw=boxline,fill=boxfill,align=center,inner sep=1.5pt,text width=27mm,minimum height=9mm},actor/.style={ext,rounded corners=8pt,minimum width=20mm}]
+\begin{tikzpicture}[x=0.93cm,y=1.32cm,uc/.style={ellipse,draw=boxline,fill=boxfill,align=center,inner sep=1.5pt,text width=27mm,minimum height=9mm},actor/.style={ext,rounded corners=8pt,minimum width=20mm}]
 \node[uc] (u1) at (0,0) {Send a message};
 \node[uc] (u2) at (0,-1.35) {Answer, correct,\\cancel};
 \node[uc] (u3) at (0,-2.7) {Ask about a product};
@@ -18,6 +18,6 @@
 \draw (o.east) -- (u9.west);
 \draw (o.south) -- ++(0,-0.75) -| (u10.south);
 \draw[dar] (u1) -- node[lab]{«include»} (u5);
-\draw[dar] (u6) -- node[lab]{«extend»} (u5);
+\draw[dar] (u6) -- node[lab,right=1mm]{«extend»} (u5);
 \draw[dar] (u4) -- node[lab]{leads to} (u7);
 \end{tikzpicture}
