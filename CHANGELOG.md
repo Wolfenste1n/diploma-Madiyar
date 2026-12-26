@@ -1,39 +1,38 @@
 # Changelog
 
-One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A line is a pull request that was merged into `main`; the number in front is the YouTrack task. State on 25 December 2026.
+One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A line is a pull request that was merged into `main`; the number in front is the YouTrack task. State on 26 December 2026.
 
 ## Unreleased (next tag: `readiness-1`, planned for January 2027)
 
 ### In review, not in `main` yet
 
-The pull requests build on each other and are merged in this order, with #60 before #63.
+- [#82](https://github.com/Wolfenste1n/diploma-Madiyar/pull/82) DIP-56, DIP-57: held-out set test5 and its results
 
-| Pull request | Opened | Content |
-|---|---|---|
-| [#48](https://github.com/Wolfenste1n/diploma-Madiyar/pull/48) | 24 December | DIP-40: working instructions, test case results and diagrams |
-| [#50](https://github.com/Wolfenste1n/diploma-Madiyar/pull/50) | 24 December | DIP-41: the agent asks the customer how to address him |
-| [#51](https://github.com/Wolfenste1n/diploma-Madiyar/pull/51) | 24 December | DIP-23: results on the held-out set test3 |
-| [#56](https://github.com/Wolfenste1n/diploma-Madiyar/pull/56) | 25 December | DIP-42: answers in the context of the dialogue; missing size and unit are asked; cancelled and changed requests |
-| [#57](https://github.com/Wolfenste1n/diploma-Madiyar/pull/57) | 25 December | DIP-43: simple deal card in Bitrix24, command `bitrix-setup`, task for the manager |
-| [#58](https://github.com/Wolfenste1n/diploma-Madiyar/pull/58) | 25 December | DIP-44: personal data are erased after a set time, security scans, pinned images |
-| [#60](https://github.com/Wolfenste1n/diploma-Madiyar/pull/60) | 25 December | DIP-46: quick messages get one answer, repeated orders, Kazakh texts, accessible test page |
-| [#63](https://github.com/Wolfenste1n/diploma-Madiyar/pull/63) | 25 December | DIP-45: documents for the readiness assessment, held-out set test4, corrected one-prompt baseline |
-| [#64](https://github.com/Wolfenste1n/diploma-Madiyar/pull/64) | 25 December | DIP-47: the dialogue engine is split into smaller modules |
-| [#65](https://github.com/Wolfenste1n/diploma-Madiyar/pull/65) | 25 December | DIP-48: ready answers as buttons in Telegram |
-
-Two more are opened on the evening of 25 December, after the table above, and are merged last:
-
-- DIP-49: corrections after forty difficult synthetic dialogues: wishes, lists of products, Latin letters, Kazakh without its letters, requests to delete data; the training CRM writes its log again
-- DIP-50: diagrams and documents follow the code, search protocol, draft of the thesis text
-
-In total on that evening: 37 pull requests, 24 merged, 12 open, 1 closed without a merge.
+On 26 December, without the pull request that brought this text up to date: 40 pull requests, 38 merged, 1 open, 1 closed without a merge.
 
 ### Merged into `main`
+
+**26 December 2026**
+
+- #81 DIP-60: requests in the manner of customers in Kazakhstan: Kazakh without its letters, sizes in words, confirmations with an addition
 
 **25 December 2026**
 
 - #46 DIP-38: requests are not lost and the lead card follows the customer
 - #47 DIP-39: fair baselines and stricter evaluation metrics
+- #48 DIP-40: working instructions, test case results and diagrams
+- #50 DIP-41: the agent asks the customer how to address him
+- #51 DIP-23: results on the held-out set test3
+- #56 DIP-42: answers in the context of the dialogue; missing size and unit are asked; cancelled and changed requests
+- #57 DIP-43: simple deal card in Bitrix24, command `bitrix-setup`, task for the manager
+- #58 DIP-44: personal data are erased after a set time, security scans, pinned images
+- #60 DIP-46: quick messages get one answer, repeated orders, Kazakh texts, accessible test page
+- #63 DIP-45: documents for the readiness assessment, held-out set test4, corrected one-prompt baseline
+- #64 DIP-47: the dialogue engine is split into smaller modules
+- #65 DIP-48: ready answers as buttons in Telegram
+- #68 DIP-49: corrections after forty difficult synthetic dialogues: wishes, lists of products, Latin letters, requests to delete data; the training CRM writes its log again
+- #69 DIP-50: diagrams and documents follow the code, search protocol, draft of the thesis text
+- #70 DIP-24: tests, checks and the build of the image in GitHub Actions
 
 **24 December 2026**
 

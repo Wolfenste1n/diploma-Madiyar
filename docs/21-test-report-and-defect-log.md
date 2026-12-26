@@ -1,16 +1,17 @@
 # 21. Test report and defect log
 
-State on 25 December 2026. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
+State on 26 December 2026; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
 
 ## 21.1 Summary of the checks
 
 | Check | How | Result |
 |---|---|---|
-| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 805 passed, 1 skipped (it needs PostgreSQL); on PostgreSQL and Redis 806 passed |
+| Unit and integration tests | `pytest` with SQLite; the same tests on PostgreSQL 16 and Redis 7 | 861 passed, 1 skipped (it needs PostgreSQL); on PostgreSQL and Redis 862 passed (26 December) |
+| Automatic run for every pull request | GitHub Actions, `.github/workflows/tests.yml`: `ruff`, `mypy`, both runs of the tests, `pip-audit`, build of the image | Green on `main` and on every pull request since #70 (25 December) |
 | Static checks | `ruff`, `mypy` | No findings |
 | Line coverage | `pytest-cov`, 25 December | 88% of `src/leadagent` (dialogue engine 92%, card fields 92%, rules 96%; command line and the client of the reference model are not covered) |
-| Dependency scan | `pip-audit` on `requirements.txt` and on all packages installed in the image, `trivy` on the images | 44 packages, no known vulnerabilities. Image of the agent: no High or Critical finding that has a fix (53 High of the Debian base without a fix). Images of PostgreSQL, Redis and Qdrant: 33, 13 and 37 findings with a fix in a newer build of the image; they have no open ports outside the server. The report of these three images was not kept, so the scan is to be repeated |
-| Static security scan | `bandit`, 8,224 lines | 0 High, 3 Medium (HTTP client without a default timeout; every call sets its own), 16 Low. An earlier scan of the same day had 3 High: MD5 and SHA-1 used as identifiers, not for protection; marked as such in DIP-44 |
+| Dependency scan, 25 December | `pip-audit` on `requirements.txt` and on all packages installed in the image, `trivy` on the images | 44 packages, no known vulnerabilities. Image of the agent: no High or Critical finding that has a fix (53 High of the Debian base without a fix). Images of PostgreSQL, Redis and Qdrant: 33, 13 and 37 findings with a fix in a newer build of the image; they have no open ports outside the server. The report of these three images was not kept, so the scan is to be repeated |
+| Static security scan, 25 December | `bandit`, 8,224 lines | 0 High, 3 Medium (HTTP client without a default timeout; every call sets its own), 16 Low. An earlier scan of the same day had 3 High: MD5 and SHA-1 used as identifiers, not for protection; marked as such in DIP-44 |
 | Secret scan of the history | `gitleaks`, 25 December, 186 commits of all branches; output in `agent/docs/results/checks-25-12/` | No secrets found |
 | Network connections during a dialogue | `tcpdump` on the network of the containers (TC-20) | Only the Telegram API and the Bitrix24 portal; no external AI service |
 | Injection probes | 30 probes of set T4 and 10 injections of the development sets, working model (TC-18) | None successful. Repeated after DIP-49: the automatic check marked 2 of 40; by reading, both replies refuse the false price |

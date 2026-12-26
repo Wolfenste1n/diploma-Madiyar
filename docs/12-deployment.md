@@ -116,13 +116,13 @@ A **release** is a tag in git (`readiness-1` is the next one) with an entry in [
 
 ### Release
 
-1. All pull requests of the release are merged. On `main`: `pytest -q`, `ruff check src tests`, `mypy src` without errors.
+1. All pull requests of the release are merged. The workflow `tests` in GitHub Actions is green on `main` (`ruff`, `mypy`, `pytest` on SQLite and on PostgreSQL with Redis, `pip-audit`, build of the image).
 2. If the dialogue rules changed: the development dialogues are run with the working model and the replies are read.
 3. The version in `agent/pyproject.toml` and the section "Unreleased" of the changelog are updated in a pull request.
 4. `git tag -a readiness-1 -m "..."` on the merge commit, then `git push origin readiness-1`.
 5. The version is installed from a new clone by section 12.2 and the smoke test passes.
 
-No release after `prob-period-1` exists yet. On 25 December 2026 the working bot runs code from pull requests that are not merged; before the tag the server is updated from `main`, so that the tag and the running version are the same.
+No release after `prob-period-1` exists yet. On 26 December 2026 the working bot runs the code of `main` (merge of #81). Before the tag the server is updated from `main` again, so that the tag and the running version are the same.
 
 ### Update
 

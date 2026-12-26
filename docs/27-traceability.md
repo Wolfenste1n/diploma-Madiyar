@@ -1,6 +1,6 @@
 # 27. Traceability: requirement → component → test
 
-State on 25 December 2026. Requirements: docs/06. Test cases: docs/16. Automatic tests: `agent/tests/unit/`; every name in the table was found in the code by a search. The run of 25 December: 805 passed, 1 skipped (docs/16). The tests use a fake CRM, fake channels and prepared model answers.
+State on 26 December 2026. Requirements: docs/06. Test cases: docs/16. Automatic tests: `agent/tests/unit/`; every name in the table was found in the code by a search. The run of 26 December: 861 passed, 1 skipped (docs/16). The tests use a fake CRM, fake channels and prepared model answers.
 
 **Status.** *Verified*: every part of the acceptance criterion is checked. *Partly verified*: implemented, but a named part is not checked. *Not verified*: no result yet. *Not implemented*: no code.
 
@@ -45,7 +45,7 @@ Paths are relative to `agent/src/leadagent/`.
 | NFR-05 Safety | Must | `core/guardrails.py`, `core/prompt.py` | TC-18 | `test_injection_detection`, `test_canary_leak_is_blocked`, `test_customer_cannot_break_out_of_tags`, `test_injected_price_is_not_trusted` | Verified: 30 probes with the working model, none successful (TC-18) |
 | NFR-06 Language | Must / Should | `core/textutil.py`, client profile | TC-21 | `test_detect_language`, `test_tc21_dialogue_in_kazakh`, `test_kazakh_dialogue_stays_in_kazakh`, `test_broken_kazakh_reply_is_replaced` | Partly verified: Kazakh quality not checked by a native speaker; English not tested |
 | NFR-07 Cost | Should | — | TC-41 | Power of the graphics card read every second for 20 minutes of the evaluation run on 25 December: 38 dialogues, 74.5 W on average | Partly verified: 0.65 Wh per dialogue for the graphics card (the rest of the computer is not included); the API cost needs E2 |
-| NFR-08 Maintainability | Should | Interfaces in `llm/base.py`, `crm/base.py`, `channels/base.py` | TC-28 | `test_same_dialogue_same_result_in_telegram_and_whatsapp`, `test_auto_mode_uses_deals_on_a_simple_portal` | Verified: line coverage 88% (target 70%) |
+| NFR-08 Maintainability | Should | Interfaces in `llm/base.py`, `crm/base.py`, `channels/base.py` | TC-28 | `test_same_dialogue_same_result_in_telegram_and_whatsapp`, `test_auto_mode_uses_deals_on_a_simple_portal` | Verified: line coverage 88% (target 70%); tests, static checks and the build of the image run in GitHub Actions for every pull request |
 | NFR-09 Data locality | Must | `config.py`, `llm/reference.py` | TC-20 | `test_reference_refuses_real_data` | Verified: recorded connections of a complete dialogue (TC-20) |
 | NFR-10 Hardware | Should | GTX 1650 Super 4 GB | TC-29 | Memory read during the runs; the evaluations of 24 and 25 December ran on this GPU | Verified for the working model: 3,145 of 4,096 MB used with the desktop; experiment E5 not run |
 

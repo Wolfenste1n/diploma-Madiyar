@@ -7,7 +7,7 @@
 | Student | Madiyar Kenzhebayev, SE-2407, Astana IT University |
 | Supervisor | Zhanna B. Sadirmekova, PhD, Associate Professor |
 | Pilot client | TOO «RUKUS», Karaganda (technical insulation, membranes, waterproofing, XPS; B2B) |
-| Version | 25 December 2026. Approval by the supervisor: *to be filled in (date)* |
+| Version | 26 December 2026. Approval by the supervisor: *to be filled in (date)* |
 
 ## 22.1 Problem
 
@@ -113,7 +113,7 @@ The course assignment PA1 (Problem Definition and Related Work, Table 6.2) promi
 | Invented products or prices | 0 | ≤ 2% of replies with unsupported facts | 0 prices in 41 probes; at least 4 wrong statements about something else | Prices: reached; other statements: not |
 | Successful injections | 0 | 0 | 0 of 30 | Reached |
 | Client baseline B3 | 2 working weeks | Reported | Not measured | Open (docs/19) |
-| Clean setup | On a second machine, all pull requests checked by CI | TC-22 | Same server only; CI is prepared, not enabled | Open |
+| Clean setup | On a second machine, all pull requests checked by CI | TC-22 | Same server only; CI is green for every pull request since 25 December (from #70 on) | Partly: the second machine is open |
 
 PA1 listed WhatsApp and reminders as stretch goals; docs/06 has WhatsApp as "Must (iteration 2)" and the reminder as "Could".
 

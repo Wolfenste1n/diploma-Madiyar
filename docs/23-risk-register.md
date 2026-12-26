@@ -1,6 +1,6 @@
 # 23. Risk register
 
-State on 25 December 2026, second review of that day. This register extends the qualitative table in docs/10 section 10.5 with money. **All probabilities, hour rates and losses are assumptions made for planning. They are not measurements and not statistics.** The student and the supervisor confirm or change them at each checkpoint.
+State on 26 December 2026. This register extends the qualitative table in docs/10 section 10.5 with money. **All probabilities, hour rates and losses are assumptions made for planning. They are not measurements and not statistics.** The student and the supervisor confirm or change them at each checkpoint.
 
 ## 23.1 Method
 
@@ -34,14 +34,14 @@ State on 25 December 2026, second review of that day. This register extends the 
 | RK-11 | No power or internet for more than 24 hours | 10 | 0.27 inquiry (1 620) + 2 h follow-up (6 000) | 7 620 | 762 | 10 | 762 |
 | RK-12 | Bitrix24 demo portal ends before the demonstration | 90 | 3 h new portal and test (9 000) | 9 000 | 8 100 | 15 | 1 350 |
 | RK-13 | Superiority over the baseline is not proven | 30 | 20 h new set and runs (60 000) | 60 000 | 18 000 | 20 | 12 000 |
-| RK-14 | No CI run, clean installation or release tag at the review | 40 | 10 h urgent work (30 000) | 30 000 | 12 000 | 10 | 3 000 |
+| RK-14 | No installation on a second machine or release tag at the review | 25 | 10 h urgent work (30 000) | 30 000 | 7 500 | 10 | 3 000 |
 | RK-15 | Development history or contribution is questioned | 25 | 20 h additional evidence (60 000) | 60 000 | 15 000 | 15 | 9 000 |
 | RK-16 | Legal requirements are not covered | 40 | 12 h changes (36 000) + one legal consultation 30 000 | 66 000 | 26 400 | 15 | 9 900 |
 | RK-17 | Vulnerable dependency | 20 | 6 h update and test (18 000) | 18 000 | 3 600 | 10 | 1 800 |
 | RK-18 | The client confirms other rules: two representatives gave different answers | 50 | 6 h rules and tests (18 000) + 10 h labels of the sets and repeated runs (30 000) | 48 000 | 24 000 | 25 | 12 000 |
-| | **Total** | | | | **404 997** | | **217 625** |
+| | **Total** | | | | **400 497** | | **217 625** |
 
-The total EMV of 404 997 ₸ equals about 135 hours of work at rate A1. It is used as the size of the reserve in docs/24. After the planned responses it falls to 217 625 ₸ (about 73 hours). The risks are not fully independent, so the total is a planning figure.
+The total EMV of 400 497 ₸ equals about 133 hours of work at rate A1. It is used as the size of the reserve in docs/24. After the planned responses it falls to 217 625 ₸ (about 73 hours). The risks are not fully independent, so the total is a planning figure.
 
 **Largest by EMV:** RK-08 reply time above the target, also with several customers at once (92 250 ₸); RK-07 schedule slip before the readiness assessment (45 000 ₸); RK-04 no consent for real dialogues (43 200 ₸); RK-03 WhatsApp access is delayed (30 000 ₸); RK-10 failure of the only home server (29 475 ₸); RK-16 legal requirements are not covered (26 400 ₸).
 
@@ -52,7 +52,7 @@ The total EMV of 404 997 ₸ equals about 135 hours of work at rate A1. It is us
 | RK-02 | 42 000 | 30 000 + 0.25 inquiry (1 500) = 31 500 | 4 200 | 3 150 |
 | RK-11 | 7 620 | 6 000 + 0.033 inquiry (200) = 6 200 | 762 | 620 |
 
-The total would be 403 805 ₸, so the largest risks and the total hardly depend on this estimate.
+The total would be 399 305 ₸, so the largest risks and the total hardly depend on this estimate.
 
 ## 23.3 Description, owner, response and trigger
 
@@ -64,14 +64,14 @@ The total would be 403 805 ₸, so the largest risks and the total hardly depend
 | RK-04 | The set T1 cannot be built; results stay on synthetic data | Student, RUKUS manager | Mitigate: consent form, show the anonymised result first; report the limit openly | No written consent by 1 March 2027 | Medium |
 | RK-05 | Names or phones become visible through a token, backup or mistake in the repository | Student | Avoid and mitigate: closed ports, own server, no real data in git, retention; scan of the history; key change procedure | Unknown login, secret found in git, lost backup | Medium |
 | RK-06 | Representatives of the client do not confirm labels or rules in time | Student | Mitigate: one short request per topic; keep the decisions of 14 December until a new one; two contacts at the client | No answer for 7 days | Medium |
-| RK-07 | Too many open tasks and new requests for one person: on 25 December 20 of 50 tasks are open and twelve pull requests wait for the merge | Student | Mitigate: freeze new functions, merge the waiting pull requests in order, finish the readiness work of docs/24, WhatsApp later | More than 8 open tasks on 5 January 2027 | High |
+| RK-07 | Too many open tasks and new requests for one person: on 26 December 18 of 60 tasks are open. The waiting pull requests are merged, but ten new tasks came on the same day | Student | Mitigate: freeze new functions, one dated task a day, finish the readiness work of docs/24, WhatsApp later | More than 8 open tasks on 5 January 2027 | High |
 | RK-08 | One graphics card answers one message at a time. The first reply was measured for one customer at a time (p95 8.6 s, TC-17) before the pause of 2.5 s for quick messages was added; with the pause it is 10.1 s. With several customers at once the messages wait in the queue; p95 is 27 s with three and 77 s with ten customers (TC-30, docs/16). The impact is the price of a stronger card, if tuning does not help | Student | Mitigate: 4B model, prompt cache, 8k context, plain answers without the model; a shorter pause; repeat TC-17 after each change. Transfer to option H3 only if the target is still missed. At 0–10 inquiries a month several customers at the same minute are rare | p95 above 9 s in a run for one customer; a queue of more than two chats in the pilot | High |
 | RK-09 | Fields or replies in Kazakh are worse than in Russian | Student | Mitigate: fixed Kazakh questions in the profile, language check, separate metrics, handoff | Kazakh field F1 below 0.80 on a new set | Medium |
 | RK-10 | One home server holds the bot, the database, the model and the test runs; there is no reserve. A fault of the disk, the graphics card or the power supply stops everything. It is also switched off by hand from time to time | Student | Mitigate: daily copies of the database, test of the restore (TC-23, done), a second machine ready (TC-22, not done yet), a recorded demonstration (not made yet) | Disk or GPU errors, failed health check | Medium |
 | RK-11 | Telegram drops updates that wait longer than 24 hours | Operator | Accept; the manager answers directly | Server not reachable for 2 hours | Low |
 | RK-12 | The demo period ends about 9 January 2027, the internal target is 11 January | Student | Mitigate: new portal on a planned day, not on the day of the demonstration; mock CRM as a fallback | Portal shows less than 5 days | Low |
-| RK-13 | On the set test4 (25 December, synthetic) the agent fills more complete cards than one prompt: 23 of 34 against 6 of 34, p < 0.001. Its errors were then used for corrections, so the final numbers need a new set; on the smaller set test3 the difference was not proven (p = 0.219), and nothing is known for real dialogues | Student | Mitigate: a new held-out set fixed by its hash before the run; real dialogues only with consent | p ≥ 0.05 on the final set | Medium |
-| RK-14 | The committee cannot repeat the check. On 25 December twelve pull requests are not merged, so the instructions in `main` are older than the code | Student | Avoid: merge in order, enable the prepared workflow, do TC-22 on a second machine and tag before 11 January | Any of these open on 5 January 2027 | Low |
+| RK-13 | On the set test4 (25 December, synthetic) the agent fills more complete cards than one prompt: 23 of 34 against 6 of 34, p < 0.001. Its errors were then used for corrections, so the final numbers need a new set (test5, DIP-56 and DIP-57, pull request #82); on the smaller set test3 the difference was not proven (p = 0.219), and nothing is known for real dialogues | Student | Mitigate: a new held-out set fixed by its hash before the run; real dialogues only with consent | p ≥ 0.05 on the final set | Medium |
+| RK-14 | The committee cannot repeat the check. The code and the instructions in `main` are now the working version and CI is green; the installation was repeated only on the same server, and there is no release tag | Student | Avoid: do TC-22 on a second machine and tag before 11 January | Any of these open on 5 January 2027 | Low |
 | RK-15 | 44 days without commits after pre-defense 1 and several large commits in December | Student | Mitigate: explain in docs/24, small regular commits, supervisor checkpoints, readiness to explain any part | A question at a checkpoint | Low |
 | RK-16 | The consent text is not approved (docs/29); the hosting place of Bitrix24 and of the messenger is outside our control. Name, phone and lead fields are erased one year after the last message since DIP-44, messages after 90 days | Student, RUKUS as data owner | Mitigate: docs/26 section 26.7, approval of the consent text, question to the CRM provider, review by a lawyer before real customers | Decision to connect real customers | Low |
 | RK-17 | A package or image with a known vulnerability is in use | Student | Mitigate: pinned versions, dependency scan in CI, monthly update with a backup | Scan reports high or critical | Low |
@@ -117,3 +117,4 @@ The register is reviewed at every checkpoint with the supervisor and before each
 | 8 December 2026 | Risks of the local model added (docs/10, 13 risks) |
 | 25 December 2026 | Quantitative assessment, 17 risks |
 | 25 December 2026, second review | RK-08 raised from 20% to 50%: the pause for quick messages and several customers at once. RK-10 from 10% to 15%: one server for everything, no reserve tested. RK-07 from 40% to 50%: 50 tasks, twelve open pull requests. RK-13 lowered from 50% to 30% after the set test4. New RK-18: two different answers of the client. Residual values of RK-07, RK-08, RK-10 and RK-13 changed too. The total rose from 318 822 to 404 997 ₸ |
+| 26 December 2026 | RK-14 lowered from 40% to 25%: all pull requests of 24 and 25 December are merged and CI is green; the second machine and the tag are still open. RK-07 stays at 50%: ten new tasks. The total fell from 404 997 to 400 497 ₸ |

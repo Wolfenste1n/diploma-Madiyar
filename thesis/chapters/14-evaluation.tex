@@ -7,10 +7,10 @@ The chapter has three parts: tests of the software, measurements on dialogues, a
 \label{sec:tests}
 
 \subsection{Summary of the checks}
-\Cref{tab:checks} shows the state on 25 December 2026. The automatic tests use fake channels, a fake CRM and prepared model answers. They check the code and not the language model.
+\Cref{tab:checks} shows the state on 26 December 2026; the coverage, the scans, the restore and the installation were checked one day earlier. The automatic tests use fake channels, a fake CRM and prepared model answers. They check the code and not the language model.
 
 \begin{table}[htb]
-\caption{Checks of the software, 25 December 2026}\label{tab:checks}
+\caption{Checks of the software, 25 and 26 December 2026}\label{tab:checks}
 \tabfont
 \begin{tabularx}{\textwidth}{@{}L{4.7cm}Y@{}}
 \toprule
@@ -20,6 +20,7 @@ Automatic tests, SQLite & \nTests{} passed, 1 skipped (it needs PostgreSQL)\\
 The same tests, PostgreSQL 16 and Redis 7 & \tTestsPg\\
 Line coverage & \nCoverage\% of the package; dialogue engine \nCovEngine\%, rules \nCovRules\% (target 70\%)\\
 Static checks (ruff, mypy) & no findings\\
+GitHub Actions: all tests, static checks, pip-audit, build of the image & passed for every pull request since 25 December\\
 Known vulnerabilities (pip-audit, trivy) & none in 44 Python packages; in the image of the agent no serious finding that has a fix. The images of PostgreSQL, Redis and Qdrant have 33, 13 and 37 findings that are fixed in newer builds; they have no open ports outside the server\\
 Static security scan (bandit) & no high, 3 medium (the time limit is set in each call), 16 low\\
 Secrets in the history (gitleaks) & none in \nCommits{} commits\\
@@ -36,7 +37,7 @@ Of the \nCases{} test cases (\cref{tab:cases}), \nCasesPass{} are passed complet
 Of the \nMust{} mandatory requirements, \nMustOk{} are verified and \nMustPart{} are verified partly: FR-01, FR-02, FR-06, FR-08, NFR-01 and NFR-06. For FR-01 the reply time in Telegram has not been recorded, for FR-02 a real number is missing, for FR-06 the labels of a manager are missing, for FR-08 there are too few cases, for NFR-01 the target is missed by 0.1 s, and for NFR-06 a native speaker has not checked the Kazakh texts. The complete list is in \cref{tab:trace}.
 
 \subsection{Defects}
-Besides the automatic tests, 80 scripted dialogues and later 40 more difficult ones were run with the working model and read one by one. The log contains \nDefects{} defects: \nDefHigh{} of high, \nDefMed{} of medium and \nDefLow{} of low severity. \Cref{tab:defects} gives examples.
+Besides the automatic tests, 80 scripted dialogues, 40 more difficult ones and 124 in the manner of customers in Kazakhstan were run with the working model and read. The log contains \nDefects{} defects: \nDefHigh{} of high, \nDefMed{} of medium and \nDefLow{} of low severity. \Cref{tab:defects} gives examples.
 
 \begin{table}[htb]
 \caption{Examples from the defect log}\label{tab:defects}

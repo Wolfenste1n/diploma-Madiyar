@@ -237,7 +237,7 @@ After the first change by a manager the card belongs to him & his work is never 
 \label{sec:evalplan}
 
 \subsection{Testing of the software}
-The code is checked on several levels. \emph{Unit tests} cover the parser, the schema, the state machine, the rules and the text functions. \emph{Integration tests} cover the queue, the database, the retriever and the adapters; external services are replaced by fakes. \emph{Scenario tests} play complete dialogues with prepared model answers. Performance, security, installation and restore from a backup are checked by separate test cases with the real model or a real server. Every test case has a requirement, a precondition, steps, an expected and an actual result (\cref{tab:cases} in Appendix~\ref{app:cases}).
+The code is checked on several levels. \emph{Unit tests} cover the parser, the schema, the state machine, the rules and the text functions. \emph{Integration tests} cover the queue, the database, the retriever and the adapters; external services are replaced by fakes. \emph{Scenario tests} play complete dialogues with prepared model answers. Since 25 December 2026 GitHub Actions repeats the tests, the static checks and the build of the image for every pull request. Performance, security, installation and restore from a backup are checked by separate test cases with the real model or a real server. Every test case has a requirement, a precondition, steps, an expected and an actual result (\cref{tab:cases} in Appendix~\ref{app:cases}).
 
 \subsection{Evaluation on dialogues}
 Tests of code do not show how well a language model understands customers. For this a test bench replays complete dialogues and compares the final card with labels. The questions are:
