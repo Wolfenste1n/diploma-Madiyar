@@ -1,6 +1,6 @@
 # 24. Plan and progress
 
-State on 26 December 2026, 17:00. All dates of tasks come from YouTrack (project DIP: created, due date, state changes), all dates of pull requests from GitHub, in Astana time (UTC+5). The numbers were read through the API and can be checked there. This is the only document with the plan and the state of tasks; docs/10 refers to it.
+State of the tasks and pull requests on 27 December 2026; the indexes of sections 24.7 and 24.8 were calculated on 26 December and are not changed. All dates of tasks come from YouTrack (project DIP: created, due date, state changes), all dates of pull requests from GitHub, in Astana time (UTC+5). The numbers were read through the API and can be checked there. This is the only document with the plan and the state of tasks; docs/10 refers to it.
 
 **What was not recorded.** Working hours were not logged. This document therefore gives hours only as an estimate and uses tasks, pull requests and commits as evidence of progress. Actual effort and cost variance cannot be calculated.
 
@@ -42,20 +42,26 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 26 | Evidence: expert discussions, written confirmation | DIP-4 | Critical | — | In progress, overdue | 7 Nov | — |
 | 27 | Supervisor feedback log | DIP-12 | Normal | — | In progress, overdue | 7 Nov | #16 merged |
 | 28 | WhatsApp channel | DIP-17 | Must, iteration 2 | FR-02 | Open; adapter tested with a fake server | 15 Feb | — |
-| 29 | Experiments A1, A2 and E3 | DIP-58, DIP-59 | Should | NFR-10 | Open | 6 Jan; 8 Jan | — |
+| 29 | Experiments A1, A2 and E3 | DIP-58, DIP-59 | Should | NFR-10 | In review | 6 Jan; 8 Jan | #89, #93 open |
 | 30 | Experiments E2, E4, E5 | New | Should | NFR-07, NFR-10 | Planned for the final stage | — | — |
 | 31 | Final thesis text, slides, contribution statement | New | Must | — | Drafts begun in DIP-50 | — | — |
 | 32 | Requests in the manner of customers in Kazakhstan | DIP-60 | Should / Major | FR-04, FR-06, FR-23 | Done 26 Dec | 29 Dec | #81 merged |
-| 33 | New held-out set test5 and its runs | DIP-56, DIP-57 | Must | FR-06, FR-11 | In review | 4 Jan; 5 Jan | #82 open |
-| 34 | Documents after the merge | DIP-51 | Should | — | In progress | 26 Dec | this change |
-| 35 | First reply under 10 seconds | DIP-52 | Must | NFR-01 | Open | 27 Dec | — |
-| 36 | Limit of messages from one customer, note about failed logins | DIP-53 | Should | NFR-02, NFR-03 | Open | 28 Dec | — |
-| 37 | Typing errors in Latin letters | DIP-54 | Should | FR-23 | Open | 29 Dec | — |
-| 38 | Newer images of PostgreSQL, Redis and Qdrant | DIP-55 | Should | NFR-03 | Open | 30 Dec | — |
+| 33 | New held-out set test5 and its runs | DIP-56, DIP-57 | Must | FR-06, FR-11 | Done 26 Dec | 4 Jan; 5 Jan | #82 merged |
+| 34 | Documents after the merge | DIP-51 | Should | — | Done 26 Dec | 26 Dec | #83 merged |
+| 35 | First reply under 10 seconds | DIP-52 | Must | NFR-01 | In review | 27 Dec | #84 open |
+| 36 | Limit of messages from one customer, note about failed logins | DIP-53 | Should | NFR-02, NFR-03 | In review | 28 Dec | #85 open |
+| 37 | Typing errors in Latin letters | DIP-54 | Should | FR-23 | In review | 29 Dec | #86 open |
+| 38 | Newer images of PostgreSQL, Redis and Qdrant | DIP-55 | Should | NFR-03 | In review | 30 Dec | #87 open |
+| 39 | Tests with real PostgreSQL, Redis and Qdrant, clean installation in GitHub Actions | DIP-62 | Should | NFR-02, NFR-08 | In review | 29 Dec | #91 open |
+| 40 | Words that call the manager | DIP-61 | Must | FR-08 | In review | 28 Dec | #97 open |
+| 41 | Questions of customers about materials | DIP-63 | Should | FR-09, NFR-06 | In review | 30 Dec | #98 open |
+| 42 | Defects found by the review before the release | DIP-66 | Must | NFR-02, FR-08, FR-23 | In review | 5 Jan | #99 open |
+| 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | In review | 5 Jan | #100 open |
+| 44 | One state of numbers and figures | DIP-64 | Should | — | In review | 31 Dec | #101 open |
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 
-**State of all 60 tasks:** 42 done, 2 in review, 8 in progress, 8 open.
+**State of all 66 tasks:** 45 done, 12 in review, 7 in progress, 2 open.
 
 ### PA3 priority subset
 
@@ -103,10 +109,11 @@ gantt
   DIP-36, 37           :done, 2026-12-23, 2026-12-24
   DIP-38 to 50         :done, 2026-12-24, 2026-12-25
   DIP-60 local requests :done, 2026-12-25, 2026-12-26
+  DIP-51, 56, 57 test5 :done, 2026-12-25, 2026-12-26
   section Open
-  DIP-56, 57 set test5 :active, 2026-12-25, 2027-01-05
-  DIP-51 to 55 small tasks :active, 2026-12-26, 2026-12-30
-  DIP-58, 59 experiments :2027-01-04, 2027-01-08
+  DIP-52 to 55 small tasks :active, 2026-12-26, 2026-12-30
+  DIP-58, 59 experiments :active, 2026-12-26, 2027-01-08
+  DIP-61 to 66 checks and corrections :active, 2026-12-26, 2027-01-05
   DIP-22 knowledge base :active, 2026-12-14, 2026-12-28
   DIP-16, 23 data, E1  :active, 2026-12-11, 2027-01-04
   DIP-24 readiness-1   :crit, 2027-01-04, 2027-01-11
@@ -195,7 +202,7 @@ Range for the readiness work with 95% confidence, if the packages are independen
 
 DIP-4 and DIP-12 had the due date 7 November in YouTrack from the start. DIP-1…11 were entered into YouTrack on 24 October between 19:23 and 19:27 and closed in the same minute, so 24 October is the date of registration. By git, the repository exists since 12 October and documents 01–11 were committed on 24 October.
 
-DIP-25…60 were added from 12 December on from the supervisor's review, the answers of the pilot client and tests.
+DIP-25…66 were added from 12 December on from the supervisor's review, the answers of the pilot client and tests.
 
 | Group | Tasks | Due date | State |
 |---|---|---|---|
@@ -204,14 +211,14 @@ DIP-25…60 were added from 12 December on from the supervisor's review, the ans
 | Closed after the merge | DIP-42…45, DIP-49 | 28 Dec | Done 25 Dec, 3 days early |
 | Closed after the merge | DIP-46; DIP-47, DIP-48, DIP-50 | 29 Dec; 30 Dec | Done 25 Dec, 4 and 5 days early |
 | Closed after the merge | DIP-60 | 29 Dec | Done 26 Dec, 3 days early |
-| Pull request open | DIP-56; DIP-57 | 4 Jan; 5 Jan | In review, not due |
-| One task a day | DIP-51…55 | 26–30 Dec | DIP-51 in progress, the others open |
-| Experiments | DIP-58; DIP-59 | 6 Jan; 8 Jan | Open |
+| Closed after the merge | DIP-51; DIP-56, DIP-57 | 26 Dec; 4 and 5 Jan | Done 26 Dec, the last two 9 and 10 days early |
+| Pull request open | DIP-52…55; DIP-58, DIP-59 | 27–30 Dec; 6 and 8 Jan | In review |
+| Pull request open | DIP-61…66 | see 24.2 | Entered on 26 and 27 December, in review |
 | Later | DIP-27, DIP-28 | 15 Feb | Open; in progress |
 
 The due dates of DIP-42…50 and DIP-60 were set on the day when the tasks were entered, so "early" says little about the planning.
 
-**15 of the 60 tasks have no due date:** DIP-25, 26 and DIP-29…41.
+**15 of the 66 tasks have no due date:** DIP-25, 26 and DIP-29…41.
 
 ## 24.6 Burndown
 

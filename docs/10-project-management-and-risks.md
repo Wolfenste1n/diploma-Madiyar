@@ -66,7 +66,7 @@ Bitrix24 plan with REST API and webhooks (now a demo portal with a limited perio
 
 ## 10.7 Next steps
 
-1. Small improvements with dates in the tracker: limit of messages (DIP-53), typing errors in Latin letters (DIP-54), newer images (DIP-55).
+1. Merge the waiting pull requests in their order (docs/24, section 24.2): DIP-52 to DIP-55, DIP-58, DIP-59 and DIP-61 to DIP-66.
 2. Set the tag `readiness-1` (DIP-24). The CI workflow runs since 25 December.
 3. Move the demonstration to a new Bitrix24 portal before the present one ends (RK-12), rehearse and record it.
 4. Ask the two representatives of the client one common question about the rules (RK-18) and agree on the count of chats (DIP-28).

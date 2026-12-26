@@ -19,7 +19,7 @@ The project is individual. This document shows for every result which task it be
 | WhatsApp adapter (checked with a fake server only) | DIP-13, 17 | #20 | `channels/whatsapp.py`; TC-24 |
 | Bitrix24 adapter, deal card, task, setup of a portal | DIP-15, 25, 29, 43 | #17, #18, #22, #45, #57 | `crm/`, `core/crm_sync.py`; TC-08, TC-09, TC-35; one check on a demo portal |
 | Knowledge base and strict price list | DIP-22, 32, 35, 36 | #19, #30, #36, #39 | `retrieval/`, `core/guardrails.py`; TC-12 to TC-15, TC-34 |
-| Evaluation bench, baselines, synthetic sets, runs | DIP-16, 18, 23, 39, 45, 56, 57 | #23, #40, #47, #51, #63; #82 open | `agent/eval/`, `agent/docs/EVALUATION.md`, `agent/docs/results/` with hashes |
+| Evaluation bench, baselines, synthetic sets, runs | DIP-16, 18, 23, 39, 45, 56, 57 | #23, #40, #47, #51, #63, #82; #89, #93, #100 open | `agent/eval/`, `agent/docs/EVALUATION.md`, `agent/docs/results/` with hashes |
 | Security and personal data | DIP-27, 44 | #58 | docs/21, 26, 28; TC-18 to TC-20, TC-27, TC-33 |
 | Deployment, backup, server, CI | DIP-24, 30, 37, 45 | #24, #41, #63, #70 | `agent/docker-compose.yml`, `agent/deploy/`, `.github/workflows/tests.yml`, docs/12; TC-22 (partly) and TC-23 |
 | Project management | DIP-1, 2, 12, 45, 50, 51 | #16, #63, #69 | YouTrack project DIP, docs/10, 11, 23, 24 |

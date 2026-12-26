@@ -10,13 +10,13 @@ The chapter has three parts: tests of the software, measurements on dialogues, a
 \Cref{tab:checks} shows the state on 26 December 2026; the coverage, the scans, the restore and the installation were checked one day earlier. The automatic tests use fake channels, a fake CRM and prepared model answers. They check the code and not the language model.
 
 \begin{table}[htb]
-\caption{Checks of the software, 25 and 26 December 2026}\label{tab:checks}
+\caption{Checks of the software, 25 to 27 December 2026}\label{tab:checks}
 \tabfont
 \begin{tabularx}{\textwidth}{@{}L{4.7cm}Y@{}}
 \toprule
 Check & Result\\
 \midrule
-Automatic tests, SQLite & \nTests{} passed, 1 skipped (it needs PostgreSQL)\\
+Automatic tests, SQLite & \nTests{} passed, \nSkipped{} skipped (they need PostgreSQL, Redis or Qdrant)\\
 The same tests, PostgreSQL 16 and Redis 7 & \tTestsPg\\
 Line coverage & \nCoverage\% of the package; dialogue engine \nCovEngine\%, rules \nCovRules\% (target 70\%)\\
 Static checks (ruff, mypy) & no findings\\
@@ -38,7 +38,7 @@ Of the \nCases{} test cases (\cref{tab:cases}), \nCasesPass{} are passed complet
 Of the \nMust{} mandatory requirements, \nMustOk{} are verified and \nMustPart{} are verified partly: FR-01, FR-02, FR-06, FR-08 and NFR-06. For FR-01 the reply time in Telegram has not been recorded, for FR-02 a real number is missing, for FR-06 the labels of a manager are missing, for FR-08 the target is not reached (10 of 11 on test3 and test4, 2 of 6 on test5), and for NFR-06 a native speaker has not checked the Kazakh texts. The complete list is in \cref{tab:trace}.
 
 \subsection{Defects}
-Besides the automatic tests, 80 scripted dialogues, 40 more difficult ones and 124 in the manner of customers in Kazakhstan were run with the working model and read. The log contains \nDefects{} defects: \nDefHigh{} of high, \nDefMed{} of medium and \nDefLow{} of low severity. \Cref{tab:defects} gives examples.
+Besides the automatic tests, 80 scripted dialogues, 40 more difficult ones and 124 in the manner of customers in Kazakhstan were run with the working model and read. The log contains \nDefects{} defects: \nDefHigh{} of high, \nDefMed{} of medium and \nDefLow{} of low severity. Seven of them were found by a review of the code before the release and reproduced by a test first. \Cref{tab:defects} gives examples.
 
 \begin{table}[htb]
 \caption{Examples from the defect log}\label{tab:defects}
