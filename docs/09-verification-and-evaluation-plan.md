@@ -136,3 +136,13 @@ The words were assigned to a language by dictionaries; in a check on KRCS this f
 **Labels.** By the rules of docs/18, sections 18.1–18.4, written before any run. A second labelling of 30 random dialogues was made by the same rules without seeing the first one: the same class in 28 of 30 (kappa 0.89), the same handoff in 30 of 30, the same category in 25 of 25. It shows that the rules are clear; it is not a judgement of the client. After it 13 dialogues were corrected (missing intent, a missing product or way of delivery).
 
 **Division, before the first run.** Random, with fixed shares of the kinds of writing and of complete requests: `insulation_local_dev.yaml` (124) for reading and corrections, `insulation_test5.yaml` (65, of them 47 complete requests) held out. The held-out file is in the repository with its SHA-256 in the message of the commit, which is older than the first run. Nobody who corrected the program read it before the run.
+
+## 9.11 A new held-out set for the handoff (27 December 2026)
+
+The run on `insulation_test5` showed that the agent hands over too few dialogues: 2 of 6, and 12 of 17 on test3, test4 and test5 together. The rules were corrected after it (DIP-61), so the subjects of the errors in test5 are known and the set can not show the effect any more. `insulation_test6.yaml` is made for this comparison.
+
+**Composition.** 72 synthetic dialogues: 34 in Russian, 16 in Kazakh, 12 in Kazakh without its letters, 10 mixed. In 30 of them a manager is needed: a contract, an invoice, a delayed payment, a tender, a request for a discount (18), a person or a call is asked for (6), a complaint about a delivery (3), urgent without a known size (3). The other 42 stay with the agent, and 25 of these only look like a handoff: the words "счёт", "договорились" or "менеджер" without a request. 49 requests are complete. Names, companies and phone numbers are invented.
+
+**Labels.** By docs/18, sections 18.1–18.4, without looking at the word lists of the handoff in the profile and at test5. One set of labels, read a second time; two dialogues were corrected. Agreement between two annotators was not measured. A native speaker has not read the Kazakh texts. Examples of `insulation_local_dev` were looked at for the format, so the types of situations are not completely independent of the development part.
+
+**Use.** One run after the program is ready. The file and its SHA-256 are committed before the run. The agent is compared with its own state before DIP-61 and DIP-63 on the same dialogues, and with B1, B2 and the agent without a model.
