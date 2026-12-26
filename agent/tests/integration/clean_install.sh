@@ -30,7 +30,7 @@ say() { curl -fsS -X POST http://127.0.0.1:8000/chat -H "X-Admin-Token: $TOKEN" 
   -d "$(python3 -c 'import json,sys; print(json.dumps({"chat_id": "clean", "text": sys.argv[1], "name": "Test"}))' "$1")"; }
 step "one dialogue to the accepted request"
 STATE=""
-for text in "Здравствуйте, нужен алюминиевый радиатор на 10 секций" "4 штуки" "Астана" "завтра" "8 701 000 00 01" "да, всё верно" "да, всё верно" "да, всё верно"; do
+for text in "Здравствуйте, нужен алюминиевый радиатор на 10 секций" "4 штуки" "Астана" "самовывоз" "завтра" "8 701 000 00 01" "да, всё верно" "да, всё верно" "да, всё верно"; do
   STATE=$(say "$text" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["state"]); print(r["state"], "|", (r["reply"] or "")[:150].replace("\n", " "), file=sys.stderr)')
   [ "$STATE" = Done ] && break
 done
