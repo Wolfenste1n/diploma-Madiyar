@@ -56,12 +56,13 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 40 | Words that call the manager | DIP-61 | Must | FR-08 | In review | 28 Dec | #97 open |
 | 41 | Questions of customers about materials | DIP-63 | Should | FR-09, NFR-06 | In review | 30 Dec | #98 open |
 | 42 | Defects found by the review before the release | DIP-66 | Must | NFR-02, FR-08, FR-23 | In review | 5 Jan | #99 open |
-| 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | In review | 5 Jan | #100 open |
-| 44 | One state of numbers and figures | DIP-64 | Should | — | In review | 31 Dec | #101 open |
+| 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | In review | 5 Jan | #101 open |
+| 44 | One state of numbers and figures | DIP-64 | Should | — | In review | 31 Dec | #102 open |
+| 45 | Pages of the manufacturers in the knowledge base, check of statements about fire and temperature | DIP-67 | Should | FR-09 | Open | 6 Jan | — |
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 
-**State of all 66 tasks:** 45 done, 12 in review, 7 in progress, 2 open.
+**State of all 67 tasks:** 45 done, 12 in review, 7 in progress, 3 open.
 
 ### PA3 priority subset
 
@@ -202,7 +203,7 @@ Range for the readiness work with 95% confidence, if the packages are independen
 
 DIP-4 and DIP-12 had the due date 7 November in YouTrack from the start. DIP-1…11 were entered into YouTrack on 24 October between 19:23 and 19:27 and closed in the same minute, so 24 October is the date of registration. By git, the repository exists since 12 October and documents 01–11 were committed on 24 October.
 
-DIP-25…66 were added from 12 December on from the supervisor's review, the answers of the pilot client and tests.
+DIP-25…67 were added from 12 December on from the supervisor's review, the answers of the pilot client and tests.
 
 | Group | Tasks | Due date | State |
 |---|---|---|---|
@@ -218,7 +219,7 @@ DIP-25…66 were added from 12 December on from the supervisor's review, the ans
 
 The due dates of DIP-42…50 and DIP-60 were set on the day when the tasks were entered, so "early" says little about the planning.
 
-**15 of the 66 tasks have no due date:** DIP-25, 26 and DIP-29…41.
+**15 of the 67 tasks have no due date:** DIP-25, 26 and DIP-29…41.
 
 ## 24.6 Burndown
 

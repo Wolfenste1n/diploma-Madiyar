@@ -18,8 +18,8 @@ In the order of the merge, every branch contains the one before it:
 - [#97](https://github.com/Wolfenste1n/diploma-Madiyar/pull/97) DIP-61: words that call the manager
 - [#98](https://github.com/Wolfenste1n/diploma-Madiyar/pull/98) DIP-63: questions of customers about materials in Russian and Kazakh
 - [#99](https://github.com/Wolfenste1n/diploma-Madiyar/pull/99) DIP-66: defects found by the review before the release
-- [#100](https://github.com/Wolfenste1n/diploma-Madiyar/pull/100) DIP-65: held-out set test6 and its results
-- [#101](https://github.com/Wolfenste1n/diploma-Madiyar/pull/101) DIP-64: one state of numbers and figures
+- [#101](https://github.com/Wolfenste1n/diploma-Madiyar/pull/101) DIP-65: held-out set test6 and its results
+- [#102](https://github.com/Wolfenste1n/diploma-Madiyar/pull/102) DIP-64: one state of numbers and figures
 
 On 27 December: 53 pull requests, 40 merged, 12 open, 1 closed without a merge.
 
