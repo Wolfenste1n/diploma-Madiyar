@@ -1,0 +1,146 @@
+image	package	installed	fixed_in	id	severity	where
+postgres:16.16-alpine	busybox	1.38.0-r9	1.38.0-r12	CVE-2026-124747	HIGH	postgres:16.16-alpine
+postgres:16.16-alpine	busybox-binsh	1.38.0-r9	1.38.0-r12	CVE-2026-124747	HIGH	postgres:16.16-alpine
+postgres:16.16-alpine	ssl_client	1.38.0-r9	1.38.0-r12	CVE-2026-124747	HIGH	postgres:16.16-alpine
+postgres:16.16-alpine	stdlib	v1.24.6	1.24.13, 1.25.7, 1.26.0-rc.3	CVE-2025-68121	CRITICAL	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.24.12, 1.25.6	CVE-2025-61726	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.24.11, 1.25.5	CVE-2025-61729	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.10, 1.27.3	CVE-2026-111943	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.8, 1.26.1	CVE-2026-25679	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.11, 1.26.4	CVE-2026-27145	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.9, 1.26.2	CVE-2026-32280	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.9, 1.26.2	CVE-2026-32281	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.9, 1.26.2	CVE-2026-32283	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-33811	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-33814	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-33818	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-39820	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-39821	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.12, 1.26.5, 1.27.0-rc.2	CVE-2026-39822	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-39836	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-42499	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.11, 1.26.4	CVE-2026-42504	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56853	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56858	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56859	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56860	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56862	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.9, 1.27.2	CVE-2026-78667	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.9, 1.27.2	CVE-2026-78669	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.9, 1.27.2	CVE-2026-97031	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97044	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97048	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97049	HIGH	usr/local/bin/gosu
+postgres:16.16-alpine	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97053	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.24.13, 1.25.7, 1.26.0-rc.3	CVE-2025-68121	CRITICAL	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.24.12, 1.25.6	CVE-2025-61726	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.24.11, 1.25.5	CVE-2025-61729	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.10, 1.27.3	CVE-2026-111943	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.8, 1.26.1	CVE-2026-25679	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.11, 1.26.4	CVE-2026-27145	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.9, 1.26.2	CVE-2026-32280	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.9, 1.26.2	CVE-2026-32281	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.9, 1.26.2	CVE-2026-32283	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-33811	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-33814	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-33818	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-39820	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-39821	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.12, 1.26.5, 1.27.0-rc.2	CVE-2026-39822	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-39836	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.10, 1.26.3	CVE-2026-42499	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.11, 1.26.4	CVE-2026-42504	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56853	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56858	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56859	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56860	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.25.13, 1.26.6, 1.27.0-rc.3	CVE-2026-56862	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.9, 1.27.2	CVE-2026-78667	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.9, 1.27.2	CVE-2026-78669	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.9, 1.27.2	CVE-2026-97031	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97044	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97048	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97049	HIGH	usr/local/bin/gosu
+postgres:16.16-trixie	stdlib	v1.24.6	1.26.12, 1.27.5	CVE-2026-97053	HIGH	usr/local/bin/gosu
+redis:7-alpine (7.4.12)	busybox	1.37.0-r20	1.37.0-r24	CVE-2026-124747	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	busybox	1.37.0-r20	1.37.0-r21	CVE-2026-140044	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	busybox	1.37.0-r20	1.37.0-r22	CVE-2026-38754	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	busybox-binsh	1.37.0-r20	1.37.0-r24	CVE-2026-124747	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	busybox-binsh	1.37.0-r20	1.37.0-r21	CVE-2026-140044	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	busybox-binsh	1.37.0-r20	1.37.0-r22	CVE-2026-38754	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	libcrypto3	3.5.9-r0	3.5.10-r0	CVE-2026-107494	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	libcrypto3	3.5.9-r0	3.5.9-r2	CVE-2026-124709	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	libssl3	3.5.9-r0	3.5.10-r0	CVE-2026-107494	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	libssl3	3.5.9-r0	3.5.9-r2	CVE-2026-124709	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	ssl_client	1.37.0-r20	1.37.0-r24	CVE-2026-124747	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	ssl_client	1.37.0-r20	1.37.0-r21	CVE-2026-140044	HIGH	redis:7-alpine
+redis:7-alpine (7.4.12)	ssl_client	1.37.0-r20	1.37.0-r22	CVE-2026-38754	HIGH	redis:7-alpine
+qdrant/qdrant:v1.20.3	libc-bin	2.41-12+deb13u5	2.41-12+deb13u6	CVE-2026-136270	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	libc6	2.41-12+deb13u5	2.41-12+deb13u6	CVE-2026-136270	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	libssl3t64	3.5.9-1~deb13u1	3.5.10-1~deb13u1	CVE-2026-107494	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	libssl3t64	3.5.9-1~deb13u1	3.5.10-1~deb13u1	CVE-2026-124709	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	libzstd1	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1	CVE-2026-124851	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	login.defs	1:4.17.4-2	1:4.17.5-0+deb13u1	CVE-2026-150246	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	openssl	3.5.9-1~deb13u1	3.5.10-1~deb13u1	CVE-2026-107494	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	openssl	3.5.9-1~deb13u1	3.5.10-1~deb13u1	CVE-2026-124709	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	openssl-provider-legacy	3.5.9-1~deb13u1	3.5.10-1~deb13u1	CVE-2026-107494	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	openssl-provider-legacy	3.5.9-1~deb13u1	3.5.10-1~deb13u1	CVE-2026-124709	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	passwd	1:4.17.4-2	1:4.17.5-0+deb13u1	CVE-2026-150246	HIGH	qdrant/qdrant:v1.20.3
+qdrant/qdrant:v1.20.3	axios	1.20.0	1.21.0	CVE-2026-139876	HIGH	Node.js
+qdrant/qdrant:v1.20.3	react-router	8.3.0	7.18.5, 8.5.1	CVE-2026-139995	HIGH	Node.js
+qdrant/qdrant:v1.20.3	react-router	8.3.0	7.18.5, 8.5.1	CVE-2026-139996	HIGH	Node.js
+qdrant/qdrant:v1.20.3	react-router	8.3.0	7.18.3, 8.3.1	CVE-2026-139998	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140118	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140119	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140229	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140230	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140231	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140234	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140235	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140236	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140238	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140239	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.2	CVE-2026-140240	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140241	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	7.5.24	CVE-2026-140242	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140244	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140245	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140246	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140247	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140248	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140249	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140250	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140251	HIGH	Node.js
+qdrant/qdrant:v1.20.3	tar	7.5.22	8.0.0	CVE-2026-140252	HIGH	Node.js
+qdrant/qdrant:v1.20.4	libc-bin	2.41-12+deb13u5	2.41-12+deb13u6	CVE-2026-136270	HIGH	qdrant/qdrant:v1.20.4
+qdrant/qdrant:v1.20.4	libc6	2.41-12+deb13u5	2.41-12+deb13u6	CVE-2026-136270	HIGH	qdrant/qdrant:v1.20.4
+qdrant/qdrant:v1.20.4	libzstd1	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1	CVE-2026-124851	HIGH	qdrant/qdrant:v1.20.4
+qdrant/qdrant:v1.20.4	login.defs	1:4.17.4-2	1:4.17.5-0+deb13u1	CVE-2026-150246	HIGH	qdrant/qdrant:v1.20.4
+qdrant/qdrant:v1.20.4	passwd	1:4.17.4-2	1:4.17.5-0+deb13u1	CVE-2026-150246	HIGH	qdrant/qdrant:v1.20.4
+qdrant/qdrant:v1.20.4	axios	1.20.0	1.21.0	CVE-2026-139876	HIGH	Node.js
+qdrant/qdrant:v1.20.4	react-router	8.3.0	7.18.5, 8.5.1	CVE-2026-139995	HIGH	Node.js
+qdrant/qdrant:v1.20.4	react-router	8.3.0	7.18.5, 8.5.1	CVE-2026-139996	HIGH	Node.js
+qdrant/qdrant:v1.20.4	react-router	8.3.0	7.18.3, 8.3.1	CVE-2026-139998	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140118	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140119	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140229	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140230	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140231	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140234	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140235	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140236	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140238	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140239	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.2	CVE-2026-140240	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140241	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	7.5.24	CVE-2026-140242	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140244	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140245	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140246	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140247	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140248	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140249	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140250	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140251	HIGH	Node.js
+qdrant/qdrant:v1.20.4	tar	7.5.22	8.0.0	CVE-2026-140252	HIGH	Node.js
+qdrant/qdrant:v1.21.0	axios	1.20.0	1.21.0	CVE-2026-139876	HIGH	Node.js

@@ -21,7 +21,7 @@ The same tests, PostgreSQL 16 and Redis 7 & \tTestsPg\\
 Line coverage & \nCoverage\% of the package; dialogue engine \nCovEngine\%, rules \nCovRules\% (target 70\%)\\
 Static checks (ruff, mypy) & no findings\\
 GitHub Actions: all tests, static checks, pip-audit, build of the image & passed for every pull request since 25 December\\
-Known vulnerabilities (pip-audit, trivy) & none in 44 Python packages; in the image of the agent no serious finding that has a fix. The images of PostgreSQL, Redis and Qdrant have 33, 13 and 37 findings that are fixed in newer builds; they have no open ports outside the server\\
+Known vulnerabilities (pip-audit, trivy) & none in 44 Python packages; in the image of the agent no serious finding that has a fix. After the update of 26 December the images of PostgreSQL, Redis and Qdrant have 33, 0 and 1 such findings; 30 of the 33 are in a program that runs only at the start of the container. The databases have no open ports outside the server\\
 Static security scan (bandit) & no high, 3 medium (the time limit is set in each call), 16 low\\
 Secrets in the history (gitleaks) & none in \nCommits{} commits\\
 Connections during a complete dialogue (tcpdump) & only Telegram and the Bitrix24 portal\\
