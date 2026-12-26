@@ -36,7 +36,7 @@ The model has nine characteristics.
 | Characteristic | Metric or evidence | Value | State |
 |---|---|---|---|
 | Functional suitability | Field F1; class; complete card (held-out set test4 of 45 dialogues, 25 December) | 0.934; 41 of 45; 23 of 34 | Measured on synthetic data; all values in docs/22 section 22.6 |
-| Performance efficiency | Turn time p95; one 4 GB GPU | 10.1 s for a first message, one customer at a time (TC-17; 8.6 s before the pause for quick messages); under load see docs/21 | Measured on the server; the target of 10 s is missed by 0.1 s; 3,145 of 4,096 MB of GPU memory used |
+| Performance efficiency | Turn time p95; one 4 GB GPU | 8.6 s for a first message, one customer at a time (TC-17); under load see docs/21 | Measured on the server; the target of 10 s is reached; 3,145 of 4,096 MB of GPU memory used |
 | Compatibility | Bitrix24 leads and deals, Telegram; interfaces with fakes | docs/16 | Tested; WhatsApp only with a fake server |
 | Interaction capability | Shorter dialogue, no repeated question; Kazakh; says that it is a virtual assistant | TC-04, TC-21; review of the test page (docs/28 section 28.5) | No test with users and with a screen reader |
 | Reliability | Repeated delivery, restart, CRM outage | TC-02, 03, 09, 23 | Tested with fakes; a backup was restored into an empty database and the agent was started on it |

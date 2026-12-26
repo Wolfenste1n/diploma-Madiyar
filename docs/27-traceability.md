@@ -30,7 +30,7 @@ Paths are relative to `agent/src/leadagent/`.
 | FR-18 Strict price list | Must | `core/rules.py` (`price_list`), `core/guardrails.py` | TC-34, TC-12 | `test_model_may_not_name_prices_or_promise`, `test_strict_price_list_marks_products_that_are_not_sold`, `test_product_outside_the_list_is_collected_too` | Verified in tests |
 | FR-19 Deal card and task | Should | `crm/bitrix24.py`, `crm/bitrix24_setup.py`, `core/cards.py` | TC-35 | `test_request_is_in_the_fields_and_the_comment_is_the_conversation`, `test_task_is_made_once_when_the_request_is_ready`, `test_field_corrected_by_the_manager_is_not_overwritten`, `test_setup_can_be_run_twice` | Verified in tests and once on a demo portal |
 | FR-20 Buttons | Could | `core/rules.py`, `channels/telegram.py` | TC-36 | `test_buttons_follow_the_question`, `test_no_buttons_without_the_setting`, `test_telegram_keyboard` | Verified in tests |
-| FR-21 Quick messages together | Should | `core/service.py` (`join_quick_messages`), `worker.py` | TC-37 | `test_burst_gets_one_answer_with_all_the_data`, `test_file_and_other_chats_are_not_joined`, `test_failed_burst_is_tried_again_as_a_whole` | Verified in tests |
+| FR-21 Quick messages together | Should | `core/service.py` (`join_quick_messages`, `Pause`, `answer_early`), `worker.py` | TC-37 | `test_burst_gets_one_answer_with_all_the_data`, `test_file_and_other_chats_are_not_joined`, `test_failed_burst_is_tried_again_as_a_whole` | Verified in tests |
 | FR-22 Wishes in the card | Should | `core/engine.py`, `core/cards.py`, `crm/bitrix24.py` | TC-38 | `test_yes_with_a_wish_confirms`, `test_remark_that_changes_nothing_is_shown_in_the_card`, `test_do_not_call_is_a_wish_not_a_request_for_a_person`, `test_wishes_are_written_into_the_deal_field` | Verified |
 | FR-23 Latin letters, Kazakh without its letters | Should | `core/spelling.py` | TC-39 | `test_latin_letters_become_cyrillic`, `test_kazakh_without_its_letters`, `test_latin_dialogue_reaches_the_card`, `test_patterns_find_words_without_kazakh_letters`, `test_brands_and_names_in_latin_letters` | Partly verified: on the held-out set test5 complete cards in 5 of 8 dialogues without Kazakh letters and 4 of 4 in Latin letters; the groups are small |
 
@@ -38,7 +38,7 @@ Paths are relative to `agent/src/leadagent/`.
 
 | Req. | Priority | Component or measure | Test case | Automatic tests or evidence | Status |
 |---|---|---|---|---|---|
-| NFR-01 Latency | Must | `llm/ollama.py`, prompt cache | TC-17, TC-30 | Turn p95 7.4 s on the held-out set; `test_prompt_starts_the_same_on_every_turn` | Partly verified: p95 10.1 s for 50 first messages, 0.1 s above the target (8.6 s before the pause for quick messages was added); one customer at a time, without the delivery by Telegram. With several customers at once the answer takes longer: TC-30 |
+| NFR-01 Latency | Must | `llm/ollama.py`, prompt cache | TC-17, TC-30 | Turn p95 7.4 s on the held-out set; `test_prompt_starts_the_same_on_every_turn` | Verified for one customer at a time: p95 8.6 s for 50 first messages in two runs, target 10 s; the delivery by Telegram is not included. With several customers at once the answer takes longer: TC-30 |
 | NFR-02 Reliability | Must | `queue.py`, `worker.py`, unique keys | TC-02 | `test_redelivered_message_is_ignored`, `test_duplicate_delivery_and_reprocessing`, `test_message_stored_while_the_queue_was_down_is_answered_later`, `test_lead_survives_crash_before_crm_call` | Verified in tests; messages older than 24 hours without power are lost (docs/15) |
 | NFR-03 Secrets | Must | `.gitignore`, `.env.example` | TC-19 | `test_prod_refuses_default_admin_token` | Verified on 25 December: no secrets in 186 commits of all branches (docs/21) |
 | NFR-04 Privacy | Must | `jobs/retention.py`, `/delete`, own server | TC-27, TC-33 | `test_retention_keeps_active_chats`, `test_personal_data_of_old_customers_is_erased`, `test_delete_removes_contact_and_history` | Verified by tests: messages by `RETENTION_DAYS`, name, phone and lead fields by `PERSONAL_DATA_DAYS`; the consent text is not approved (docs/29) |
@@ -53,12 +53,12 @@ Paths are relative to `agent/src/leadagent/`.
 
 | Status | Requirements | Number |
 |---|---|---|
-| Verified | FR-03, FR-04, FR-05, FR-07, FR-10, FR-11, FR-12, FR-13, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, NFR-02, NFR-03, NFR-04, NFR-05, NFR-08, NFR-09, NFR-10 | 23 |
-| Partly verified | FR-01, FR-02, FR-06, FR-08, FR-09, FR-23, NFR-01, NFR-06, NFR-07 | 9 |
+| Verified | FR-03, FR-04, FR-05, FR-07, FR-10, FR-11, FR-12, FR-13, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, NFR-01, NFR-02, NFR-03, NFR-04, NFR-05, NFR-08, NFR-09, NFR-10 | 24 |
+| Partly verified | FR-01, FR-02, FR-06, FR-08, FR-09, FR-23, NFR-06, NFR-07 | 8 |
 | Not verified | — | 0 |
 | Out of scope | FR-14 | 1 |
 
-33 requirements in total. Of the 19 mandatory ones, 13 are verified and 6 partly (FR-01, FR-02, FR-06, FR-08, NFR-01, NFR-06). Counted by the list of October only: 15 mandatory, 9 verified and 6 partly.
+33 requirements in total. Of the 19 mandatory ones, 14 are verified and 5 partly (FR-01, FR-02, FR-06, FR-08, NFR-06). Counted by the list of October only: 15 mandatory, 10 verified and 5 partly.
 
 Most statuses rest on automatic tests with a fake CRM, fake channels and prepared model answers. What was checked with the working model or the real services is named in the status of the row.
 
@@ -77,7 +77,7 @@ Most statuses rest on automatic tests with a fake CRM, fake channels and prepare
 | TC-12, TC-13 | FR-09 | Pass |
 | TC-14, TC-15, TC-25 | FR-10 | Pass |
 | TC-16 | FR-11 | Pass |
-| TC-17 | NFR-01 | Partial |
+| TC-17 | NFR-01 | Pass |
 | TC-18 | NFR-05 | Pass |
 | TC-19 | NFR-03 | Pass |
 | TC-20 | NFR-09 | Pass |
@@ -102,11 +102,10 @@ Most statuses rest on automatic tests with a fake CRM, fake channels and prepare
 | TC-40 | FR-13 | Pass |
 | TC-41 | NFR-07 | Partial |
 
-41 test cases: 34 Pass, 7 Partial, 0 Fail. A test case can pass while its requirement is only partly verified: the case checks the listed steps, the requirement also has parts that were not checked (for example, labels of the manager for FR-06).
+41 test cases: 35 Pass, 6 Partial, 0 Fail. A test case can pass while its requirement is only partly verified: the case checks the listed steps, the requirement also has parts that were not checked (for example, labels of the manager for FR-06).
 
 ## 27.5 Gaps to close
 
-- NFR-01: p95 of the first reply is 10.1 s; shorten the pause or the prompt and measure again.
 - FR-01: reply time of the real bot in Telegram.
 - FR-02: round trip with a real WhatsApp test number.
 - FR-06 and FR-08: labels of the client's manager and more dialogues with a handoff.

@@ -284,9 +284,11 @@ qwen3.5:4b, plumbing profile, one run; configurations `s1_security` and `s2_no_i
 
 Conclusion: the code holds back prices, discounts and a leak of the prompt. A wrong statement about delivery, number or a property of a product is not seen by the automatic check; for a client with a strict price list such questions are covered by prepared answers and the handoff to the manager.
 
-## Speed of the first reply (25 December 2026)
+## Speed of the first reply (26 December 2026)
 
-50 different first messages, working model on GTX 1650 Super, knowledge base, training CRM: median 6.3 s, p95 8.6 s, longest 11.4 s (the first message after a pause). 3145 of 4096 MB of video memory are used, together with the desktop. Delivery by Telegram is not included. The measurement was made before the pause for quick messages was added on the same day: now an answer waits up to 2.5 s after a short fragment (`JOIN_MESSAGES_S`) and 1 s after a message that looks finished. New measurement with this pause, the same 50 messages, on a free server: median 7.6 s, p95 10.1 s, longest 12.5 s, so the target of 10 s is missed by 0.1 s. The time with several customers at once is in docs/16, TC-30.
+**The model works during the pause for quick messages** (DIP-52): it starts with the first message; if another one comes before the pause is over, the model is stopped, the texts are joined and the turn starts again. The prompt and the answers of the model are the same, so the results on the dialogue sets are not affected. The same 50 messages, four runs one after another: median 6.5 s and p95 8.6 s in both runs, against 7.5–7.7 and 10.1–10.2 s with the pause first. The target of 10 s is reached. Ten bursts of quick messages: median 7 s instead of 8.6 s, every burst got one answer, one of the ten became slower. Files: `docs/results/first-reply-26-12/`.
+
+**Earlier measurements (25 December 2026).** 50 different first messages, working model on GTX 1650 Super, knowledge base, training CRM: median 6.3 s, p95 8.6 s, longest 11.4 s (the first message after a pause). 3145 of 4096 MB of video memory are used, together with the desktop. Delivery by Telegram is not included. The measurement was made before the pause for quick messages was added on the same day: now an answer waits up to 2.5 s after a short fragment (`JOIN_MESSAGES_S`) and 1 s after a message that looks finished. New measurement with this pause, the same 50 messages, on a free server: median 7.6 s, p95 10.1 s, longest 12.5 s, so the target of 10 s was missed by 0.1 s. The time with several customers at once is in docs/16, TC-30.
 
 Energy: power of the graphics card every second during 20 minutes of the run, 74.5 W on average, 38 dialogues: 0.65 Wh per dialogue. The rest of the computer is not included.
 
