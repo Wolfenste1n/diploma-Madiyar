@@ -7,6 +7,7 @@ The rules, the model and the card then read ordinary Russian or Kazakh, and no r
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from leadagent.core import textutil
 
@@ -83,13 +84,21 @@ def _distance(a: str, b: str) -> int:
     return row[-1]
 
 
+# Ordinary words that differ from a word about time by one or two letters.
+_NOT_TIME_TEXT = ("прочно сочно входные входных входным выводные выводных выводным выгодные выгодных выгодным начали начала начало четверть четвертый ангара "
+                  "ангаре анкара анкаре авария среди средине завтрак наталье наталья накале менять меняться месяцы келесіз келесізбе келесіздер надели сделали "
+                  "модели праведники пряники урядники наделе бесятся медиация январка")
+_NOT_TIME = frozenset(_sound(w) for w in _NOT_TIME_TEXT.split())
+
+
+@lru_cache(maxsize=4096)
 def time_word(word: str) -> str:
     """A word about time as it is spelt, or the word unchanged. One wrong letter is allowed from six letters on, two from
     nine; shorter words must sound the same, so "Marat" is not "март"."""
     sound = _sound(word)
     if sound in _TIME_EXACT:
         return _TIME_EXACT[sound]
-    if re.match(r"(?i)келе(?:д|м|с[іи]з|т[іи]н)", word):
+    if sound in _NOT_TIME or re.match(r"(?i)келе(?:д|м|с[іи]з|т[іи]н)", word):
         return word  # "балконга келеди ме": suits or comes, not "келесі"
     best = min(((_distance(sound, s), w) for s, w in _TIME_SOUNDS if len(s) >= 6 and abs(len(s) - len(sound)) <= 2
                 and _distance(sound, s) <= (2 if len(s) >= 9 else 1)), default=None, key=lambda found: found[0])

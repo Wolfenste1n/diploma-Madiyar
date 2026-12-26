@@ -48,7 +48,8 @@ class OllamaClient:
             self.options["num_gpu"] = num_gpu
         self.keep_alive = keep_alive
         self.think = think
-        self._http = http or httpx.AsyncClient(timeout=None)
+        # No limit of connections: a request cancelled in the pause for quick messages may keep its place in the pool.
+        self._http = http or httpx.AsyncClient(timeout=None, limits=httpx.Limits(max_connections=None))
         self._digest: str | None = None
 
     async def generate(

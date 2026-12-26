@@ -350,9 +350,10 @@ class Engine(CardFields):
         limit = self.options.max_messages_per_hour
         if limit <= 0 or t.msg.created_at is None:
             return False
-        count = (await t.s.execute(select(func.count()).select_from(Message).join(Conversation, Message.conversation_id == Conversation.id).where(
-            Conversation.contact_id == t.contact.id, Message.direction == "in",
-            Message.created_at > t.msg.created_at - LIMIT_WINDOW, Message.created_at <= t.msg.created_at))).scalar_one()
+        with t.s.no_autoflush:  # an UPDATE before the model would keep the conversation locked while the model works
+            count = (await t.s.execute(select(func.count()).select_from(Message).join(Conversation, Message.conversation_id == Conversation.id).where(
+                Conversation.contact_id == t.contact.id, Message.direction == "in", Message.kind != "joined",
+                Message.created_at > t.msg.created_at - LIMIT_WINDOW, Message.created_at <= t.msg.created_at))).scalar_one()
         return int(count) > limit
 
     async def _over_limit(self, t: _Turn, res: TurnResult, text: str) -> TurnResult:
@@ -1228,7 +1229,7 @@ class Engine(CardFields):
                     if attempt == 1:
                         await asyncio.sleep(1.0)
                     else:
-                        kind = "send_failed"
+                        kind = "send_failed" if kind == "text" else kind  # "limit" stays: the managers are told once an hour
                         await self.notifier.notify(
                             f"Не удалось отправить ответ клиенту ({t.contact.channel}, "
                             f"{t.contact.name or t.contact.external_chat_id}, {t.contact.phone or 'без телефона'}): "

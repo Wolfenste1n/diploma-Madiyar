@@ -8,7 +8,6 @@ queue. The webhook or poller can answer the channel at once.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
@@ -29,6 +28,7 @@ from leadagent.timeutil import utcnow
 log = logging.getLogger(__name__)
 
 ADDITION_WINDOW = timedelta(hours=24)
+MAX_BODY = 4000
 
 
 async def _contact(s: AsyncSession, inbound: InboundMessage) -> Contact:
@@ -89,7 +89,7 @@ async def store_inbound(s: AsyncSession, inbound: InboundMessage) -> Message | N
     contact = await _contact(s, inbound)
     conv = await _active_conversation(s, contact)
     msg = Message(conversation_id=conv.id, channel=inbound.channel, direction="in", kind=inbound.kind,
-                  channel_message_id=inbound.message_id, body=(inbound.text or "")[:4000],
+                  channel_message_id=inbound.message_id, body=(inbound.text or "")[:MAX_BODY],
                   created_at=utcnow())
     s.add(msg)
     try:
@@ -124,19 +124,21 @@ async def _burst(s: AsyncSession, msg: Message) -> list[Message]:
         Message.conversation_id == msg.conversation_id, Message.direction == "in", Message.processed_at.is_(None),
         Message.created_at >= msg.created_at).order_by(Message.created_at, Message.id).limit(20))).scalars()
     burst: list[Message] = []
+    size = 0
     for row in rows:
-        if row.kind != "text":
-            break  # a file in between: what was written before it is answered first
+        size += len(row.body or "") + 1
+        if row.kind != "text" or (burst and size > MAX_BODY):
+            break  # a file in between or a very long text: what was written before it is answered first
         burst.append(row)
     return burst
 
 
-def _pause_left(last: Message, first_at: datetime, quiet_s: float) -> float:
+def _pause_left(last: Message, first_at: datetime, quiet_s: float, finished: bool | None = None) -> float:
     """How long to wait for further messages: until the customer has been silent for `quiet_s` (three times as long at
     most, less than half of it after a message that looks finished: nobody should wait for the answer to a complete
     question)."""
     now = utcnow()
-    pause = quiet_s * 0.4 if _looks_finished(last.body or "") else quiet_s
+    pause = quiet_s * 0.4 if (_looks_finished(last.body or "") if finished is None else finished) else quiet_s
     return min(pause - (now - last.created_at).total_seconds(), 3 * quiet_s - (now - first_at).total_seconds())
 
 
@@ -145,7 +147,7 @@ async def _join(s: AsyncSession, burst: list[Message]) -> uuid.UUID:
     are not shown twice."""
     last = burst[-1]
     if len(burst) > 1:
-        last.body = "\n".join(m.body for m in burst if m.body)[:4000]
+        last.body = "\n".join(m.body for m in burst if m.body)[:MAX_BODY]
         for m in burst[:-1]:
             m.kind, m.processed_at = "joined", utcnow()
         await s.commit()
@@ -184,8 +186,10 @@ class Pause:
 
     POLL_S = 0.2
 
-    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, first_at: datetime, quiet_s: float) -> None:
+    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, first_at: datetime, quiet_s: float,
+                 finished: bool | None = None) -> None:
         self.sessionmaker, self.message_id, self.first_at, self.quiet_s = sessionmaker, message_id, first_at, quiet_s
+        self.finished = finished  # by the last text alone: the joined one has more words and may hold an earlier "?"
         self._over = False
 
     async def over(self) -> None:
@@ -195,7 +199,7 @@ class Pause:
                 burst = await _burst(s, msg) if msg is not None and msg.kind == "text" else []
             if len(burst) > 1:
                 raise CustomerStillWriting
-            left = _pause_left(burst[0], self.first_at, self.quiet_s) if burst else 0
+            left = _pause_left(burst[0], self.first_at, self.quiet_s, self.finished) if burst else 0
             if left <= 0:
                 self._over = True
             else:
@@ -209,8 +213,9 @@ class Pause:
         finally:
             if not task.done():
                 task.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await task
+                await asyncio.wait({task})  # its own error must not hide the pause, a stop of the worker must get through
+            if not task.cancelled():
+                task.exception()
 
 
 async def answer_early(sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, quiet_s: float,
@@ -225,8 +230,10 @@ async def answer_early(sessionmaker: async_sessionmaker[AsyncSession], message_i
                 pause = None
             else:
                 first_at = first_at or msg.created_at
-                message_id = await _join(s, await _burst(s, msg) or [msg])
-                pause = Pause(sessionmaker, message_id, first_at, quiet_s)
+                burst = await _burst(s, msg) or [msg]
+                finished = _looks_finished(burst[-1].body or "")
+                message_id = await _join(s, burst)
+                pause = Pause(sessionmaker, message_id, first_at, quiet_s, finished)
         try:
             await handle(message_id, pause)
             return
