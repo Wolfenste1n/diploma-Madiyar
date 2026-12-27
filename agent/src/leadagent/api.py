@@ -20,6 +20,7 @@ from leadagent.channels.base import InboundMessage
 from leadagent.channels.whatsapp import parse_echoes, parse_webhook, verify_signature, verify_subscription
 from leadagent.config import Settings, get_settings
 from leadagent.container import Container, build_container
+from leadagent.core.manager_access import LoginAlarm
 from leadagent.core.service import accept_inbound, store_inbound
 from leadagent.core.state_machine import InvalidTransition
 from leadagent.db.models import Contact, Conversation, CrmSync, Handoff, KbDocument, Lead, LlmTrace
@@ -74,9 +75,15 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     def get_c(request: Request) -> Container:
         return request.app.state.c
 
-    def admin(x_admin_token: str | None = Header(default=None)) -> None:
+    alarm = LoginAlarm()
+
+    async def admin(request: Request, x_admin_token: str | None = Header(default=None)) -> None:
         # Compared in constant time: the time of the answer must not tell how much of the token is right.
         if not x_admin_token or not hmac.compare_digest(x_admin_token.encode(), settings.admin_token.encode()):
+            if x_admin_token and (count := alarm.failed()):  # a request without a token is a mistake, not an attempt
+                log.warning("%d requests with a wrong admin token within an hour", count)
+                await get_c(request).notifier.notify(f"Неверный ключ администратора бота: {count} попыток за час. "
+                                                     "Если это не вы, смените ADMIN_TOKEN на сервере.")
             raise HTTPException(status_code=401, detail="admin token required")
 
     # ------------------------------------------------------------------ health

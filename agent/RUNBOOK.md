@@ -132,7 +132,7 @@ After the choice write the digest of the model into `MODEL_DIGEST` (it is shown 
 4. Write something to the bot from the manager's account and look at its id:
    `docker compose logs telegram | grep chat_id`
 5. In `.env`: `MANAGER_TELEGRAM_CHAT_ID=<id>`, then `docker compose --profile telegram up -d`
-   Or set `MANAGER_LOGIN_CODE` (at least 8 characters, otherwise the login is switched off): the manager himself writes `/login <code>` to the bot.
+   Or set `MANAGER_LOGIN_CODE` (at least 8 characters, otherwise the login is switched off): the manager himself writes `/login <code>` to the bot. After three wrong codes within an hour the managers get a note; the same note comes after three requests with a wrong `ADMIN_TOKEN`.
 
 These commands work from the manager's chat:
 

@@ -18,6 +18,24 @@ MAX_ATTEMPTS = 5      # wrong codes from one chat ...
 ATTEMPT_WINDOW_S = 3600.0
 
 
+class LoginAlarm:
+    """Several failed logins within an hour, from whatever chats or addresses: the managers are told, once an hour."""
+
+    def __init__(self, limit: int = 3, window_s: float = ATTEMPT_WINDOW_S, clock: Callable[[], float] = time.monotonic) -> None:
+        self.limit, self.window_s, self._clock = limit, window_s, clock
+        self._failed: list[float] = []
+        self._told: float | None = None
+
+    def failed(self) -> int:
+        """Counts one more failure. Returns their number when it is time to tell the managers, otherwise 0."""
+        now = self._clock()
+        self._failed = [t for t in self._failed if now - t < self.window_s][-999:] + [now]
+        if len(self._failed) < self.limit or (self._told is not None and now - self._told < self.window_s):
+            return 0
+        self._told = now
+        return len(self._failed)
+
+
 class ManagerAccess:
     def __init__(self, fixed: str | int | None, code: str, path: Path, clock: Callable[[], float] = time.monotonic) -> None:
         self.fixed = set(manager_ids(fixed))  # from the settings: always allowed, cannot be removed from the chat
