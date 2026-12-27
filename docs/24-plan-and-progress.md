@@ -21,7 +21,7 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 5 | Pilot profile, company field, rules, price list | DIP-26, 29, 31, 32 | Must | FR-04…06, FR-09, FR-10, FR-18 | Done 17–21 Dec | none | #21, #22, #26, #27, #30 merged |
 | 6 | Requests are not lost, card follows the customer | DIP-38 | Must | NFR-02, FR-07, FR-08 | Done 25 Dec | none | #46 merged |
 | 7 | Baselines and evaluation harness; fair baselines | DIP-18, DIP-39 | Must / Major | FR-06, FR-11 | Done 21 Dec; done 25 Dec | 11 Jan; none | #23, #47 merged |
-| 8 | Release `readiness-1` and demonstration | DIP-24 | Must / Critical | All Must | In progress: CI is done, the recording and the tag are open | 11 Jan | #70 merged |
+| 8 | Release `readiness-1` and demonstration | DIP-24 | Must / Critical | All Must | In progress: CI is done, the recording and the tag are open | 23 Jan, before: 11 Jan | #70 merged |
 | 9 | Answers in the context of the dialogue | DIP-42 | Must / Major | FR-04, FR-15 | Done 25 Dec | 28 Dec | #56 merged |
 | 10 | Simple deal card in Bitrix24 | DIP-43 | Should / Major | FR-07, FR-19 | Done 25 Dec | 28 Dec | #57 merged |
 | 11 | Personal data, security scans, pinned images, probe set T4 | DIP-44 | Must / Major | NFR-03, NFR-04, NFR-05 | Done 25 Dec | 28 Dec | #58 merged |
@@ -36,7 +36,7 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 20 | Model selection experiment E1 | DIP-23 | Should / Major | NFR-06, NFR-10 | In progress | 4 Jan | #40, #45, #51 merged |
 | 21 | Dataset and labelling protocol | DIP-16 | Must / Major | FR-06 | In progress | 4 Jan | — |
 | 22 | Knowledge base and the RUKUS catalogue | DIP-22 | Should / Major | FR-09, FR-10 | In progress | 28 Dec | #19 merged |
-| 23 | CI pipeline in GitHub Actions | DIP-24 | Must | NFR-08 | Done 25 Dec: runs for every pull request and for `main` | 11 Jan | #70 merged |
+| 23 | CI pipeline in GitHub Actions | DIP-24 | Must | NFR-08 | Done 25 Dec: runs for every pull request and for `main` | 23 Jan, before: 11 Jan | #70 merged |
 | 24 | Data residency, consent text, law of RK | DIP-27 | Must | NFR-04 | Open | 15 Feb | — |
 | 25 | Baseline metrics at RUKUS | DIP-28 | Should | — | In progress | 15 Feb | — |
 | 26 | Evidence: expert discussions, written confirmation | DIP-4 | Critical | — | In progress, overdue | 7 Nov | — |
@@ -88,8 +88,8 @@ The syllabus asks for an agreed priority subset for PA3 (integrated implementati
 | S1. Core in the repository | 8–13 Dec | Local model documents; agent core | 1 task closed, 3 pull requests merged, 10 opened |
 | S2. Pilot profile and integration | 14–20 Dec | Telegram, Bitrix24, B2B profile, manager's rules | 6 tasks closed, 9 pull requests merged |
 | S3. Price list, reliability, evaluation | 21–27 Dec, not finished | Strict price list, no lost requests, held-out runs, documents for the readiness assessment | By 26 Dec 25 tasks closed, 25 pull requests opened, 26 merged (#26 and #27 were opened the week before), 1 waits |
-| S4. Readiness (plan) | 28 Dec – 11 Jan | Backlog items 8 and 20–22, 29, 33–38 | — |
-| S5. WhatsApp and real data (plan) | 12 Jan – 15 Feb | Items 24, 25, 28 | — |
+| S4. Readiness (plan) | 28 Dec – 23 Jan | Backlog items 8 and 20–22, 29, 33–38 | — |
+| S5. WhatsApp and real data (plan) | 24 Jan – 15 Feb | Items 24, 25, 28 | — |
 | S6. Experiments and thesis (plan) | 16 Feb – May | Items 30, 31 | — |
 
 ```mermaid
@@ -117,8 +117,8 @@ gantt
   DIP-61 to 66 checks and corrections :active, 2026-12-26, 2027-01-05
   DIP-22 knowledge base :active, 2026-12-14, 2026-12-28
   DIP-16, 23 data, E1  :active, 2026-12-11, 2027-01-04
-  DIP-24 readiness-1   :crit, 2027-01-04, 2027-01-11
-  DIP-17 WhatsApp      :2027-01-12, 2027-02-15
+  DIP-24 readiness-1   :crit, 2027-01-04, 2027-01-23
+  DIP-17 WhatsApp      :2027-01-24, 2027-02-15
 ```
 
 ## 24.4 Effort estimate (three-point method)
@@ -166,7 +166,7 @@ E = (O + 4M + P) / 6, standard deviation σ = (P − O) / 6; O, M, P are optimis
 
 A part of the first table was finished on 25 and 26 December: the merge of the open work, the CI pipeline, the scans, the probe set T4, TC-20, the clean installation on the same server and the restore of the database into an empty copy. Hours were not recorded, so the estimate is left as it was made; the remaining work is smaller.
 
-Range for the readiness work with 95% confidence, if the packages are independent: 52–75 hours. From 28 December to 11 January there are 15 days, so the plan needs about 4.2 hours a day. The course gives 150 hours in total; the diploma project is larger than the course, so only the part agreed with the instructor belongs to it.
+Range for the readiness work with 95% confidence, if the packages are independent: 52–75 hours. From 28 December to 23 January there are 27 days, so the plan needs about 2.3 hours a day. The date of the committee became known on 27 December; before that the target was 11 January. No new functions are added after 16 January, and the working bot is not changed after 20 January. The course gives 150 hours in total; the diploma project is larger than the course, so only the part agreed with the instructor belongs to it.
 
 **Cost plan** at the assumed rate of 3 000 ₸ per hour (docs/23, A1): readiness 192 000 ₸; from readiness to the final defense 684 000 ₸. Risk reserve by EMV: 400 497 ₸ (docs/23). The equipment already exists; the optional GPU costs 160–185 thousand ₸ (docs/05). The actual cost was not recorded.
 
@@ -199,7 +199,7 @@ Range for the readiness work with 95% confidence, if the packages are independen
 | DIP-21 | PostgreSQL schema and migrations | — | 21 Dec | 21 Dec | — | 0 |
 | DIP-22 | Knowledge-base ingestion and the RUKUS catalog | — | 28 Dec | — | — | open, not due |
 | DIP-23 | Model selection experiment E1 | — | 4 Jan | — | — | open, not due |
-| DIP-24 | Release readiness-1 and demo | — | 11 Jan | — | — | open, not due |
+| DIP-24 | Release readiness-1 and demo | — | 23 Jan (before: 11 Jan) | — | — | open, not due |
 
 DIP-4 and DIP-12 had the due date 7 November in YouTrack from the start. DIP-1…11 were entered into YouTrack on 24 October between 19:23 and 19:27 and closed in the same minute, so 24 October is the date of registration. By git, the repository exists since 12 October and documents 01–11 were committed on 24 October.
 

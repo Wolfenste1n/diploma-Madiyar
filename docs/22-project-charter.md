@@ -187,7 +187,7 @@ What still separates it from a product in use: no real customers, no real WhatsA
 | Milestone | Date | Exit condition | State |
 |---|---|---|---|
 | Pre-defense 1 | 24 October 2026 | Analysis, requirements, architecture, mock-ups; tag `prob-period-1` | Done |
-| Readiness assessment | January 2027, date to be confirmed; internal target 11 January (DIP-24) | Scenario of section 22.5, tag `readiness-1` | In progress |
+| Readiness assessment | 23 January 2027 before the committee at the university (known since 27 December; the internal target was 11 January), DIP-24 | Scenario of section 22.5, tag `readiness-1` | In progress |
 | WhatsApp iteration | Internal target 15 February 2027 (DIP-17) | TC-24 with a test number | Planned |
 | Pre-defense 2 | May 2027 | Results on the final sets, complete thesis text | Planned |
 | Final defense | June 2027 | Final release, all experiments, report | Planned |
