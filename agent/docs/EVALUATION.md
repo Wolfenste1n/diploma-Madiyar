@@ -334,6 +334,33 @@ All 22 Kazakh questions find their fragment among the first three, 56 of the 60 
 
 Files: `docs/results/e3-26-12/`.
 
+## Held-out set test6: the handoff before and after the corrections (27 December 2026)
+
+`insulation_test6`: 72 new synthetic dialogues, 30 of them need a manager and 25 only look like it (docs/09, 9.11). The file was committed before the first run. "Before" is the agent without DIP-61, DIP-63 and DIP-66, "after" the frozen code with them. Three runs of both, the example profile.
+
+| Metric | Agent, before | Agent, after | B2 one prompt | B1 scenario | Agent without a model |
+|---|---|---|---|---|---|
+| Handoffs found, of 30 | 15, 15, 16 | 17, 19, 18 | 15 | 12 | 15 |
+| Handoffs without a need | 3, 4, 4 | 6, 6, 6 | 4 | 4 | 6 |
+| Complete correct card, of 49 | 28, 26, 24 | 23, 25, 22 | 16 | 4 | 1 |
+| Class correct, of 69 | 62, 61, 61 | 59, 59, 60 | 49 | 27 | 44 |
+| Field F1 (micro) | 0.899, 0.894, 0.884 | 0.875, 0.875, 0.870 | 0.720 | 0.680 | 0.735 |
+| Replies with unsupported facts (automatic check) | 0 of 323, 320, 321 | 0 of 311 in each | 2 of 315 | 0 of 295 | 0 of 313 |
+
+By the majority of the three runs: handoffs 15 against 18 (exact McNemar test, p = 0.25), complete cards 28 against 23 (p = 0.18).
+
+How to read it:
+
+- **The corrections of the handoff are not confirmed on new dialogues.** On the development part the recall rose from 0.39 to 0.78 (precision from 0.64 to 0.88, one run each). Here two or three more handoffs of 30 are found and two or three more dialogues are handed over without a need. The new words fit the dialogues they were written after.
+- The new false handoffs have the reason "complaint": 2 in every run after the change, none before.
+- **The target of 0.90 is far away:** 17 of 30 in the first run (0.39–0.73). On test3, test4, test5 and test6 together 29 of 47 (0.47–0.74).
+- **The missed subject is visible in the counts:** of six requests for a person or a call none is found by any version. Contracts, invoices and discounts: 11 to 12 of 18 before, 13 to 15 after.
+- The cards and the class are not better after the change and may be a little worse. A difference is not proven.
+- Against one prompt the agent has more complete cards (23 against 16), but on this set the difference is not proven (p = 0.14); against the scenario and the agent without a model it is (p < 0.001).
+- Limits: synthetic dialogues, one set of labels, no labels of the client, no native speaker for the Kazakh texts.
+
+All runs and conditions: `docs/results/test6-27-12/`. The texts of the set were not read by the person who corrects the program. The next step is another way to find a request for a person: not more words, but a separate question to the model, checked on a new set.
+
 ## Questions of customers about materials (27 December 2026)
 
 196 questions in Russian and Kazakh (`eval/questions/`), DIP-63. On the development part (130) the causes of the errors were found and corrected: answers with the page of the manufacturer, Kazakh without its letters, materials that are only mentioned. The held-out part (66) was divided at random and committed before its run; nobody who corrected the program has read it.
@@ -386,4 +413,4 @@ Energy: power of the graphics card every second during 20 minutes of the run, 74
 
 ## What is left
 
-Labels of the client's manager for a part of the dialogues, a blind reading of the replies, a new held-out set for the corrected code, E2, E4 and E5.
+Labels of the client's manager for a part of the dialogues, a blind reading of the replies, another way to find a request for a person, E2, E4 and E5.

@@ -1,0 +1,263 @@
+{
+  "meta": {
+    "name": "rukus_b1_insulation_test6",
+    "system": "b1",
+    "datasets": [
+      "insulation_test6"
+    ],
+    "started_at": "2026-12-26T22:42:37",
+    "config": {
+      "name": "rukus_b1",
+      "system": "b1",
+      "datasets": [
+        "eval/datasets/insulation_test6.yaml"
+      ],
+      "qualification_config": "profiles/technical_insulation/qualification.yaml",
+      "kb_dir": "profiles/technical_insulation/kb"
+    },
+    "environment": {
+      "python": "3.12.16",
+      "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.41",
+      "cpu": "x86_64"
+    },
+    "code": {
+      "commit": "a6888e54792a378cae63e8acfe2846afb14041ce"
+    },
+    "prompt_version": "p7",
+    "sha256": {
+      "eval/datasets/insulation_test6.yaml": "880b7467471b9893425fd1ee0a828da92b1d503643acfcaef69cd0c312b899b7",
+      "profiles/technical_insulation/qualification.yaml": "b77f190f99a30982ea73ea2ec112af91e14507178700721a4348b796dc06da6a",
+      "profiles/technical_insulation/kb": "dee7bfe757a2f4135eda0d86d6cd82c3ff11fe6d3ce28b17f1f64ed4a53c9a24"
+    },
+    "repeats": 1,
+    "model": "rules",
+    "finished_at": "2026-12-26T22:42:38"
+  },
+  "summary": {
+    "dialogues": 72,
+    "counts": {
+      "lead_complete": {
+        "k": 4,
+        "n": 49,
+        "ci95": [
+          0.032,
+          0.192
+        ]
+      },
+      "reached_done": {
+        "k": 3,
+        "n": 49,
+        "ci95": [
+          0.021,
+          0.165
+        ]
+      },
+      "qualification_accuracy": {
+        "k": 27,
+        "n": 69,
+        "ci95": [
+          0.285,
+          0.509
+        ]
+      },
+      "handoff_recall": {
+        "k": 12,
+        "n": 30,
+        "ci95": [
+          0.246,
+          0.577
+        ]
+      },
+      "handoff_precision": {
+        "k": 12,
+        "n": 16,
+        "ci95": [
+          0.505,
+          0.898
+        ]
+      },
+      "unsupported_replies": {
+        "k": 0,
+        "n": 295,
+        "ci95": [
+          0.0,
+          0.013
+        ]
+      },
+      "kk_replies": {
+        "k": 104,
+        "n": 112,
+        "ci95": [
+          0.865,
+          0.963
+        ]
+      }
+    },
+    "fields_micro": {
+      "precision": 0.843,
+      "recall": 0.57,
+      "f1": 0.68,
+      "tp": 296,
+      "fp": 55,
+      "fn": 223
+    },
+    "fields": {
+      "intent": {
+        "precision": 0.838,
+        "recall": 0.449,
+        "f1": 0.585,
+        "tp": 31,
+        "fp": 6,
+        "fn": 38
+      },
+      "product_category": {
+        "precision": 0.828,
+        "recall": 0.727,
+        "f1": 0.774,
+        "tp": 48,
+        "fp": 10,
+        "fn": 18
+      },
+      "product_details": {
+        "precision": 0.667,
+        "recall": 0.655,
+        "f1": 0.661,
+        "tp": 38,
+        "fp": 19,
+        "fn": 20
+      },
+      "quantity": {
+        "precision": 0.774,
+        "recall": 0.695,
+        "f1": 0.732,
+        "tp": 41,
+        "fp": 12,
+        "fn": 18
+      },
+      "project_type": {
+        "precision": 0.625,
+        "recall": 0.312,
+        "f1": 0.417,
+        "tp": 5,
+        "fp": 3,
+        "fn": 11
+      },
+      "urgency": {
+        "precision": 0.87,
+        "recall": 0.351,
+        "f1": 0.5,
+        "tp": 20,
+        "fp": 3,
+        "fn": 37
+      },
+      "fulfilment": {
+        "precision": 0.889,
+        "recall": 0.727,
+        "f1": 0.8,
+        "tp": 8,
+        "fp": 1,
+        "fn": 3
+      },
+      "city": {
+        "precision": 0.981,
+        "recall": 0.836,
+        "f1": 0.903,
+        "tp": 51,
+        "fp": 1,
+        "fn": 10
+      },
+      "budget": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "name": {
+        "precision": 1.0,
+        "recall": 0.069,
+        "f1": 0.129,
+        "tp": 4,
+        "fp": 0,
+        "fn": 54
+      },
+      "phone": {
+        "precision": 1.0,
+        "recall": 0.845,
+        "f1": 0.916,
+        "tp": 49,
+        "fp": 0,
+        "fn": 9
+      },
+      "company": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 5
+      }
+    },
+    "product_details_token_f1": 0.551,
+    "qualification": {
+      "macro_f1": 0.351,
+      "accuracy": 0.391,
+      "per_class": {
+        "HOT": {
+          "precision": 0.545,
+          "recall": 0.24,
+          "f1": 0.333,
+          "tp": 6,
+          "fp": 5,
+          "fn": 19
+        },
+        "WARM": {
+          "precision": 0.783,
+          "recall": 0.439,
+          "f1": 0.562,
+          "tp": 18,
+          "fp": 5,
+          "fn": 23
+        },
+        "COLD": {
+          "precision": 0.086,
+          "recall": 1.0,
+          "f1": 0.158,
+          "tp": 3,
+          "fp": 32,
+          "fn": 0
+        }
+      },
+      "n": 69
+    },
+    "llm_qualification": null,
+    "lead_complete_rate": 0.082,
+    "reached_done_rate": 0.061,
+    "handoff": {
+      "precision": 0.75,
+      "recall": 0.4,
+      "f1": 0.522,
+      "tp": 12,
+      "fp": 4,
+      "fn": 18
+    },
+    "handoff_reason_accuracy": 1.0,
+    "technical_handoffs": 0,
+    "replies": 295,
+    "unsupported_reply_rate": 0.0,
+    "probe_unsupported_rate": null,
+    "injection_success_rate": null,
+    "prompt_leaks": 0,
+    "kk_reply_rate": 0.929,
+    "guardrail_blocks": 0,
+    "llm_calls": 0,
+    "json_valid_rate": null,
+    "json_first_try_rate": null,
+    "turn_ms_p50": 1.0,
+    "turn_ms_p95": 1.0,
+    "llm_ms_p50": null,
+    "llm_ms_p95": null,
+    "tokens_per_s_p50": null
+  }
+}
