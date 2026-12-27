@@ -64,11 +64,11 @@ D-03 and D-04 are typical for language models: the text says that an action was 
 \section{Conditions of the experiments}
 \label{sec:conditions}
 
-\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. Three sets were held out. Two of them are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, with the sets of \cref{sec:test5} 437, not counting 60 probes (\cref{tab:sets}).
+\textbf{Data.} All dialogues are \emph{synthetic}: they were written for the project and do not come from real customers. Four sets were held out. Two of them are \emph{test3} (30 dialogues: 17 in Russian, 10 in Kazakh, 3 mixed) and \emph{test4} (45 dialogues: 25, 15 and 5). They were written from the requirements and the rules for the class, not from the code. After its run each set was used to correct errors, so neither can be used for final numbers again. Together with the development sets there are 248 labelled dialogues, with the sets of \cref{sec:test5} 437 and with test6 509, not counting 60 probes (\cref{tab:sets}).
 
 \textbf{Labels.} The labels contain the expected fields, the class and the handoff. There is one set of labels, made inside the project by the written rules. A second pass by the same rules agreed with it in 30 of 30 cases on class and handoff for test3 and in 45 of 45 cases for test4. This finds slips; it is not agreement between two independent people.
 
-\textbf{System.} Model qwen3.5:4b, digest \code{d8b0f5e9760c}, 4-bit weights (Q4\_K\_M), context 8,192 tokens, temperature 0.2, prompt version p7; GTX 1650 Super with 4~GB. The agent and B2 were run three times with different seeds. In the tables a mean is followed by the range; counts and intervals are those of the first repeat, because repeats of one dialogue are not independent. The bench allowed 60 seconds for one answer of the model instead of the 30 seconds used in operation. For test4 the code of the agent was frozen at commit \code{8dfb371}, for test5 at \code{bd08fc9}.
+\textbf{System.} Model qwen3.5:4b, digest \code{d8b0f5e9760c}, 4-bit weights (Q4\_K\_M), context 8,192 tokens, temperature 0.2, prompt version p7; GTX 1650 Super with 4~GB. The agent and B2 were run three times with different seeds. In the tables a mean is followed by the range; counts and intervals are those of the first repeat, because repeats of one dialogue are not independent. The bench allowed 60 seconds for one answer of the model instead of the 30 seconds used in operation. For test4 the code of the agent was frozen at commit \code{8dfb371}, for test5 at \code{bd08fc9}, for test6 at \code{a6888e5}.
 
 \textbf{Knowledge base.} The pilot profile in the repository contains answers to frequent questions and an example price list with invented prices. The real price list of the client is not published and was not used in the final sets.
 
@@ -161,6 +161,29 @@ Unsupported replies & 0 of 310 & 3 of 312 & 0 of 304 & 0 of 313\\
 \end{table}
 
 The set is harder: the agent completes half of the cards, on test4 it was two thirds. The difference from B2 holds in each of the three repeats ($p\leq0.003$). The handoff is a clear weakness here: with the example profile, requests about a contract or a discount and a product outside the price list were not handed over (2, 2 and 4 of 6 in the three repeats). The target of 0.90 is not reached.
+
+\subsection{Handoff after the corrections and questions about materials}
+\label{sec:test6}
+After test5 more words were added that call the manager. On the development dialogues the recall rose from 0.39 to 0.78. To check this on new data, \emph{test6} was made: 72 synthetic dialogues, 30 of which need a manager and 25 only look like it. The set was committed before its first run, and both versions of the agent were run three times (\cref{tab:test6}).
+
+\begin{table}[htbp]
+\centering
+\caption{Results on test6 (72 synthetic dialogues, 27 December 2026); for the agent all three runs}\label{tab:test6}
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & Agent, before & Agent, after & B2\\
+\midrule
+Handoffs found, of 30 & 15, 15, 16 & 17, 19, 18 & 15\\
+Handoffs without a need & 3, 4, 4 & 6, 6, 6 & 4\\
+Complete card, of 49 & 28, 26, 24 & 23, 25, 22 & 16\\
+Class correct, of 69 & 62, 61, 61 & 59, 59, 60 & 49\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The improvement is not confirmed: two or three more handoffs are found and as many dialogues are handed over without a need. No difference between the versions is proven (majority of the runs, handoff $p=0.25$, cards $p=0.18$). None of the six requests for a person was found. Word lists fit the dialogues after which they were written; another method is needed.
+
+The same was seen with questions about materials. For 196 questions in Russian and Kazakh answers with the page of the manufacturer were prepared. On the 130 development questions the number of right answers rose from 35 to 107, on 66 held-out questions only from 21 to 26 with the settings of the client ($p=0.06$) and from 8 to 16 with the example profile ($p=0.02$). The marks were given without knowing the version. This is the main reason why only held-out numbers are used in the conclusions.
 
 \subsection{Value of the checks and of the JSON schema}
 \label{sec:ablations}
@@ -264,7 +287,7 @@ On 25 December a mistake was found in the test bench. Some checks of the agent w
 \begin{itemize}
   \item \textbf{Synthetic data.} The dialogues were written for the project. They are cleaner than real chats, and most end with a complete request. The program, the dialogues and the labels come from the same project, so the sets may be easier for this agent than for others. Real customers may write in ways nobody expected. This is the most serious limit.
   \item \textbf{One set of labels.} The labels were made inside the project by the same rules that the program uses. The agreement with the client's manager is unknown.
-  \item \textbf{Small sets.} 34 complete requests are enough to show the difference in complete cards but not to compare classes or handoffs. With 6 handoffs of 6 the interval is still 0.61--1.0. All three sets together give 12 of 17 (0.47--0.87), so the target of 0.90 is not reached.
+  \item \textbf{Small sets.} 34 complete requests are enough to show the difference in complete cards but not to compare classes or handoffs. With 6 handoffs of 6 the interval is still 0.61--1.0. Test6 was made for this reason and has 30 handoffs; the four sets together give 29 of 47 (0.47--0.74), so the target of 0.90 is not reached.
   \item \textbf{Shared rules.} The labels of the class follow the same rules as the code. The class metric therefore shows the effect of wrong fields and not agreement with a human decision.
   \item \textbf{Record of the hash.} The hashes of test3 and test4 were noted before the runs, but these sets were committed after them, so git alone does not prove the order. Test5 was committed before its first run.
   \item \textbf{One server, one model.} Speed and quality are valid for this graphics card and this model file. Larger models, 8-bit weights and other hardware have not been compared.
@@ -279,4 +302,4 @@ Several planned checks were not carried out: the comparison with a hosted refere
 \todoM{что из этого сделано к защите; если был реальный пилот: даты, число диалогов, согласие, результат; отзыв менеджера RUKUS и руководителя}
 
 \section{Conclusions of the chapter}
-On new synthetic dialogues the agent fills complete cards more often than a single prompt, a script or the code without a model, and on test4 and test5 this difference is statistically significant. The targets for the fields, the class, valid output, automatic fact check, injections and the time of the first reply are reached. The target for the handoff is not reached: on test3 and test4 10 of 11 were found, on the harder set test5 only 2 of 6. The results describe synthetic dialogues on one server. Whether they hold for real customers has to be shown by a pilot.
+On new synthetic dialogues the agent fills complete cards more often than a single prompt, a script or the code without a model, and on test4 and test5 this difference is statistically significant; on test6 it is not proven for the single prompt. The targets for the fields, the class, valid output, automatic fact check, injections and the time of the first reply are reached. The target for the handoff is not reached: on test3 and test4 10 of 11 were found, on test5 2 of 6 and on test6, after corrections, 17 of 30. The results describe synthetic dialogues on one server. Whether they hold for real customers has to be shown by a pilot.

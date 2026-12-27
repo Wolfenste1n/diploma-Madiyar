@@ -76,7 +76,7 @@ Format: context, decision, alternatives, consequences, evidence. "Date" is the f
 - **Context.** For a small company a lost request costs more than a delayed answer. The model, the CRM and the channel can fail.
 - **Decision.** Invalid output after one repeat, an unavailable model, a complaint, a request for a person, a file or a repeated misunderstanding move the chat to `Handoff`; the full list of reasons is in docs/07, section 7.7. With the profile setting `model_needs_human: soft` a single unknown question goes to the manager as a note and the dialogue continues. The manager gets a note even when the CRM is down; the note stays in the database until it is delivered.
 - **Alternatives.** Repeat without end: the customer waits. Tell the customer "error" and stop: the request is lost.
-- **Consequences.** (+) A person knows about each problem. (−) More notes for the manager; the quality of handoff must be measured (recall 12 of 17 on the three held-out sets together, the target of 0.90 is not reached; docs/22, section 22.6).
+- **Consequences.** (+) A person knows about each problem. (−) More notes for the manager; the quality of handoff must be measured (recall 29 of 47 on the four held-out sets together, the target of 0.90 is not reached; docs/22, section 22.6).
 - **Evidence.** `core/engine.py` (`_handoff`), `core/notify.py`, table `manager_note`; `test_invalid_output_twice_hands_off`, `test_llm_unavailable_hands_off_politely`, `test_manager_is_told_while_the_crm_is_down`, `test_note_is_kept_until_telegram_answers`.
 
 ## ADR-09. No agent framework and no low-code platform

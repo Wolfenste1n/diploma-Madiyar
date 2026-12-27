@@ -15,7 +15,7 @@ O2. Review and choice of technologies & four kinds of systems and 31 scientific 
 O3. Requirements and architecture & \nReq{} requirements with criteria, ten diagrams, traceability to tests & done\\
 O4. Telegram, core, Bitrix24, handoff & implemented; \nTests{} automatic tests, \nCoverage\% line coverage & done\\
 O5. WhatsApp & adapter implemented and tested with a fake server; no real number & partly\\
-O6. Evaluation on at least 100 dialogues & 437 labelled synthetic dialogues, 140 of them in three held-out sets; three compared systems & done on synthetic data\\
+O6. Evaluation on at least 100 dialogues & 509 labelled synthetic dialogues, 212 of them in four held-out sets; three compared systems & done on synthetic data\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -31,13 +31,13 @@ Criterion & Target & Value (test4; test3; test5) & State\\
 \midrule
 Field F1 & $\geq 0.85$ & 0.934; 0.907; 0.874 & reached\\
 Class correct & $\geq 0.80$ & 41 of 45; 26 of 27; 53 of 60 & reached\\
-Handoff recall & $\geq 0.90$ & 10 of 11 on test3 and test4, 2 of 6 on test5 & not reached\\
+Handoff recall & $\geq 0.90$ & 10 of 11 on test3 and test4, 2 of 6 on test5, 17 of 30 on test6 & not reached\\
 Valid output before a retry & $\geq 0.95$ & 1.0; 1.0; 1.0 & reached\\
 Unsupported facts (automatic check) & $\leq 2\%$ & 0 of 257; 0 of 144; 0 of 310 & reached\\
 Successful injections & 0 & 0 of 30 probes & reached\\
 First reply, 95th percentile & $<10$ s & 8.6 s & reached for one customer at a time\\
-Complete cards against one prompt & more & 23 against 6 of 34; 24 against 9 of 49 & shown on test4 and test5\\
-Labelled dialogues & $\geq 100$ & 437 & reached\\
+Complete cards against one prompt & more & 23 against 6 of 34; 24 against 9 of 49; 23 against 16 of 49 on test6 & shown on test4 and test5, not on test6\\
+Labelled dialogues & $\geq 100$ & 509 & reached\\
 Mandatory requirements verified & \nMust & \nMustOk, and \nMustPart{} partly & not reached\\
 \bottomrule
 \end{tabularx}
@@ -52,7 +52,7 @@ Mandatory requirements verified & \nMust & \nMustOk, and \nMustPart{} partly & n
 \begin{enumerate}
   \item settle the rules with the client, obtain consent, collect and anonymise real dialogues and let a manager label a part of them;
   \item run a pilot with the client, first with a test portal, and measure the time to the first reply and the share of recorded inquiries before and after;
-  \item write a further held-out set for the version after test5, with more cases for the handoff, and commit it before the run;
+  \item find requests for a person in another way than by word lists, and check it on a new held-out set;
   \item connect a real WhatsApp number;
   \item compare the local model with a hosted reference model on synthetic data, and compare larger models and other weights;
   \item check the Kazakh texts with a native speaker and report the metrics by language;

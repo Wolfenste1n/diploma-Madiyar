@@ -25,6 +25,8 @@ Held-out set test5, 65 synthetic dialogues in the manner of customers in Kazakhs
 | Class HOT, WARM or COLD correct | 53 of 60 | 41 of 60 | 33 of 60 |
 | Handoff to a manager found (target 0.90) | 2 of 6, **not reached** | 2 of 6 | 1 of 6 |
 
+On the next held-out set, test6 (72 dialogues, 27 December), after corrections of the handoff: 17 of 30 handoffs and 23 of 49 complete cards, one prompt 15 and 16. The advantage in the cards is not proven there, and the corrections did not bring a proven improvement.
+
 The first reply comes within 8.6 s in 95% of the cases for one customer at a time. The limits are in [docs/15](docs/15-known-limitations.md).
 
 Pilot client: TOO «RUKUS», Karaganda (technical insulation, membranes, waterproofing, XPS; B2B). The first analysis was made for a plumbing and heating supplier; the client changed in December 2026 ([docs/11](docs/11-supervisor-feedback.md), [docs/18](docs/18-qualification-rules.md)). Profiles for other businesses are in `agent/profiles/`.

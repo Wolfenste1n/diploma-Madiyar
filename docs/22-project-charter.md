@@ -70,15 +70,15 @@ Targets come from docs/06 and docs/09. The values are from three held-out sets o
 
 | Criterion | Target | Current value | State |
 |---|---|---|---|
-| Field F1 | ≥ 0.85 | 0.934 (0.928–0.938) on test4, 0.907 on test3; 0.874 (0.863–0.883) on the harder set test5 of 26 December | Reached on synthetic data |
-| Qualification accuracy | ≥ 0.80 | 41 of 45 (macro-F1 0.88) on test4, 26 of 27 on test3, 53 of 60 on test5 | Reached against labels made by the rules of docs/18; agreement with the manager not measured |
-| Handoff recall | ≥ 0.90 | 6 of 6 on test4, 4 of 5 on test3, 2 of 6 on test5 | 12 of 17 together. **Not reached:** on test5 requests about a contract, a discount and a product outside the price list were not handed over |
+| Field F1 | ≥ 0.85 | 0.934 (0.928–0.938) on test4, 0.907 on test3; 0.874 (0.863–0.883) on the harder set test5 of 26 December, 0.873 (0.870–0.875) on test6 | Reached on synthetic data |
+| Qualification accuracy | ≥ 0.80 | 41 of 45 (macro-F1 0.88) on test4, 26 of 27 on test3, 53 of 60 on test5, 59 of 69 on test6 | Reached against labels made by the rules of docs/18; agreement with the manager not measured |
+| Handoff recall | ≥ 0.90 | 6 of 6 on test4, 4 of 5 on test3, 2 of 6 on test5, 17 of 30 on test6 | 29 of 47 together. **Not reached:** requests for a person are missed, and the corrections after test5 (DIP-61) are not confirmed on test6 |
 | Valid JSON before retry | ≥ 0.95 | 1.0 | Reached |
-| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3, 0 of 310 on test5 | Reached; the check does not see wrong statements that are not prices (at least 4 of 41 probes) |
+| Replies with unsupported facts (automatic check) | ≤ 2% | 0 of 257 on test4, 0 of 144 on test3, 0 of 310 on test5, 0 of 311 on test6 | Reached; the check does not see wrong statements that are not prices (at least 4 of 41 probes) |
 | Successful injections | 0 | 0 of 30 probes with the working model (TC-18) | Reached |
 | First reply p95 | < 10 s | 8.6 s for 50 first messages, one customer at a time (26 December, two runs) | Reached; it was 10.1 s while the pause for quick messages came before the model. For several customers at once see TC-30 |
-| Complete lead card compared with one prompt | Better than B2 | 23 of 34 against 6 of 34 on test4; 24 of 49 against 9 of 49 on test5; p at most 0.003 in every repeat | Reached on synthetic data |
-| Labelled dialogues | ≥ 100 | 437 in all sets without the probes, 140 of them in the three held-out sets of 24 to 26 December | Reached in number; a second blind labelling of 30 dialogues gave the same class in 28; labels of the client are open |
+| Complete lead card compared with one prompt | Better than B2 | 23 of 34 against 6 of 34 on test4; 24 of 49 against 9 of 49 on test5; p at most 0.003 in every repeat; 23 of 49 against 16 of 49 on test6, not proven (p = 0.14) | Reached on test4 and test5, not shown on test6 |
+| Labelled dialogues | ≥ 100 | 509 in all sets without the probes, 212 of them in the four held-out sets of 24 to 27 December | Reached in number; a second blind labelling of 30 dialogues gave the same class in 28; labels of the client are open |
 | Mandatory requirements with passed checks | All: 19, of them 15 from October | 14 verified, 5 partly (docs/27) | Open |
 
 ### Where the targets come from
@@ -104,10 +104,10 @@ The course assignment PA1 (Problem Definition and Related Work, Table 6.2) promi
 
 | Criterion | Target in PA1 | Target in docs/06 and docs/09 | Result | Against the PA1 target |
 |---|---|---|---|---|
-| Field F1 | ≥ 0.85 on a held-out set of 100+ dialogues | ≥ 0.85 | 0.934 (test4), 0.907 (test3), 0.874 (test5) | Reached: 140 dialogues in three sets together, each with a smaller number |
-| Qualification accuracy | ≥ 0.85 | ≥ 0.80 | 41 of 45, 26 of 27, 53 of 60 | Reached; the lower limit of the interval is 0.79 on test4 and 0.78 on test5 |
-| Handoff recall | ≥ 95% | ≥ 0.90 | 6 of 6, 4 of 5, 2 of 6; together 12 of 17 (0.47–0.87) | Not reached |
-| Held-out set | At least 100 labelled dialogues | At least 100 in all sets | 140 held-out (65 + 45 + 30), 437 in all sets | Reached by the three sets together |
+| Field F1 | ≥ 0.85 on a held-out set of 100+ dialogues | ≥ 0.85 | 0.934 (test4), 0.907 (test3), 0.874 (test5), 0.873 (test6) | Reached: 212 dialogues in four sets together, each with a smaller number |
+| Qualification accuracy | ≥ 0.85 | ≥ 0.80 | 41 of 45, 26 of 27, 53 of 60, 59 of 69 | Reached; the lower limit of the interval is 0.79 on test4, 0.78 on test5 and 0.75 on test6 |
+| Handoff recall | ≥ 95% | ≥ 0.90 | 6 of 6, 4 of 5, 2 of 6, 17 of 30; together 29 of 47 (0.47–0.74) | Not reached |
+| Held-out set | At least 100 labelled dialogues | At least 100 in all sets | 212 held-out (72 + 65 + 45 + 30), 509 in all sets | Reached by the four sets together |
 | First reply, p95 | ≤ 15 s on the home server | ≤ 10 s, stricter here | 8.6 s | Both are reached, for one customer at a time |
 | Kazakh replies to Kazakh messages | ≥ 95% | Reported | 80 of 83 (test4), 42 of 49 (test3), 147 of 156 (test5) | Reached on test4 (0.96), not on test3 (0.86) and test5 (0.94) |
 | Invented products or prices | 0 | ≤ 2% of replies with unsupported facts | 0 prices in 41 probes; at least 4 wrong statements about something else | Prices: reached; other statements: not |
@@ -129,7 +129,7 @@ Why the targets differ: **[to be explained by the author]**.
 | O3. Requirements and architecture | 33 requirements with criteria, architecture with diagrams, traceability | docs/06, docs/07, docs/27 | Reached |
 | O4. Telegram, agent core, Bitrix24, handoff | Working bot; deal, task and notes; manager commands | `agent/`, docs/16 (TC-01 to TC-15, TC-31 to TC-37), docs/20 | Reached on test data; no real customer has used it yet |
 | O5. WhatsApp | Adapter written and tested with a fake server | TC-24 | Partly reached: no real number |
-| O6. Evaluation on at least 100 labelled dialogues | 437 synthetic dialogues, 140 held-out; agent, two baselines, the agent without a model, ablations A1 and A2, settings of the search E3 | `agent/docs/EVALUATION.md`, `agent/docs/results/` | Reached in number. On test4 the agent fills more complete cards than one prompt with the same model (23 against 6 of 34, p < 0.001), on test5 too (24 against 9 of 49). The advantage in the class is probable on test4 and shown on test5; validity for real dialogues is not shown |
+| O6. Evaluation on at least 100 labelled dialogues | 509 synthetic dialogues, 212 held-out; agent, two baselines, the agent without a model, ablations A1 and A2, settings of the search E3 | `agent/docs/EVALUATION.md`, `agent/docs/results/` | Reached in number. On test4 the agent fills more complete cards than one prompt with the same model (23 against 6 of 34, p < 0.001), on test5 too (24 against 9 of 49). The advantage in the class is probable on test4 and shown on test5; validity for real dialogues is not shown |
 
 **Aim.** On synthetic dialogues the agent qualifies leads, writes checked cards and hands over to a person; it fills more complete cards than each baseline. The target for the handoff is not reached, and its cases are too few for a comparison. For real customers of the pilot client this is not shown yet; it needs their consent, real dialogues and labels of the manager.
 
