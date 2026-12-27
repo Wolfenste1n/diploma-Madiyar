@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,6 +59,14 @@ class _LLMOutcome:
     valid_first_try: bool
 
 
+class QuietPause(Protocol):
+    """The time in which the customer may still add something to his message (leadagent.core.service.Pause)."""
+
+    async def over(self) -> None: ...
+
+    async def during(self, work: Awaitable[Any]) -> Any: ...
+
+
 @dataclass
 class _Turn:
     s: AsyncSession
@@ -71,6 +80,7 @@ class _Turn:
     class_cap: str | None = None
     disclosed: bool = False
     language: str = "ru"
+    pause: QuietPause | None = None  # until it is over, nothing may leave the agent
 
 
 @dataclass

@@ -1,0 +1,4 @@
+{"clients": 1, "messages": 4, "median": 6.9, "p95": 12.0, "max": 12.0, "seconds": 90, "failed": 0}
+{"clients": 3, "messages": 12, "median": 12.3, "p95": 24.3, "max": 24.3, "seconds": 120, "failed": 0}
+{"clients": 5, "messages": 20, "median": 19.6, "p95": 38.4, "max": 39.4, "seconds": 164, "failed": 0}
+{"clients": 10, "messages": 40, "median": 44.0, "p95": 78.8, "max": 82.7, "seconds": 250, "failed": 0}

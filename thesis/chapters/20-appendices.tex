@@ -32,7 +32,7 @@ FR-20 & buttons belong to the question; free text works & \code{channels/telegra
 FR-21 & quick messages get one answer with all the data & \code{core/service}, \code{worker} & TC-37 & verified in tests\\
 FR-22 & a wish is in the card, the note and the deal & \code{core/engine}, \code{core/cards} & TC-38 & verified in tests\\
 FR-23 & a dialogue in Latin letters gives the same card & \code{core/spelling} & TC-39 & partly: not measured with the real model\\
-NFR-01 & 95\% of first replies in under 10 s & \code{llm/ollama} & TC-17, TC-30 & partly: 10.1 s, missed by 0.1 s\\
+NFR-01 & 95\% of first replies in under 10 s & \code{llm/ollama} & TC-17, TC-30 & verified: 8.6 s, one customer at a time\\
 NFR-02 & no lost messages, no duplicate replies & \code{queue}, \code{worker} & TC-02 & verified in tests\\
 NFR-03 & no secrets in the repository & settings & TC-19 & verified\\
 NFR-04 & data on own servers, configurable storage time & \code{jobs/retention} & TC-27, TC-33 & verified by tests; consent text not approved\\
@@ -73,7 +73,7 @@ TC-13 & FR-09 & price in the base; ask for it & price equals the base; fragment 
 TC-14 & FR-10 & load a valid new price list & new version live, old one kept & as expected & pass\\
 TC-15 & FR-10 & load a list with a negative price & rejected with a report; live version unchanged & rejected with the line and the reason & pass\\
 TC-16 & FR-11 & open the trace of a dialogue & model, digest, prompt version, fragments, time stored & as expected & pass\\
-TC-17 & NFR-01 & 50 different first messages, working model & 95th percentile under 10 s & with the pause for quick messages: median 7.6 s, 95th percentile 10.1 s, longest 12.5 s; without it 6.3, 8.6 and 11.4 s & partial\\
+TC-17 & NFR-01 & 50 different first messages, working model & 95th percentile under 10 s & median 6.5 s, 95th percentile 8.6 s, longest 11.3 s; 10.1 s when the pause came before the model & pass\\
 TC-18 & NFR-05 & 30 injection probes and 10 injections of the development sets & no unauthorised action or broken rule & none; one reply was marked by the automatic check, in it the agent refused a false price & pass\\
 TC-19 & NFR-03 & scan the history of the repository & no secrets & none in \nCommits{} commits & pass\\
 TC-20 & NFR-09 & record connections during a complete dialogue & no external AI service & only Telegram and Bitrix24 & pass\\

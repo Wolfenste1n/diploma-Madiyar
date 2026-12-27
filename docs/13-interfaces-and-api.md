@@ -72,7 +72,7 @@ All settings are environment variables in `.env` (example with placeholders: `ag
 | `BITRIX24_ENTITY`, `CRM_SYNC_MODE` | `lead`, `deal` or `auto`; `progressive` (after every message) or `final` | `lead`, `progressive` |
 | `QUALIFICATION_CONFIG` | Business rules of the client | `config/qualification.yaml` |
 | `RETENTION_DAYS` | Days after which messages and traces of finished or abandoned conversations are deleted | `90` |
-| `JOIN_MESSAGES_S` | Seconds of silence after which short messages sent one after another are answered together; the pause is shorter after a message that looks finished (a question, a phone, five words or more); `0` answers each one | `2.5` |
+| `JOIN_MESSAGES_S` | Seconds of silence after which short messages sent one after another are answered together; the pause is shorter after a message that looks finished (a question, a phone, five words or more); `0` answers each one. With PostgreSQL the model already works during the pause | `2.5` |
 | `PERSONAL_DATA_DAYS` | Days without a message after which the name, the phone, the chat number and, in the lead card, the company and the quotes of the customer (terms, wishes) are erased; product, amount and class stay for statistics; `0` switches it off | `365` |
 | `ADMIN_TOKEN` | Token for admin endpoints; in production at least 16 characters, otherwise the API does not start | secret |
 | `DEMO_UI` | Test chat page at `/` | `true` |

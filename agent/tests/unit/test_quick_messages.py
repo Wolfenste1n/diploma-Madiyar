@@ -87,11 +87,11 @@ async def test_switched_off_by_default(container: Container, llm: ScriptedLLM) -
 async def test_failed_burst_is_tried_again_as_a_whole(quick: Container, llm: ScriptedLLM, monkeypatch: pytest.MonkeyPatch) -> None:
     real, seen = quick.engine.handle_message, []
 
-    async def flaky(message_id):  # type: ignore[no-untyped-def]
+    async def flaky(message_id, *pause):  # type: ignore[no-untyped-def]
         seen.append(message_id)
         if len(seen) == 1:
             raise RuntimeError("database is gone")
-        return await real(message_id)
+        return await real(message_id, *pause)
 
     monkeypatch.setattr(quick.engine, "handle_message", flaky)
     llm.answers = [make_output("Принял.", intent="buy", product_category="radiators")]

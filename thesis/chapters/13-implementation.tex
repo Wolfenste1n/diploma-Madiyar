@@ -52,7 +52,7 @@ async def _loop(self) -> None:
 
 This gives processing \enquote{at least once}. The price is that a job can run twice, therefore the engine first checks whether the message already has the mark \code{processed\_at} and skips it if so.
 
-People often send several short messages in a row: \enquote{XPS}, \enquote{50}, \enquote{20 sheets}. Three answers to them look strange. The worker waits until the customer has been silent for up to 2.5 seconds and joins the waiting texts into one message. After a message that looks finished (a question, five words or more, or a phone number) it waits only one second. This is a compromise: a longer pause joins more messages, but it delays every answer.
+People often send several short messages in a row: \enquote{XPS}, \enquote{50}, \enquote{20 sheets}. Three answers to them look strange. The worker waits until the customer has been silent for up to 2.5 seconds and joins the waiting texts into one message. After a message that looks finished (a question, five words or more, or a phone number) it waits only one second. The model does not wait for the end of the pause: it starts with the first message. If another message comes, the model is stopped, the transaction is rolled back and the turn starts again with the joined text. Nothing is sent or written before the pause is over, so nobody notices the first attempt. In this way the pause costs time only when it is longer than the work of the model.
 
 \section{One turn of the dialogue}
 \label{sec:turn}

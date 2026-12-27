@@ -8,9 +8,11 @@ queue. The webhook or poller can answer the channel at once.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import uuid
-from datetime import timedelta
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -116,13 +118,45 @@ def _looks_finished(text: str) -> bool:
     return "?" in text or len(text.split()) >= 5 or textutil.find_phone(text) is not None
 
 
+async def _burst(s: AsyncSession, msg: Message) -> list[Message]:
+    """The message and the texts written after it that still have no answer."""
+    rows = (await s.execute(select(Message).where(
+        Message.conversation_id == msg.conversation_id, Message.direction == "in", Message.processed_at.is_(None),
+        Message.created_at >= msg.created_at).order_by(Message.created_at, Message.id).limit(20))).scalars()
+    burst: list[Message] = []
+    for row in rows:
+        if row.kind != "text":
+            break  # a file in between: what was written before it is answered first
+        burst.append(row)
+    return burst
+
+
+def _pause_left(last: Message, first_at: datetime, quiet_s: float) -> float:
+    """How long to wait for further messages: until the customer has been silent for `quiet_s` (three times as long at
+    most, less than half of it after a message that looks finished: nobody should wait for the answer to a complete
+    question)."""
+    now = utcnow()
+    pause = quiet_s * 0.4 if _looks_finished(last.body or "") else quiet_s
+    return min(pause - (now - last.created_at).total_seconds(), 3 * quiet_s - (now - first_at).total_seconds())
+
+
+async def _join(s: AsyncSession, burst: list[Message]) -> uuid.UUID:
+    """Put the waiting texts into the last message; the earlier rows stay in the database with the kind "joined" and
+    are not shown twice."""
+    last = burst[-1]
+    if len(burst) > 1:
+        last.body = "\n".join(m.body for m in burst if m.body)[:4000]
+        for m in burst[:-1]:
+            m.kind, m.processed_at = "joined", utcnow()
+        await s.commit()
+    return last.id
+
+
 async def join_quick_messages(sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, quiet_s: float) -> uuid.UUID:
     """"Пеноплекс", "50", "20 листов" sent one after another are one message with one answer.
 
-    Waits until the customer has been silent for `quiet_s` (three times as long at most, less than half of it after a
-    message that looks finished: nobody should wait for the answer to a complete question), then puts the waiting texts
-    into the last message; the earlier rows stay in the database with the kind "joined" and are not shown twice.
-    Returns the message to process. Files are not joined: each one goes to the manager."""
+    Waits for the end of the pause, then joins the texts. Returns the message to process. Files are not joined: each
+    one goes to the manager."""
     if quiet_s <= 0:
         return message_id
     for _ in range(4):
@@ -130,28 +164,74 @@ async def join_quick_messages(sessionmaker: async_sessionmaker[AsyncSession], me
             msg = await s.get(Message, message_id)
             if msg is None or msg.processed_at is not None or msg.kind != "text":
                 return message_id
-            rows = list((await s.execute(select(Message).where(
-                Message.conversation_id == msg.conversation_id, Message.direction == "in", Message.processed_at.is_(None),
-                Message.created_at >= msg.created_at).order_by(Message.created_at, Message.id).limit(20))).scalars())
-            burst: list[Message] = []
-            for row in rows:
-                if row.kind != "text":
-                    break  # a file in between: what was written before it is answered first
-                burst.append(row)
-            silent = (utcnow() - burst[-1].created_at).total_seconds() if burst else quiet_s
-            waited = (utcnow() - msg.created_at).total_seconds()
-            pause = quiet_s * 0.4 if burst and _looks_finished(burst[-1].body or "") else quiet_s
-            if silent >= pause or waited >= 3 * quiet_s:
-                if len(burst) < 2:
-                    return message_id
-                last = burst[-1]
-                last.body = "\n".join(m.body for m in burst if m.body)[:4000]
-                for m in burst[:-1]:
-                    m.kind, m.processed_at = "joined", utcnow()
-                await s.commit()
-                return last.id
-        await asyncio.sleep(max(0.05, min(pause - silent, 3 * quiet_s - waited)))
+            burst = await _burst(s, msg)
+            left = _pause_left(burst[-1], msg.created_at, quiet_s) if burst else 0
+            if left <= 0:
+                return await _join(s, burst) if burst else message_id
+        await asyncio.sleep(max(0.05, left))
     return message_id
+
+
+class CustomerStillWriting(Exception):
+    """Another message has come before the pause was over: the turn starts again with both texts."""
+
+
+class Pause:
+    """The pause for quick messages while the model already works (JOIN_MESSAGES_S).
+
+    The engine asks `over()` before the first reply or note leaves the agent, and runs the model inside `during()`:
+    a new message stops the model at once."""
+
+    POLL_S = 0.2
+
+    def __init__(self, sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, first_at: datetime, quiet_s: float) -> None:
+        self.sessionmaker, self.message_id, self.first_at, self.quiet_s = sessionmaker, message_id, first_at, quiet_s
+        self._over = False
+
+    async def over(self) -> None:
+        while not self._over:
+            async with self.sessionmaker() as s:
+                msg = await s.get(Message, self.message_id)
+                burst = await _burst(s, msg) if msg is not None and msg.kind == "text" else []
+            if len(burst) > 1:
+                raise CustomerStillWriting
+            left = _pause_left(burst[0], self.first_at, self.quiet_s) if burst else 0
+            if left <= 0:
+                self._over = True
+            else:
+                await asyncio.sleep(max(0.02, min(left, self.POLL_S)))
+
+    async def during(self, work: Awaitable[Any]) -> Any:
+        task = asyncio.ensure_future(work)
+        try:
+            await self.over()
+            return await task
+        finally:
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+
+
+async def answer_early(sessionmaker: async_sessionmaker[AsyncSession], message_id: uuid.UUID, quiet_s: float,
+                       handle: Callable[[uuid.UUID, Pause | None], Awaitable[Any]]) -> None:
+    """Handle the message without waiting first: the pause runs while the model works, so it costs time only when it is
+    longer than the model. Every further message stops the turn, the texts are joined and the turn starts again."""
+    first_at: datetime | None = None
+    while True:
+        async with sessionmaker() as s:
+            msg = await s.get(Message, message_id)
+            if quiet_s <= 0 or msg is None or msg.processed_at is not None or msg.kind != "text":
+                pause = None
+            else:
+                first_at = first_at or msg.created_at
+                message_id = await _join(s, await _burst(s, msg) or [msg])
+                pause = Pause(sessionmaker, message_id, first_at, quiet_s)
+        try:
+            await handle(message_id, pause)
+            return
+        except CustomerStillWriting:
+            log.info("the customer is still writing, the turn starts again")
 
 
 async def redeliver_last(sessionmaker: async_sessionmaker[AsyncSession], queue: JobQueue,
