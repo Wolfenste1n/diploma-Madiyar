@@ -129,3 +129,12 @@ async def test_windows_are_not_the_amount(seller: Shop) -> None:  # noqa: F811
                    make_output("Понял.", intent="buy", product_category="stone_wool", product_details="вата 100 мм", quantity="4 штуки")]
     first = (await say(c, "вата 100 мм, дом 10 на 8, высота стен 3 метра")).fields["quantity"]
     assert first and (await say(c, "окна 4 штуки полтора на полтора и дверь")).fields["quantity"] == first
+
+
+@pytest.mark.parametrize("words", ["не дам номер", "не знаю когда", "потом скажу"])
+async def test_amount_is_not_replaced_by_words(seller: Shop, words: str) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="Пеноплекс 50 мм", quantity="50"),
+                   make_output("Понял.", intent="buy", product_category="xps", product_details="Пеноплекс 50 мм", quantity=words)]
+    await say(c, "пеноплекс 50 мм, 50")
+    assert (await say(c, words)).fields["quantity"] == "50"

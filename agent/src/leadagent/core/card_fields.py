@@ -244,7 +244,8 @@ class CardFields:
         sheets = re.fullmatch(r"(?i)\s*(\d+)\s*л\.?\s*", str(fields.get("quantity") or ""))
         if sheets and fields.get("product_category") in self.rules.size_slang:
             fields["quantity"] = f"{sheets.group(1)} листов"  # "пеноплекс 50мм 30л": boards are not sold in litres
-        if re.search(r"\d", str(before.get("quantity") or "")) and self.rules.says_unknown(str(fields.get("quantity") or "")):
+        if re.search(r"\d", str(before.get("quantity") or "")) and (new := str(fields.get("quantity") or "")) and not re.search(
+                r"\d", textutil.words_to_digits(new.lower(), NUMBER_WORDS)) and not re.search(rf"(?<![^\W\d_]){UNIT_RE}", new.lower()):
             fields["quantity"] = before["quantity"]  # "не знаю когда" after "50 — это листы?" is about the time
             res.flags.append("quantity_kept")
         if not fields.get("urgency") and "?" not in m.text and self.rules.says_unknown(m.text) and re.search(r"(?i)когда|срок|қашан|мерзім", m.text):
