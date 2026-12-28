@@ -238,6 +238,14 @@ _KK_JOINED = re.compile(r"(?i)(?<!\w)(?:бола|болады|болмай|ба�
 _KK_PARTICLE = re.compile(r"(?<!\w)(ма|ме|ба|бе|па|пе)\s*(?:[?.!]*\s*$|,)", re.IGNORECASE)
 
 
+_ASKS_WITHOUT_MARK_RE = re.compile(r"(?i)(?<!\w)(?:или|либо|ли|кто|чем|куда|можно|нормально|надо|нужно|какая|разниц\w*|немен|[қк]айсы\w*|неге)(?!\w)")
+
+
+def asks_without_mark(text: str) -> bool:
+    """Also "унифлекс на фундамент можно или только техноэласт": used where the words of the question itself are known."""
+    return looks_like_question(text) or bool(_ASKS_WITHOUT_MARK_RE.search(text or ""))
+
+
 def looks_like_question(text: str) -> bool:
     """True if the customer asks something (a question mark, a question word or a Kazakh question particle)."""
     t = (text or "").strip()

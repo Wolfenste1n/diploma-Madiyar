@@ -40,6 +40,7 @@ from leadagent.core.phrases import (
     _ADVICE_RE,
     _ALSO_RE,
     _ASK_RE,
+    _ASKS_SIZE_RE,
     _BUT_RE,
     _BYE_RE,
     _CANCEL_RE,
@@ -350,9 +351,10 @@ class Engine(CardFields):
         limit = self.options.max_messages_per_hour
         if limit <= 0 or t.msg.created_at is None:
             return False
-        count = (await t.s.execute(select(func.count()).select_from(Message).join(Conversation, Message.conversation_id == Conversation.id).where(
-            Conversation.contact_id == t.contact.id, Message.direction == "in",
-            Message.created_at > t.msg.created_at - LIMIT_WINDOW, Message.created_at <= t.msg.created_at))).scalar_one()
+        with t.s.no_autoflush:  # an UPDATE before the model would keep the conversation locked while the model works
+            count = (await t.s.execute(select(func.count()).select_from(Message).join(Conversation, Message.conversation_id == Conversation.id).where(
+                Conversation.contact_id == t.contact.id, Message.direction == "in", Message.kind != "joined",
+                Message.created_at > t.msg.created_at - LIMIT_WINDOW, Message.created_at <= t.msg.created_at))).scalar_one()
         return int(count) > limit
 
     async def _over_limit(self, t: _Turn, res: TurnResult, text: str) -> TurnResult:
@@ -602,7 +604,7 @@ class Engine(CardFields):
         off_topic = (self.options.use_state_machine and out.lead.intent == "other" and not learned
                      and not first_turn and bool(self.rules.msg("off_topic", lang)))
         # A product outside the price list has its own handoff below, with the catalogue facts.
-        fact = (self.rules.fact_answer(mtext, lang) if self.options.use_state_machine and textutil.looks_like_question(text) else "")
+        fact = (self.rules.fact_answer(mtext, lang) if self.options.use_state_machine and textutil.asks_without_mark(text) else "")
         if fact and any(fact in (body or "") for d, body in t.history if d == "out"):
             fact = ""  # not the same text twice
         off_list = self.options.use_state_machine and not fact and self.rules.off_list(mtext)
@@ -732,7 +734,7 @@ class Engine(CardFields):
             prices, quick = "", f"{prices}\n\n{order_info}" if prices else order_info
         if terms:
             prices, quick = "", terms
-        if fact and not terms and not self.rules.asks_price(mtext):
+        if fact and not terms and not (self.rules.asks_price(mtext) and not _ASKS_SIZE_RE.search(mtext)):
             prices, quick = "", fact
             res.flags.append("fact")
         if prices and quick and not self.rules.asks_price(mtext):
@@ -778,7 +780,7 @@ class Engine(CardFields):
               and self.rules.msg("not_a_lead", lang)):
             # A supplier, a job seeker: thanked, without sales questions. A category set only from a
             # keyword ("мы производитель минваты") does not make it a lead.
-            if asks and _ABOUT_ORDER_RE.search(mtext):
+            if textutil.asks_without_mark(text) and _ABOUT_ORDER_RE.search(mtext):
                 # "Кто разгружает?", "Тапсырыс берсем қашан келеді?": about an order, the manager answers it.
                 reply = self.rules.msg("question_passed", lang) or self.rules.msg("manager_will_clarify", lang)
                 res.flags.append("question_to_manager")
@@ -1228,7 +1230,7 @@ class Engine(CardFields):
                     if attempt == 1:
                         await asyncio.sleep(1.0)
                     else:
-                        kind = "send_failed"
+                        kind = "send_failed" if kind == "text" else kind  # "limit" stays: the managers are told once an hour
                         await self.notifier.notify(
                             f"Не удалось отправить ответ клиенту ({t.contact.channel}, "
                             f"{t.contact.name or t.contact.external_chat_id}, {t.contact.phone or 'без телефона'}): "

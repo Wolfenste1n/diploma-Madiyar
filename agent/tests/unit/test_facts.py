@@ -3,15 +3,16 @@ the held-out part of the questions was not used."""
 
 from __future__ import annotations
 
+import dataclasses
 import re
 
 import pytest
 import yaml
 
 from leadagent.core.guardrails import _uses_without_a_source
-from leadagent.core.rules import Rules
+from leadagent.core.rules import PriceItem, Rules
 from leadagent.core.spelling import readable
-from leadagent.core.textutil import detect_language
+from leadagent.core.textutil import asks_without_mark, detect_language
 from leadagent.llm.scripted import ScriptedLLM, make_output
 from tests.conftest import ROOT, say
 from tests.unit.test_insulation_profile import b2b  # noqa: F401
@@ -99,3 +100,32 @@ async def test_question_about_an_order_goes_to_the_manager(b2b: tuple) -> None: 
     llm.answers = [make_output("Спасибо за обращение.", intent="other")] * 2
     r = await say(c, "а кто разгружает машину на объекте?")
     assert "not_a_lead" not in r.flags
+
+
+@pytest.mark.parametrize(("text", "part"), [
+    ("техноэласт или унифлекс на фундамент можно", "Унифлекс ЭПП"), ("скандик или лайт баттс разница в чем", "Назначение у них одно")])
+def test_question_without_a_question_mark(text: str, part: str) -> None:
+    assert asks_without_mark(text) and part in RULES.fact_answer(readable(text), "ru")
+
+
+@pytest.mark.parametrize("text", ["Пеноплекс 50 мм, 16 листов на балкон", "Нужен геотекстиль под дренаж, 100 м2", "утепляю лоджию, хочу пеноплекс 20 мм"])
+def test_an_order_is_not_a_question(text: str) -> None:
+    assert not asks_without_mark(text)
+
+
+@pytest.mark.parametrize("text", ["я оплатил, чек отправил", "мы оплатили, ждём отгрузку", "привезли плиты, углы побиты"])
+def test_payment_and_broken_goods_are_for_a_person(text: str) -> None:
+    assert RULES.handoff_reason(readable(text))
+
+
+@pytest.mark.parametrize("text", ["чем оплатить можно?", "сколько стоит, если оплатить сразу", "привезли бы завтра, сколько будет?"])
+def test_question_about_payment_is_not_a_payment(text: str) -> None:
+    assert RULES.handoff_reason(readable(text)) is None
+
+
+def test_another_grade_is_not_offered_as_the_same_one() -> None:
+    items = [PriceItem(name=n, unit="м²", price=p, size="", pack="", patterns=[re.compile("биполь")], own=[re.compile("биполь")], category="roll_roofing")
+             for n, p in (("Биполь ЭПП", 1300),)]
+    rules = dataclasses.replace(RULES, price_list=dataclasses.replace(RULES.price_list, items=items, marks=["экп", "эпп"]))
+    assert "«ЭКП» в прайсе нет" in rules.price_answer("почем биполь экп?", "ru")
+    assert "в прайсе нет" not in rules.price_answer("почем биполь эпп?", "ru")

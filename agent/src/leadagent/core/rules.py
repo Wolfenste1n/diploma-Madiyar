@@ -133,12 +133,13 @@ class PriceList:
     off_list: list[re.Pattern[str]] = field(default_factory=list)
     # "Почём лист?" when the price is per m³: the price of a sheet and a pack is counted from the same line.
     per_unit: bool = False
+    marks: list[str] = field(default_factory=list)  # words that tell one grade from another: "экп", "комфорт"
 
 
 # "дом под сайдинг", "шифер прибивали", "рубероид салынған үстіне": what is there already, not what the customer wants to buy.
 _ONLY_MENTIONED_RE = re.compile(
     r"(?i)\b(?:под|поверх|вместо)\s+(?:стар\w+\s+)?(?:сайдинг|шифер|рубероид|профнастил|металлочерепиц|гипсокартон|ондулин)\w*"
-    r"|(?:шифер|рубероид|сайдинг|профнастил)\w*\s+(?:уже\s+)?(?:прибива|прибил|лежит|лежал|постел|сал[ыи]н|төсел|тосел|жаб)\w*"
+    r"|(?:шифер|рубероид|сайдинг|профнастил)\w*\s+(?:уже\s+)?(?:төбе|шатыр|крыш|кровл|прибива|прибил|лежит|лежал|постел|сал[ыи]н|төсел|тосел|жаб)\w*"
     r"|(?:пеноплекс|пеноплэкс)\w*.{0,30}пенопласт\w*\s+(?:емес|ма\b|ли\b)")
 
 
@@ -628,6 +629,10 @@ class Rules:
             best_fit = max(fit(it) for it in found)
             if any(fit(it) < best_fit for it in found) and best_fit > 0:
                 found = [it for it in found if fit(it) == best_fit]
+        # "Биполь ЭКП" with only "Биполь ЭПП" in the list: another grade is not offered as if it were the same one.
+        mark = next((m for m in pl.marks if re.search(rf"(?<!\w){re.escape(m)}(?!\w)", low)), "")
+        if mark and (exact := [it for it in found if mark in it.name.lower()]):
+            found, mark = exact, ""
         asked_mm = [n.replace(".", ",") for n in re.findall(r"(\d+(?:[.,]\d)?)\s*(?:мм|mm|миллиметр)", low)]
         # "Минплита 100 мм" is a thickness; the number of a stone wool line ("плотность 100") is its density.
         by_density = [it for it in found if "плотност" in it.name.lower()]
@@ -669,6 +674,11 @@ class Rules:
                     else f"Размера {missing_size} мм в прайсе нет. По прайсу есть (цены с НДС):")
             note = ("Басқа өлшем керек болса, менеджер жеткізу мүмкіндігін нақтылайды." if kk
                     else "Если нужен именно такой размер, менеджер уточнит возможность поставки.")
+        elif mark:
+            head = (f"«{mark.upper()}» маркасы прайста жоқ. Прайста мыналар бар (бағалар ҚҚС-пен):" if kk
+                    else f"Марки «{mark.upper()}» в прайсе нет. По прайсу есть (цены с НДС):")
+            note = ("Дәл осы марка керек болса, менеджер жеткізу мүмкіндігін нақтылайды." if kk
+                    else "Если нужна именно эта марка, менеджер уточнит возможность поставки.")
         if pl.per_unit and asks_price and len(found) == 1 and _PER_UNIT_RE.search(low):
             lines += per_unit_prices(found[0], kk)
         return "\n".join([head, *lines] + ([note] if note else []))
@@ -974,7 +984,7 @@ def _price_list(cfg: dict[str, Any]) -> PriceList:
                      notes={str(k): str(v) for k, v in (cfg.get("note") or {}).items()},
                      max_lines=int(cfg.get("max_lines", 5)), strict=bool(cfg.get("strict", False)),
                      off_list=[re.compile(kazakh_tolerant(p), re.IGNORECASE) for p in cfg.get("off_list_patterns") or []],
-                     per_unit=bool(cfg.get("per_unit", False)))
+                     per_unit=bool(cfg.get("per_unit", False)), marks=[str(m).lower() for m in cfg.get("marks") or []])
 
 
 def _work_hours(cfg: dict[str, Any]) -> WorkHours:
