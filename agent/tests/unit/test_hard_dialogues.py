@@ -6,6 +6,7 @@ from datetime import date
 
 import pytest
 
+from leadagent.core.card_fields import without_counts_as_sizes
 from leadagent.core.spelling import (
     kazakh_letters,
     phone_in_words,
@@ -294,3 +295,28 @@ def test_time_of_the_call_is_a_setting_of_the_client() -> None:
     now = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Almaty"))
     assert _work_hours({}).next_call(True, now).minute == 15
     assert _work_hours({"hot_call_minutes": 30}).next_call(True, now).minute == 30
+
+
+@pytest.mark.parametrize(("text", "written", "kept"), [
+    ("пеноплекс 50, 30 листов в Караганду", "Пеноплекс 50 мм, Пеноплекс 30 мм", "Пеноплекс 50 мм"),
+    ("пеноплекс 50, 30 листов в Караганду", "Пеноплекс 50 и 30 мм", "Пеноплекс 50 мм"),
+    ("тогда пеноплекс 50, 30 листов", "Пеноплекс 50 мм 30 мм", "Пеноплекс 50 мм"),
+    ("пеноплекс 50, листов 30", "Пеноплекс 50 мм, 30 мм", "Пеноплекс 50 мм"),
+    ("пеноплекс, 30 листов", "Пеноплекс 30 мм", "Пеноплекс"),
+    ("пеноплекс 50, 100 упаковок", "Пеноплекс 50 мм, 100 мм", "Пеноплекс 50 мм"),
+    ("елулік пеноплекс, 30 парақ", "Пеноплекс 50 мм, 30 мм", "Пеноплекс 50 мм"),
+    ("пеноплекс 50 и 30 мм, 40 листов", "Пеноплекс 50 и 30 мм", "Пеноплекс 50 и 30 мм"),
+    ("пеноплекс 30 мм, 30 листов", "Пеноплекс 30 мм", "Пеноплекс 30 мм"),
+    ("пеноплекс 3 см, 30 листов", "Пеноплекс 30 мм", "Пеноплекс 30 мм"),
+    ("пеноплекс 30, 30 листов", "Пеноплекс 30 мм", "Пеноплекс 30 мм"),
+    ("пеноплекс тридцатка, 30 листов", "Пеноплекс 30 мм", "Пеноплекс 30 мм"),
+    ("пеноплекс 50 20 листов и 30 10 листов", "Пеноплекс 50 мм, Пеноплекс 30 мм", "Пеноплекс 50 мм, Пеноплекс 30 мм")])
+def test_number_of_sheets_is_not_a_thickness(text: str, written: str, kept: str) -> None:
+    assert without_counts_as_sizes(written, [text]) == kept
+
+
+async def test_number_of_sheets_stays_out_of_the_product(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="Пеноплекс 50 мм, Пеноплекс 30 мм", quantity="30 листов")]
+    r = await say(c, "тогда пеноплекс 50, 30 листов в Караганду")
+    assert r.fields["product_details"] == "Пеноплекс 50 мм" and r.fields["quantity"] == "30 листов"

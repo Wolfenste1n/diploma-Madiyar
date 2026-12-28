@@ -46,6 +46,45 @@ from leadagent.core.turn import EngineOptions, Said, TurnResult, _Turn
 _MM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*мм(?!\w)", re.IGNORECASE)
 
 
+_COUNTED_RE = re.compile(rf"(?i)\s*{UNIT_RE}")
+_COUNT_BEFORE_RE = re.compile(r"(?i)(?:лист|рулон|пач|упаков|штук|плит|мешк|парақ|қаптама|орам)\w*\s*[:—-]?\s*$")
+
+
+def _only_counted(number: str, texts: list[str]) -> bool:
+    """The customer wrote this number, and every time next to a unit of amount ("30 листов", "листов 30")."""
+    found = False
+    for text in texts:
+        for said in {text, textutil.words_to_digits(text, NUMBER_WORDS), textutil.slang_sizes(text)}:
+            for m in re.finditer(rf"(?<![\d.,]){re.escape(number)}(?![\d]|[.,]\d)", said):
+                rest = said[m.end():]
+                counted = _COUNTED_RE.match(rest) or (_COUNT_BEFORE_RE.search(said[:m.start()]) and not re.match(r"(?i)\s*(?:мм|mm|см|[xх×*])", rest))
+                if not counted or re.search(r"(?i)\d\s*[xх×*]\s*$", said[:m.start()]):
+                    return False
+                found = True
+    return found
+
+
+def without_counts_as_sizes(details: str, texts: list[str], known: str = "") -> str:
+    """"Пеноплекс 50 мм, Пеноплекс 30 мм" after "пеноплекс 50, 30 листов" -> "Пеноплекс 50 мм": the number of sheets is not a thickness.
+
+    A size that is already in the card (`known`) stays."""
+    kept = {m.group(1) for m in _MM_RE.finditer(known)}
+    wrong = [n for n in dict.fromkeys(m.group(1) for m in _MM_RE.finditer(details)) if n not in kept and _only_counted(n, texts)]
+    if not wrong:
+        return details
+    out = details
+    for n in wrong:
+        size = rf"(?<![\d.,]){re.escape(n)}\s*мм(?!\w)"
+        out = re.sub(rf"(?i)(\d)\s*(?:и|және|/)\s*{size}", r"\1 мм", out)  # "50 и 30 мм": the unit belongs to both
+        out = re.sub(rf"(?i){size}", " ", out)
+    parts: list[str] = []
+    for part in (" ".join(p.split()) for p in re.split(r"\s*[,;]\s+", out)):
+        words = set(part.lower().split())
+        if words and not any(words <= set(p.lower().split()) for p in parts):  # the name of the product left without its size
+            parts.append(part)
+    return ", ".join(parts).strip(" ,.;")
+
+
 class CardFields:
     """Part of the engine that works only with the rules of the client and the texts of the customer."""
 
@@ -640,6 +679,13 @@ class CardFields:
         det = str(fields.get("product_details") or "")
         if not det or det in (self.rules.unknown_value, GAVE_UP):
             return
+        sized = without_counts_as_sizes(det, customer_texts, str(before.get("product_details") or ""))
+        if sized != det:
+            det = sized or self._product_phrase(low, str(fields.get("product_category") or ""))
+            fields["product_details"] = det
+            res.flags.append("count_is_not_size")
+            if not det:
+                return
         q_nums = set(re.findall(r"\d+(?:[.,]\d+)?", qty))
         if q_nums:
             parts = [p.strip() for p in re.split(r"\s*[,;]\s*|\s+—\s+|\s+-\s+", det) if p.strip()]
