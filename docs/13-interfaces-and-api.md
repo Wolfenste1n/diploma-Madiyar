@@ -99,6 +99,7 @@ Settings of the client profile (YAML) that change what the agent may say or when
 | `fast_answers` | `true`: a plain value (a phone, a city, a date, an amount) is read by code without a call of the model |
 | `fallback_questions_again` | Shorter questions for the second time |
 | `replies.quick_answers[].when` | `always`: advice, also without a question mark, once per dialogue; `any`: every time |
+| `replies.facts` | Answers to exact questions about a material: `patterns`, `ru`, `kk` and `source`, the page of the manufacturer. They are said once per dialogue and win over the general answers; a price, a return or a complaint is not answered here |
 | `replies.kazakh_free_text` | `false`: a Kazakh question without a prepared answer goes to the manager |
 | `price_list.per_unit` | `true`: the price of a sheet or a pack and the number of packs for an area are counted by code from the line of the price list (off by default) |
 | `not_required_when` | Fields that are not asked in some cases, for example the city when the customer collects the goods |

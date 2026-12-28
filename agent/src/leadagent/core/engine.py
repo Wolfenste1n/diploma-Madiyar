@@ -35,6 +35,7 @@ from leadagent.core.lead_schema import (
 )
 from leadagent.core.notify import ManagerNotifier
 from leadagent.core.phrases import (
+    _ABOUT_ORDER_RE,
     _ACCEPTED_RE,
     _ADVICE_RE,
     _ALSO_RE,
@@ -601,7 +602,10 @@ class Engine(CardFields):
         off_topic = (self.options.use_state_machine and out.lead.intent == "other" and not learned
                      and not first_turn and bool(self.rules.msg("off_topic", lang)))
         # A product outside the price list has its own handoff below, with the catalogue facts.
-        off_list = self.options.use_state_machine and self.rules.off_list(mtext)
+        fact = (self.rules.fact_answer(mtext, lang) if self.options.use_state_machine and textutil.looks_like_question(text) else "")
+        if fact and any(fact in (body or "") for d, body in t.history if d == "out"):
+            fact = ""  # not the same text twice
+        off_list = self.options.use_state_machine and not fact and self.rules.off_list(mtext)
         order_info = ""
         if off_list and self.rules.is_to_order(mtext):
             # "ОСП 12 мм, 40 листов": the manager confirms the stock, the agent collects the lead like any other one.
@@ -728,6 +732,9 @@ class Engine(CardFields):
             prices, quick = "", f"{prices}\n\n{order_info}" if prices else order_info
         if terms:
             prices, quick = "", terms
+        if fact and not terms and not self.rules.asks_price(mtext):
+            prices, quick = "", fact
+            res.flags.append("fact")
         if prices and quick and not self.rules.asks_price(mtext):
             prices = ""  # "Пеноплекс 50 керек. Жеткізу бар ма?" asks about delivery, not about the stock
         if not prices and not quick and self.options.use_state_machine:
@@ -771,9 +778,14 @@ class Engine(CardFields):
               and self.rules.msg("not_a_lead", lang)):
             # A supplier, a job seeker: thanked, without sales questions. A category set only from a
             # keyword ("мы производитель минваты") does not make it a lead.
-            reply = self._not_about_goods(t, text, lang)
-            no_question = True
-            res.flags.append("not_a_lead")
+            if asks and _ABOUT_ORDER_RE.search(mtext):
+                # "Кто разгружает?", "Тапсырыс берсем қашан келеді?": about an order, the manager answers it.
+                reply = self.rules.msg("question_passed", lang) or self.rules.msg("manager_will_clarify", lang)
+                res.flags.append("question_to_manager")
+            else:
+                reply = self._not_about_goods(t, text, lang)
+                no_question = True
+                res.flags.append("not_a_lead")
         elif soft and asks and out.needs_human and not off_topic:
             # "Можно оплатить Каспи?": the manager gets the question, the request goes on.
             reply = self.rules.msg("question_passed", lang) or self.rules.msg("manager_will_clarify", lang)

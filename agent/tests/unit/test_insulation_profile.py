@@ -286,7 +286,7 @@ async def test_supplier_offer_gets_no_sales_questions(b2b: tuple[Container, Scri
 
 async def test_kazakh_question_with_russian_answer_is_replaced(b2b: tuple[Container, ScriptedLLM, MockCRM]) -> None:
     c, llm, _ = b2b
-    llm.answers = [make_output("Изоляция ST подходит для отопления.", intent="consultation",
+    llm.answers = [make_output("Изоляция ST есть в разных размерах.", intent="consultation",
                                product_category="pipe_insulation")]
     r = await say(c, "Жылытуға қандай оқшаулағыш керек?", name="Айбек")
     assert "kk_reply_replaced" in r.flags and "менеджер" in (r.reply or "") and "Изоляция ST" not in (r.reply or "")

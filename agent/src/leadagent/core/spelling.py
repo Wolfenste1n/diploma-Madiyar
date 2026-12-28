@@ -89,6 +89,8 @@ def time_word(word: str) -> str:
     sound = _sound(word)
     if sound in _TIME_EXACT:
         return _TIME_EXACT[sound]
+    if re.match(r"(?i)келе(?:д|м|с[іи]з|т[іи]н)", word):
+        return word  # "балконга келеди ме": suits or comes, not "келесі"
     best = min(((_distance(sound, s), w) for s, w in _TIME_SOUNDS if len(s) >= 6 and abs(len(s) - len(sound)) <= 2
                 and _distance(sound, s) <= (2 if len(s) >= 9 else 1)), default=None, key=lambda found: found[0])
     return best[1] if best else word

@@ -106,6 +106,9 @@ def check_reply(
         if term in reply_low and term not in evidence_low:
             flags.append(f"blocked:unsupported_claim:{term}")
 
+    if claim_terms is not None:
+        flags += [f"blocked:unsupported_use:{w}" for w in _uses_without_a_source(text, evidence)]
+
     for url in textutil.urls(text):
         if url not in evidence_text:
             text = text.replace(url, "").strip()
@@ -117,6 +120,24 @@ def check_reply(
     if any(f.startswith("blocked:") for f in flags):
         return GuardResult(reply=safe_reply, flags=flags)
     return GuardResult(reply=_cut(text, max_chars), flags=flags)
+
+
+_USE_RE = re.compile(r"(?i)(?<!не )\b(?:подход[ия]т|подойд[её]т|годится|предназначен\w*|рекоменду\w+|используют|применяют|поможет)\s+(?:\w+\s+)?(?:для|под|от|в|на|против)\s+([а-яё]{5,})")
+
+
+def _uses_without_a_source(reply: str, evidence: list[str]) -> list[str]:
+    """"Пеноплекс подходит для звукоизоляции": a use of a material is stated only if one fragment names both of them."""
+    out = []
+    for m in _USE_RE.finditer(reply):
+        sentence = reply[max(reply.rfind(".", 0, m.start()), reply.rfind("!", 0, m.start())) + 1:m.start()].lower()
+        product = [w[:6] for w in re.findall(r"[a-zа-яё]{5,}", sentence) if w not in _NOT_A_PRODUCT]
+        use = m.group(1).lower()[:7]
+        if not any(use in chunk.lower() and (not product or any(p in chunk.lower() for p in product)) for chunk in evidence):
+            out.append(m.group(1).lower())
+    return out
+
+
+_NOT_A_PRODUCT = {"принял", "записал", "хорошо", "здравствуйте", "понял", "спасибо", "также", "материал", "этот", "который", "обычно", "производитель"}
 
 
 def _totals(prices: set[str], quantities: set[str], max_quantity: int = 10_000) -> set[str]:

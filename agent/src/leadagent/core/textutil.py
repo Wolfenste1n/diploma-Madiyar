@@ -73,6 +73,14 @@ _KAZAKH_STRONG = {"салем", "балконга", "турады", "кымба�
                   "берессиздер", "толеуге", "толеу", "болип", "бурсикуни", "алуга", "керекпа", "келеси", "аптада", "кынша", "куб керек", "каптама"}
 
 
+# Kazakh typed without its letters ("тобеге рубероид салынган устине", "арзан гой"): words that Russian does not have,
+# one is enough; word endings and particles that may also occur in a Russian word, two are needed.
+_KAZAKH_PLAIN_RE = re.compile(
+    r"(?i)(?<!\w)(?:бола\s*ма|болама|бар\s*ма|жок\s*па|емес|гой|кайсысы\w*|калайша|немен|нешеу|неше|жасай\w*|жасау\w*|жаса[гй]\w*|тосе[йлу]\w*|салынган|салса[мн]?|устин[еде]\w*|астын[ад]\w*"
+    r"|жабыстыр\w*|жагуга|озим|киын\w*|тобеге|тобени\w*|тобеси\w*|моншага|иргетас\w*|еденге|еденнин|кабырга\w*|шатырд\w*|жылыт\w*|жетеди|жете\s+ме|болса\w*|берсе\w*|алсам|арналган|отыр\w*|турмын|айтын\w*|жарама\w*|койса\w*|когер\w*|жиналы\w*|калындык\w*|ауыстыр\w*|бересиз\w*|(?<=\s)м[ае](?=\s*[?!.]*\s*$))(?!\w)")
+_KAZAKH_WEAK_RE = re.compile(r"(?i)(?<!\w)(?!(?:ураган|стакан|вулкан|океан|хулиган|слоган|таракан|чекан)(?!\w))(?:\w{3,}(?:лардын|лердин|нын|нин|дын|тын|ган|ген|кан|кен|сыз|сиз)|мен|пен|бул|осы|кара|арзан|жумсак|енди|унтагы|коп|жана)(?!\w)")
+
+
 def detect_language(text: str) -> str:
     """Return 'kk', 'ru' or 'en' (default 'ru' for empty text)."""
     if not text.strip():
@@ -81,6 +89,8 @@ def detect_language(text: str) -> str:
         return "kk"
     words = set(re.findall(r"[а-яёәғқңөұүһі]+", text.lower()))
     if len(words & KAZAKH_WORDS) >= 2 or words & _KAZAKH_STRONG:
+        return "kk"
+    if _KAZAKH_PLAIN_RE.search(text) or len(_KAZAKH_WEAK_RE.findall(text)) >= 2:
         return "kk"
     # "XPS 50 мм", "Logicroof V-RP": brand names are not an English message.
     if not words and set(re.findall(r"[a-z]+", text.lower())) & _ENGLISH_WORDS:
