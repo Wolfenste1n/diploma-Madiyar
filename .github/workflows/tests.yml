@@ -21,6 +21,9 @@ jobs:
       redis:
         image: redis:7.4.12-bookworm
         ports: ["6379:6379"]
+      qdrant:
+        image: qdrant/qdrant:v1.21.0
+        ports: ["6333:6333"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,12 +36,20 @@ jobs:
       - run: mypy src
       - name: Tests on SQLite
         run: pytest -q
-      - name: The same tests on PostgreSQL and Redis
+      - name: The same tests on PostgreSQL and Redis, tests with real services
         env:
           TEST_DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
           TEST_REDIS_URL: redis://localhost:6379/0
+          TEST_QDRANT_URL: http://localhost:6333
         run: pytest -q
       - name: Known vulnerabilities of the installed packages
         run: pip install pip-audit && pip-audit --skip-editable
       - name: The image builds
         run: docker build -t leadagent:ci .
+  clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installation by docs/12, one dialogue, copy and restore
+        run: bash agent/tests/integration/clean_install.sh
