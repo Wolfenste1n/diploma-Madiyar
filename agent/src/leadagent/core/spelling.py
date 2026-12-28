@@ -51,6 +51,49 @@ def _latin_word(word: str, kazakh: bool = False) -> str:
     return out[:1].upper() + out[1:] if word[:1].isupper() else out
 
 
+# Words about time in the forms customers use. There are few of them, so a typing error in Latin letters can be
+# corrected safely: "sleduyushei", "sledushey", "sleduyuschei" are all "следующей".
+_TIME_TEXT = ("следующей следующий следующая следующую следующем неделе недели неделю неделя неделей неделька недельку послезавтра завтра сегодня месяце месяца месяцев "
+               "январе января январь феврале февраля февраль марте марта март апреле апреля апрель мае мая май июне июня июнь июле июля июль августе августа август "
+               "сентябре сентября сентябрь октябре октября октябрь ноябре ноября ноябрь декабре декабря декабрь понедельник понедельнику вторник вторнику среду среды среде "
+               "четверг четвергу пятницу пятницы пятнице субботу субботы субботе воскресенье воскресенью выходные выходным выходных срочно начале середине конце праздников праздники "
+               "келесі аптада аптаға аптаның апта ертең бүгін дүйсенбі дүйсенбіге сейсенбі сейсенбіге сәрсенбі сәрсенбіге бейсенбі бейсенбіге жексенбі жексенбіге "
+               "қаңтарда қаңтарға ақпанда ақпанға наурызда наурызға сәуірде сәуірге мамырда мамырға маусымда қыркүйекте қыркүйекке қарашада желтоқсанда желтоқсанға дейін кейін")
+_TIME_WORDS = _TIME_TEXT.split()
+_SOUNDS = str.maketrans({"щ": "ш", "й": "и", "ы": "и", "э": "е", "ё": "е", "ю": "у", "я": "а", "ь": None, "ъ": None, "қ": "к", "ғ": "г", "ә": "а", "ө": "о", "ұ": "у",
+                         "ү": "у", "і": "и", "ң": "н", "һ": "х"})
+
+
+def _sound(word: str) -> str:
+    """The word without the differences that Latin letters do not show: "следующей" and "следуюшеи" -> "следуушеи"."""
+    sound = word.lower().translate(_SOUNDS)
+    return re.sub(r"и(?=[ауе])", "", sound) if len(word) >= 6 else sound  # "сегодния", but "Майя" is not "мая"
+
+
+_TIME_SOUNDS = [(_sound(w), w) for w in _TIME_WORDS]
+_TIME_EXACT = {sound: w for sound, w in reversed(_TIME_SOUNDS)}
+
+
+def _distance(a: str, b: str) -> int:
+    row = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, cb in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (ca != cb))
+    return row[-1]
+
+
+def time_word(word: str) -> str:
+    """A word about time as it is spelt, or the word unchanged. One wrong letter is allowed from six letters on, two from
+    nine; shorter words must sound the same, so "Marat" is not "март"."""
+    sound = _sound(word)
+    if sound in _TIME_EXACT:
+        return _TIME_EXACT[sound]
+    best = min(((_distance(sound, s), w) for s, w in _TIME_SOUNDS if len(s) >= 6 and abs(len(s) - len(sound)) <= 2
+                and _distance(sound, s) <= (2 if len(s) >= 9 else 1)), default=None, key=lambda found: found[0])
+    return best[1] if best else word
+
+
 def as_written(name: str, texts: list[str]) -> str:
     """The name in the letters of the customer: "Даулет" back to "Daulet" when he typed it so."""
     typed = {_latin_word(w, k): w for t in texts for w in re.findall(r"(?<![\w@.])[A-Z][a-z']{2,}(?![\w@])", t) for k in (True, False)}
@@ -75,7 +118,9 @@ def from_latin(text: str, keep: set[str] | frozenset[str] = frozenset()) -> str:
         said = w.group(0)
         if said.lower() in keep or (mixed and not _LATIN_SURE.fullmatch(said)):
             return said  # "маған Carbon ECO керек": only words known for sure are changed in a mixed message
-        return _latin_word(said, kazakh)
+        read = _latin_word(said, kazakh)
+        right = time_word(read)
+        return read if right == read.lower() else right.capitalize() if said[:1].isupper() else right
 
     def chunk(m: re.Match[str]) -> str:
         part = m.group(0)
