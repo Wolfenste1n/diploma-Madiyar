@@ -59,7 +59,7 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | In review | 5 Jan | #101 open |
 | 44 | One state of numbers and figures | DIP-64 | Should | — | In review | 31 Dec | #102 open |
 | 45 | Pages of the manufacturers in the knowledge base, check of statements about fire and temperature | DIP-67 | Should | FR-09 | Open | 6 Jan | — |
-| 46 | The number of sheets is not a second thickness in the card | DIP-68 | Must | FR-06, FR-23 | In review | 28 Dec | #NNN open |
+| 46 | The number of sheets is not a second thickness in the card | DIP-68 | Must | FR-06, FR-23 | In review | 28 Dec | #104 open |
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 

@@ -10,7 +10,7 @@ In the order of the merge, every branch contains the one before it:
 
 - [#101](https://github.com/Wolfenste1n/diploma-Madiyar/pull/101) DIP-65: held-out set test6 and its results
 - [#102](https://github.com/Wolfenste1n/diploma-Madiyar/pull/102) DIP-64: one state of numbers and figures
-- [#NNN](https://github.com/Wolfenste1n/diploma-Madiyar/pull/NNN) DIP-68: the number of sheets is not a second thickness in the card
+- [#104](https://github.com/Wolfenste1n/diploma-Madiyar/pull/104) DIP-68: the number of sheets is not a second thickness in the card
 
 On 28 December: 54 pull requests, 50 merged, 3 open, 1 closed without a merge.
 
