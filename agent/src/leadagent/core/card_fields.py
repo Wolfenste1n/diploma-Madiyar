@@ -205,7 +205,7 @@ class CardFields:
 
     def _read_quantity(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """The amount and its unit, also a bare number, several amounts and a corrected one."""
-        unit = re.search(UNIT_RE, m.text.lower())
+        unit = re.search(rf"(?<![^\W\d_]){UNIT_RE}", m.text.lower())  # not the last letter of "не дам номер"
         if m.asked == "quantity" and self.rules.unit_missing(before) and unit and not re.search(r"\d", m.text):
             fields["quantity"] = f"{str(before['quantity']).strip()} {unit.group(0)}"  # "200" and then "листов"
             res.flags.append("unit_added")
@@ -246,8 +246,8 @@ class CardFields:
         if re.search(r"\d", str(before.get("quantity") or "")) and self.rules.says_unknown(str(fields.get("quantity") or "")):
             fields["quantity"] = before["quantity"]  # "не знаю когда" after "50 — это листы?" is about the time
             res.flags.append("quantity_kept")
-            if not fields.get("urgency") and re.search(r"(?i)когда|срок|қашан|мерзім", m.text):
-                fields["urgency"] = GAVE_UP
+        if not fields.get("urgency") and "?" not in m.text and self.rules.says_unknown(m.text) and re.search(r"(?i)когда|срок|қашан|мерзім", m.text):
+            fields["urgency"] = GAVE_UP  # said once, not asked three times more
         if _SIDES_RE.search(m.text) and fields.get("quantity") != before.get("quantity") and not re.search(r"(?i)\d\s*(?:рулон|лист|пач|упак|штук|шт\b|қапта|пара[қғ])", m.text):
             fields["quantity"] = _without_lead_in(m.text)  # "дом 10 на 8, высота стен 3 метра": the sides, the manager counts the area
             res.flags.append("quantity_from_words")

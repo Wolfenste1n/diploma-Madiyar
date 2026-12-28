@@ -45,7 +45,15 @@ async def test_unknown_time_does_not_replace_the_amount(seller: Shop) -> None:  
                    make_output("Понял.", intent="buy", product_category="xps", product_details="Пеноплекс 50 мм", quantity="не знаю когда")]
     await say(c, "пеноплекс 50 мм, 50")
     r = await say(c, "не знаю когда")
-    assert r.fields["quantity"].startswith("50")
+    assert r.fields["quantity"].startswith("50") and r.fields["urgency"] == "уточнит менеджер"
+
+
+@pytest.mark.parametrize(("text", "quantity"), [("не дам номер", "50"), ("потом скажу", "50"), ("листов", "50 листов"), ("м2", "50 м2")])
+async def test_last_letter_of_a_word_is_not_metres(seller: Shop, text: str, quantity: str) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="Пеноплекс 50 мм", quantity="50")] * 3
+    await say(c, "пеноплекс 50 мм, 50")
+    assert (await say(c, text)).fields["quantity"] == quantity
 
 
 async def test_town_is_not_a_part_of_the_list(seller: Shop) -> None:  # noqa: F811
