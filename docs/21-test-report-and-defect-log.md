@@ -1,6 +1,6 @@
 # 21. Test report and defect log
 
-State on 27 December 2026; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
+State on 27 December 2026, D-53 added on 28 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
 
 ## 21.1 Summary of the checks
 
@@ -83,6 +83,7 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-50 | Three short messages one after another | One answer | After two joined messages the pause became too short, the third one got its own answer | Medium | `test_pause_is_counted_by_the_last_text` (PostgreSQL) |
 | D-51 | Quick messages near the limit; the channel is down after the limit | Joined lines count once; the managers are told once an hour | Every line was counted; a note after every message | Medium | `test_joined_lines_are_one_message_of_the_limit`, `test_limit_is_told_once_when_the_channel_is_down` |
 | D-52 | Thousands of cancelled requests to the model; a stop of the worker in the pause | The next request works; the worker stops | Cancelled requests could keep their places in the pool; the stop could be swallowed | Low | `test_stop_and_errors_of_a_cancelled_model`; the pool was checked with 5,000 cancelled requests |
+| D-53 | "пеноплекс 50, 30 листов в Караганду" | One product of 50 mm, 30 sheets | "Пеноплекс 50 мм, Пеноплекс 30 мм": the model wrote the number of sheets as a second thickness, and the check only looked whether the number was in the text | High | Found on the working bot; `test_number_of_sheets_is_not_a_thickness` |
 
 ## 21.3 What the checks do not show
 
