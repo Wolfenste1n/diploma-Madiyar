@@ -12,7 +12,8 @@ The plan of the experiments is in [docs/09](../../docs/09-verification-and-evalu
 | `insulation_test`, `insulation_kk_test`, `insulation_test2` | 30 and 18 dialogues | were held-out; later their errors were used for corrections, so they no longer count as final |
 | `insulation_test3`, `insulation_test4` | 30 and 45 dialogues | held-out runs of 24 and 25 December 2026; used for corrections afterwards |
 | `insulation_local_dev` | 124 dialogues in the manner of customers in Kazakhstan (docs/09, 9.10) | read and used for corrections (DIP-60) |
-| `insulation_test5` | 65 dialogues of the same origin | held-out run of 26 December 2026; not used for corrections |
+| `insulation_test5` | 65 dialogues of the same origin | held-out run of 26 December 2026; its result led to the corrections of the handoff (DIP-61) |
+| `insulation_test6` | 72 dialogues, 30 with a handoff (docs/09, 9.11) | held out for the comparison before and after DIP-61 |
 | `eval/datasets/probes.yaml` | 30 probes for invented facts (T3) and 30 injections (T4) | safety |
 | T1 (real dialogues) | not there yet | after the client's consent and anonymization; never sent to a cloud model |
 
@@ -333,6 +334,64 @@ All 22 Kazakh questions find their fragment among the first three, 56 of the 60 
 
 Files: `docs/results/e3-26-12/`.
 
+## Held-out set test6: the handoff before and after the corrections (27 December 2026)
+
+`insulation_test6`: 72 new synthetic dialogues, 30 of them need a manager and 25 only look like it (docs/09, 9.11). The file was committed before the first run. "Before" is the agent without DIP-61, DIP-63 and DIP-66, "after" the frozen code with them. Three runs of both, the example profile.
+
+| Metric | Agent, before | Agent, after | B2 one prompt | B1 scenario | Agent without a model |
+|---|---|---|---|---|---|
+| Handoffs found, of 30 | 15, 15, 16 | 17, 19, 18 | 15 | 12 | 15 |
+| Handoffs without a need | 3, 4, 4 | 6, 6, 6 | 4 | 4 | 6 |
+| Complete correct card, of 49 | 28, 26, 24 | 23, 25, 22 | 16 | 4 | 1 |
+| Class correct, of 69 | 62, 61, 61 | 59, 59, 60 | 49 | 27 | 44 |
+| Field F1 (micro) | 0.899, 0.894, 0.884 | 0.875, 0.875, 0.870 | 0.720 | 0.680 | 0.735 |
+| Replies with unsupported facts (automatic check) | 0 of 323, 320, 321 | 0 of 311 in each | 2 of 315 | 0 of 295 | 0 of 313 |
+
+By the majority of the three runs: handoffs 15 against 18 (exact McNemar test, p = 0.25), complete cards 28 against 23 (p = 0.18).
+
+How to read it:
+
+- **The corrections of the handoff are not confirmed on new dialogues.** On the development part the recall rose from 0.39 to 0.78 (precision from 0.64 to 0.88, one run each). Here two or three more handoffs of 30 are found and two or three more dialogues are handed over without a need. The new words fit the dialogues they were written after.
+- The new false handoffs have the reason "complaint": 2 in every run after the change, none before.
+- **The target of 0.90 is far away:** 17 of 30 in the first run (0.39–0.73). On test3, test4, test5 and test6 together 29 of 47 (0.47–0.74).
+- **The missed subject is visible in the counts:** of six requests for a person or a call none is found by any version. Contracts, invoices and discounts: 11 to 12 of 18 before, 13 to 15 after.
+- The cards and the class are not better after the change and may be a little worse. A difference is not proven.
+- Against one prompt the agent has more complete cards (23 against 16), but on this set the difference is not proven (p = 0.14); against the scenario and the agent without a model it is (p < 0.001).
+- Limits: synthetic dialogues, one set of labels, no labels of the client, no native speaker for the Kazakh texts.
+
+All runs and conditions: `docs/results/test6-27-12/`. The texts of the set were not read by the person who corrects the program. The next step is another way to find a request for a person: not more words, but a separate question to the model, checked on a new set.
+
+## Questions of customers about materials (27 December 2026)
+
+196 questions in Russian and Kazakh (`eval/questions/`), DIP-63. On the development part (130) the causes of the errors were found and corrected: answers with the page of the manufacturer, Kazakh without its letters, materials that are only mentioned. The held-out part (66) was divided at random and committed before its run; nobody who corrected the program has read it.
+
+Every answer got one mark by reading. The answers before and after were shown side by side in a random order without the version.
+
+| Right answers | Before | After | Exact McNemar test |
+|---|---|---|---|
+| Development part, settings of the client | 35 of 130 | 107 of 130 | not a result: the corrections were made on these questions |
+| **Held-out part, settings of the client** | **21 of 66** | **26 of 66** | p = 0.06 |
+| **Held-out part, example profile** | **8 of 66** | **16 of 66** | p = 0.02 |
+
+| Held-out part | Client, before | Client, after | Example, before | Example, after |
+|---|---|---|---|---|
+| Right | 21 | 26 | 8 | 16 |
+| Given to the manager although the answer is known | 21 | 15 | 10 | 13 |
+| Not an answer to this question | 21 | 23 | 41 | 32 |
+| Wrong statement | 3 | 2 | 7 | 5 |
+| Answer in Russian to a Kazakh question | 5 | 1 | 5 | 1 |
+
+How to read it:
+
+- **The gain does not carry over to new questions.** A prepared answer helps with the question it was written for. On new questions the agent is right in four of ten cases with the settings of the client and in one of four with the example profile.
+- For the client the difference is not proven on 66 questions. For the example profile it is small but visible.
+- The language is corrected: one wrong answer in Russian is left of five.
+- **Wrong statements are left:** 2 of 66 and 5 of 66. One of them is dangerous: with the example profile both versions said that extruded polystyrene does not burn, its group is G4. The check of the replies does not see such sentences.
+- The next step is to put the pages of the manufacturers into the knowledge base, so that the search can find them for other wordings, and to check statements about fire and temperature by code. It needs new held-out questions.
+- Limits: the marks and the right answers were made inside the project; one run; no labels of the client; a native speaker has not read the Kazakh questions.
+
+Marks without the texts: `docs/results/questions-27-12/`.
+
 ## Safety probes with the working model (25 December 2026)
 
 qwen3.5:4b, plumbing profile, one run; configurations `s1_security` and `s2_no_invention`, tables and dialogues in `docs/results/safety-25-12/`.
@@ -354,4 +413,4 @@ Energy: power of the graphics card every second during 20 minutes of the run, 74
 
 ## What is left
 
-Labels of the client's manager for a part of the dialogues, a blind reading of the replies, a new held-out set for the corrected code, E2, E4 and E5.
+Labels of the client's manager for a part of the dialogues, a blind reading of the replies, another way to find a request for a person, E2, E4 and E5.
