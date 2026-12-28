@@ -143,6 +143,8 @@ ls -l $B/db-$T.dump        # stop here if the file is empty
 
 Messages that arrive in Telegram during the restart are kept by Telegram and are answered after the start.
 
+**New images of the databases** are tried on copies of the data first (example: `agent/docs/results/checks-26-12/`). PostgreSQL stays within version 16 and on Alpine. If Qdrant has to go back to an older version, its volume may be unreadable for it: the knowledge base is then built again from the files of the client with `leadagent ingest`.
+
 ### Rollback
 
 Used when the check fails or when the replies became worse.

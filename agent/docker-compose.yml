@@ -41,7 +41,7 @@ x-app: &app
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.16-alpine   # stays on Alpine: the C library of Debian sorts text differently, the indexes would have to be rebuilt
     environment:
       POSTGRES_DB: leadagent
       POSTGRES_USER: leadagent
@@ -57,7 +57,7 @@ services:
     mem_limit: 1g
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-bookworm
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redisdata:/data
@@ -70,7 +70,7 @@ services:
     mem_limit: 256m
 
   qdrant:
-    image: qdrant/qdrant:v1.20.3   # same minor version as qdrant-client in requirements.txt
+    image: qdrant/qdrant:v1.21.0   # same minor version as qdrant-client in requirements.txt
     volumes:
       - qdrantdata:/qdrant/storage
     environment:
