@@ -758,6 +758,8 @@ class Rules:
         """The only known city named in the text, or ""."""
         low = text.lower().replace("ё", "е")
         found = [city for city, aliases in self.cities.items() if any(_has_cue(low, a) or _has_cue(_plain(low), _plain(a)) for a in aliases)]
+        if not found and (latin := textutil.latin_city(low)) in self.cities:
+            return latin
         return found[0] if len(found) == 1 else ""
 
     def city_answer(self, text: str) -> str:

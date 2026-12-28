@@ -69,14 +69,20 @@ def without_counts_as_sizes(details: str, texts: list[str], known: str = "") -> 
 
     A size that is already in the card (`known`) stays."""
     kept = {m.group(1) for m in _MM_RE.finditer(known)}
-    wrong = [n for n in dict.fromkeys(m.group(1) for m in _MM_RE.finditer(details)) if n not in kept and _only_counted(n, texts)]
+
+    def without_bare(m: re.Match[str]) -> str:
+        n = m.group(2)
+        return m.group(1) if n not in re.findall(r"\d+(?:[.,]\d+)?", known) and _only_counted(n, texts) else m.group(0)
+
+    # "пеноплекс 50 и 30": the same mistake without the unit.
+    out = re.sub(r"(?i)(\d+(?:[.,]\d+)?(?:\s*мм)?)(?:\s*,)?\s+(?:(?:и|және)\s+)?(\d+)(?![\d.,]*\d|\s*[^\W\d_]|\s*[xх×*/])", without_bare, details)
+    wrong = [n for n in dict.fromkeys(m.group(1) for m in _MM_RE.finditer(out)) if n not in kept and _only_counted(n, texts)]
     if not wrong:
-        return details
-    out = details
+        return out
     for n in wrong:
         size = rf"(?<![\d.,]){re.escape(n)}\s*мм(?!\w)"
         out = re.sub(rf"(?i)(\d)\s*(?:и|және|/)\s*{size}", r"\1 мм", out)  # "50 и 30 мм": the unit belongs to both
-        out = re.sub(rf"(?i){size}", " ", out)
+        out = re.sub(rf"(?i)(?:(?<!\w)(?:и|және)\s+)?{size}", " ", out)
     parts: list[str] = []
     for part in (" ".join(p.split()) for p in re.split(r"\s*[,;]\s+", out)):
         words = set(part.lower().split())
@@ -179,6 +185,8 @@ class CardFields:
         if before.get("urgency") and not stated and fields.get("urgency") != before["urgency"]:
             # The model reads the history again on every turn; without a new deadline the old one stays.
             fields["urgency"] = before["urgency"]
+            if before.get("deadline_text"):
+                fields["deadline_text"] = before["deadline_text"]  # "Да, но нужно 250 листов" says nothing about the time
             res.flags.append("urgency_kept")
 
     def _read_category(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
@@ -232,6 +240,14 @@ class CardFields:
         if said and "quantity_from_words" not in res.flags and re.findall(r"\d+", said) != re.findall(r"\d+", str(fields.get("quantity") or "")):
             fields["quantity"] = said  # "жиырма бес парақ" is 25 sheets, whatever the model has made of it
             res.flags.append("cue:quantity")
+        sheets = re.fullmatch(r"(?i)\s*(\d+)\s*л\.?\s*", str(fields.get("quantity") or ""))
+        if sheets and fields.get("product_category") in self.rules.size_slang:
+            fields["quantity"] = f"{sheets.group(1)} листов"  # "пеноплекс 50мм 30л": boards are not sold in litres
+        if re.search(r"\d", str(before.get("quantity") or "")) and self.rules.says_unknown(str(fields.get("quantity") or "")):
+            fields["quantity"] = before["quantity"]  # "не знаю когда" after "50 — это листы?" is about the time
+            res.flags.append("quantity_kept")
+            if not fields.get("urgency") and re.search(r"(?i)когда|срок|қашан|мерзім", m.text):
+                fields["urgency"] = GAVE_UP
         if _SIDES_RE.search(m.text) and fields.get("quantity") != before.get("quantity") and not re.search(r"(?i)\d\s*(?:рулон|лист|пач|упак|штук|шт\b|қапта|пара[қғ])", m.text):
             fields["quantity"] = _without_lead_in(m.text)  # "дом 10 на 8, высота стен 3 метра": the sides, the manager counts the area
             res.flags.append("quantity_from_words")
@@ -268,6 +284,10 @@ class CardFields:
             fields["product_details"] = old_details
         if self._slang_context(str(fields.get("product_details") or ""), fields) and "уточнит" not in str(fields.get("product_details")):
             fields["product_details"] = textutil.slang_sizes(str(fields.get("product_details") or ""))
+        product = str(fields.get("product_details") or "")
+        if fields.get("quantity") and ";" not in product:
+            product = re.sub(rf"(?i)\s+на\s+\d+(?:[.,]\d+)?\s*{UNIT_RE}\s*(?=,|$)", "", product)  # "пеноплекс на 120 квадратов, толщина 50 мм"
+        fields["product_details"] = re.sub(r"(?i)\s+(?:на|в|для|по|из|с|и|және)\s*(?=[,;]|$)", "", product)  # "пеноплекс на, толщина 50 мм"
         self._keep_items(fields, before, m.text, res)
         self._name_the_product(fields, before, m, res)
         det = str(fields.get("product_details") or "")
@@ -347,10 +367,17 @@ class CardFields:
             fields["product_category"] = before.get("product_category") or fields.get("product_category")
             if before.get("city"):
                 fields["city"] = before["city"]  # "а в Темиртау пеноплекс": the second address is in its own line
+        if fields.get("city") and not listed:
+            items = [self._without_city(p, str(fields["city"])) for p in items]
         amounts = [a.group(0) for p in items for a in list(re.finditer(rf"\d+(?:[.,]\d+)?\s*{UNIT_RE}", p.lower()))[-1:]]
         fields["product_details"], fields["quantity"] = "; ".join(items), "; ".join(amounts)
         if items != old:
             res.flags.append("list_changed" if listed else "order_list")
+
+    def _without_city(self, item: str, city: str) -> str:
+        """"40 листов пеноплекса 50 в Караганду" -> without the town, which has its own field."""
+        m = re.search(r"(?i)[\s,]+(?:в|до|на)\s+(?:г\.?\s*|город\s+)?[^\W\d_-]+(?:-[^\W\d_]+)?$", item)
+        return item[:m.start()] if m and self.rules.city_in(m.group(0)) == city else item
 
     def _read_first_choice(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """"Вернёмся к первому варианту": the product named first in this dialogue comes back."""

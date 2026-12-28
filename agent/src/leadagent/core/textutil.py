@@ -203,7 +203,13 @@ def digits_only(text: str) -> str:
 _LATIN_LOOKALIKE = str.maketrans("AaBEeKkMHOoPpCcTXxy", "АаВЕеКкМНОоРрСсТХху")
 _LATIN_CITY = {"astana": "Астана", "nur-sultan": "Астана", "almaty": "Алматы", "kosshy": "Косшы", "qosshy": "Косшы",
                "karaganda": "Караганда", "qaraghandy": "Караганда", "shymkent": "Шымкент", "pavlodar": "Павлодар",
-               "kokshetau": "Кокшетау", "aktobe": "Актобе", "atyrau": "Атырау"}
+               "kokshetau": "Кокшетау", "aktobe": "Актобе", "atyrau": "Атырау", "temirtau": "Темиртау"}
+
+
+def latin_city(text: str) -> str:
+    """"20 sheets, Karaganda" -> "Караганда"; "" when none or several towns are named."""
+    found = {_LATIN_CITY[w] for w in re.findall(r"[a-z]+(?:-[a-z]+)?", text.lower()) if w in _LATIN_CITY}
+    return found.pop() if len(found) == 1 else ""
 
 
 def normalize_city(value: str) -> str:
