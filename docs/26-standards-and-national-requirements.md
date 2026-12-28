@@ -75,7 +75,7 @@ The syllabus asks to consider accessibility where relevant. Customers use Telegr
 | LLM05 Improper Output Handling | JSON schema, second check in code, removal of internal text | `test_tc05_twenty_valid_and_twenty_broken_outputs`, `test_internal_json_is_removed_and_instructions_are_blocked` | Covered |
 | LLM06 Excessive Agency | The model calls nothing; code searches, writes the card and asks for a handoff; no deletion in the CRM | ADR-02, `crm/base.py` | Covered by design |
 | LLM07 System Prompt Leakage | Control word in the prompt; a reply that contains it is blocked | `test_canary_leak_is_blocked` | Covered |
-| LLM08 Vector and Embedding Weaknesses | Separate stack and collection for each client; similarity limit | `test_ingest_switches_alias_and_keeps_two_versions` | Covered; `MIN_SCORE` not tuned (E3) |
+| LLM08 Vector and Embedding Weaknesses | Separate stack and collection for each client; similarity limit | `test_ingest_switches_alias_and_keeps_two_versions` | Covered; `MIN_SCORE` was checked in E3: it does not separate questions without an answer, the rules and the handoff do |
 | LLM09 Misinformation | Prices by code, reply checks, "the manager will clarify" | `test_unsupported_claim_and_stale_question`; share of replies with unsupported facts in docs/22 section 22.6 | Partial: invented properties are not detected |
 | LLM10 Unbounded Consumption | Limits for output, context, history and time; one job at a time; `MAX_MESSAGES_PER_HOUR` for one customer (DIP-53) | `NUM_PREDICT`, `LLM_TIMEOUT_S` in docs/13; `test_over_the_limit_the_model_is_not_asked_and_the_manager_is_called_once` | Covered for one customer; many accounts at once can still fill the queue (docs/15) |
 

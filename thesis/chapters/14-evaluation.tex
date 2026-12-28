@@ -183,6 +183,12 @@ Technical handoffs, 195 dialogues & 0 & 0 & 22\\
 
 Without the checks the model adds values that the customer never named: the precision for the way of receiving the goods falls to 0.23, and a budget appears in 55 of the 195 cards of the three repeats. Without the schema 8\% of the answers are not valid at once, and the name and the company are almost lost, because the prompt describes these two fields only through the schema. Both variants fill fewer complete cards in every repeat, but by the majority of the repeats the difference is not significant ($p=0.29$ and $p=0.13$).
 
+\subsection{Search in the knowledge base}
+\label{sec:e3}
+The search was first measured alone, with 113 questions to three example knowledge bases. For 88 of the 93 questions with an answer the right fragment is among the first three (95\% interval 0.88--0.98), for all 22 questions in Kazakh too. The similarity threshold of 0.35 rejected none of the 20 questions without an answer, and a higher one loses right fragments. Therefore the threshold cannot recognise a missing answer; the rules and the handoff do it.
+
+Then the agent was run on the development sets without the search and with three and eight fragments. Without the search it named the price in 0 of 24 cases, with three and with eight fragments in all 24, each time correctly. The fields of the card did not depend on the search (F1 between 0.973 and 0.982). Eight fragments made a turn slower (95th percentile 10.2 instead of 7.0 s) and gave nothing more, so three were kept.
+
 \subsection{Quality by field}
 \Cref{fig:fields} shows the F1 of single fields on test4. The phone, the name, the category and the company are nearly always correct. The city (0.858), the type of object (0.667) and the budget (0) are the weakest. The budget was named in two dialogues only and was missed in all repeats. For B2 the largest losses are in fields that the customer had not mentioned: the way of receiving the goods has a recall of 1.0 but a precision of 0.242, and the deadline reaches an F1 of only 0.454.
 
@@ -268,7 +274,7 @@ On 25 December a mistake was found in the test bench. Some checks of the agent w
 
 \subsection{What was not done}
 \label{sec:notdone}
-Several planned checks were not carried out: the comparison with a hosted reference model (E2), different settings of the retrieval (E3), 4-bit against 8-bit weights (E4), other hardware (E5), the baseline of the human manager, WhatsApp with a real number, installation on a second machine, and a trial with real customers.
+Several planned checks were not carried out: the comparison with a hosted reference model (E2), 4-bit against 8-bit weights (E4), other hardware (E5), the baseline of the human manager, WhatsApp with a real number, installation on a second machine, and a trial with real customers.
 \todoM{что из этого сделано к защите; если был реальный пилот: даты, число диалогов, согласие, результат; отзыв менеджера RUKUS и руководителя}
 
 \section{Conclusions of the chapter}

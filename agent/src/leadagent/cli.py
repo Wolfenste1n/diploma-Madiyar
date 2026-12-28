@@ -321,6 +321,9 @@ def main(argv: list[str] | None = None) -> None:
     p_eval.add_argument("config", help="eval/configs/*.yaml")
     p_eval.add_argument("--limit", type=int, default=None)
     p_eval.add_argument("--dataset", action="append", help="use this dataset instead of the config's (can repeat)")
+    p_ret = sub.add_parser("eval-retrieval", help="measure the search in the knowledge base without the language model (E3)")
+    p_ret.add_argument("questions", help="eval/datasets/retrieval_questions.yaml")
+    p_ret.add_argument("--out", required=True, help="folder for retrieval.md and retrieval.json")
     args = parser.parse_args(argv)
 
     s = get_settings()
@@ -352,6 +355,12 @@ def main(argv: list[str] | None = None) -> None:
         from leadagent.eval.run import main as eval_main
 
         sys.exit(asyncio.run(eval_main(args.config, limit=args.limit, datasets=args.dataset)))
+    elif args.cmd == "eval-retrieval":
+        from leadagent.eval.retrieval import report_md, run
+        from leadagent.retrieval.embed import OllamaEmbedder
+
+        embedder = OllamaEmbedder(s.embed_base_url, s.embed_model, on_cpu=s.embed_on_cpu, timeout_s=s.embed_timeout_s)
+        print(report_md(asyncio.run(run(Path(args.questions), Path.cwd(), embedder, Path(args.out)))))
 
 
 if __name__ == "__main__":

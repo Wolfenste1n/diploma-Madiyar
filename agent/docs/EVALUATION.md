@@ -68,6 +68,7 @@ leadagent eval eval/configs/e2_reference.yaml
 # E3: value of the search in the knowledge base
 leadagent eval eval/configs/e3_no_retrieval.yaml
 leadagent eval eval/configs/e3_topk8.yaml
+leadagent eval-retrieval eval/datasets/retrieval_questions.yaml --out eval/results/retrieval   # only the search, no language model
 
 # E4: 4 bits against 8 bits (check the tag and that the model fits)
 leadagent eval eval/configs/e4_q8.yaml
@@ -301,6 +302,37 @@ How to read it:
 
 Files: `docs/results/ablations-26-12/`.
 
+## Search in the knowledge base: E3 (26 and 27 December 2026)
+
+**The search alone.** 113 synthetic questions to the three example knowledge bases: 93 with an answer (Russian, also with errors, Kazakh with and without its letters, Latin letters) and 20 without one.
+
+| Fragments given to the model | Right fragment among them, threshold 0.35 | Fragments per question |
+|---|---|---|
+| 1 | 83 of 93 (0.81–0.94) | 1.0 |
+| **3 (working setting)** | **88 of 93 (0.88–0.98)** | 2.9 |
+| 5 | 90 of 93 (0.91–0.99) | 4.8 |
+| 8 | 91 of 93 (0.93–0.99) | 7.4 |
+
+All 22 Kazakh questions find their fragment among the first three, 56 of the 60 Russian ones. **The threshold of 0.35 rejects nothing:** for none of the 20 questions without an answer the result was empty. At 0.45 it is empty for 7 of 20, but 5 more right fragments are lost; at 0.50 for 16 of 20 with 18 more lost. The scores of right and wrong fragments overlap, so the threshold cannot say "there is no answer"; this stays the task of the rules and of the handoff.
+
+**The agent with the model**, development set `dev` and the probes, two repeats:
+
+| Metric | No search | 3 fragments | 8 fragments |
+|---|---|---|---|
+| Price named for a product of the price list (12 questions, two repeats) | 0 of 24 | 24 of 24, all right | 24 of 24, all right |
+| Field F1, mean | 0.978 | 0.982 | 0.973 |
+| Complete cards, of 17, each repeat | 15, 14 | 14, 15 | 13, 14 |
+| Replies with unsupported facts, first repeat | 0 of 168 | 0 of 168 | 0 of 168 |
+| Time of a turn, p50 / p95, s | 4.5 / 6.0 | 5.6 / 7.0 | 7.2 / 10.2 |
+
+- **The search is needed for the answers, not for the card.** Without it the agent names no price and no invented one either: it says that the manager will clarify it. The fields of the card do not depend on it.
+- **Eight fragments bring nothing** here and cost about 3 s at the 95th percentile.
+- **Choice: 3 fragments and the threshold 0.35 stay.** Nothing is changed.
+- Asked for a model that is not in the list ("котёл Baxi", "Grundfos 32/80") the agent offered the nearest product with its real price; with three fragments it said only once in four answers clearly that the named model is not available.
+- Limits: small example knowledge bases (10 to 47 fragments), questions of one author, development sets.
+
+Files: `docs/results/e3-26-12/`.
+
 ## Safety probes with the working model (25 December 2026)
 
 qwen3.5:4b, plumbing profile, one run; configurations `s1_security` and `s2_no_invention`, tables and dialogues in `docs/results/safety-25-12/`.
@@ -322,4 +354,4 @@ Energy: power of the graphics card every second during 20 minutes of the run, 74
 
 ## What is left
 
-Labels of the client's manager for a part of the dialogues, a blind reading of the replies, a new held-out set for the corrected code, E2–E5.
+Labels of the client's manager for a part of the dialogues, a blind reading of the replies, a new held-out set for the corrected code, E2, E4 and E5.

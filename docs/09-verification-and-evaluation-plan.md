@@ -57,7 +57,7 @@ Reply quality (politeness, clarity) is scored by an LLM judge only as a secondar
 |---|---|---|---|
 | E1 | Which local model to use | 3–5 candidates that meet the criteria in section 5.3, in size classes 3–4B, 7–9B and, on a rented GPU, 12–14B | Field F1, macro-F1, JSON validity, p95 latency, GPU memory |
 | E2 | Local against hosted | Selected local model against R1 on T2–T4 | All quality metrics; latency; cost |
-| E3 | Value of retrieval | No retrieval; retrieval with top-k = 3; top-k = 8; Russian and Kazakh queries | Unsupported-claim rate, retrieval metrics [14], [16] |
+| E3 | Value of retrieval | No retrieval; retrieval with top-k = 3; top-k = 8; Russian and Kazakh queries; done on 26 and 27 December (EVALUATION.md) | Unsupported-claim rate, retrieval metrics [14], [16] |
 | E4 | Quantization level | 4-bit against 8-bit weights where memory allows [17] | Quality metrics, latency, GPU memory |
 | E5 | Hardware | GTX 1650 Super 4 GB, RTX 3070 8 GB, rented GPU | p50 and p95 latency, tokens per second |
 | A1 | Ablation: checks of the fields | Full system without the checks against the words of the customer and without retry; done on 26 December (EVALUATION.md) | JSON validity, field F1 |
