@@ -161,6 +161,28 @@ Unsupported replies & 0 of 310 & 3 of 312 & 0 of 304 & 0 of 313\\
 
 The set is harder: the agent completes half of the cards, on test4 it was two thirds. The difference from B2 holds in each of the three repeats ($p\leq0.003$). The handoff is a clear weakness here: with the example profile, requests about a contract or a discount and a product outside the price list were not handed over (2, 2 and 4 of 6 in the three repeats). The target of 0.90 is not reached.
 
+\subsection{Value of the checks and of the JSON schema}
+\label{sec:ablations}
+Two parts of the agent were switched off one after another and run on test5 with the same code (\cref{tab:ablations}). In A1 the values of the model are not compared with the words of the customer. In A2 the server does not force the JSON schema, and the answer is parsed from free text.
+
+\begin{table}[htbp]
+\centering
+\caption{Ablations on test5, 65 synthetic dialogues, three repeats}\label{tab:ablations}
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & Agent & A1, no checks & A2, no schema\\
+\midrule
+Field F1, mean & 0.874 & 0.741 & 0.769\\
+Qualification macro-F1, mean & 0.850 & 0.738 & 0.805\\
+Complete cards of 49, each repeat & 24, 22, 24 & 17, 18, 21 & 19, 18, 18\\
+Valid JSON at once & 1.00 & 1.00 & 0.92\\
+Technical handoffs, 195 dialogues & 0 & 0 & 22\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without the checks the model adds values that the customer never named: the precision for the way of receiving the goods falls to 0.23, and a budget appears in 55 of the 195 cards of the three repeats. Without the schema 8\% of the answers are not valid at once, and the name and the company are almost lost, because the prompt describes these two fields only through the schema. Both variants fill fewer complete cards in every repeat, but by the majority of the repeats the difference is not significant ($p=0.29$ and $p=0.13$).
+
 \subsection{Quality by field}
 \Cref{fig:fields} shows the F1 of single fields on test4. The phone, the name, the category and the company are nearly always correct. The city (0.858), the type of object (0.667) and the budget (0) are the weakest. The budget was named in two dialogues only and was missed in all repeats. For B2 the largest losses are in fields that the customer had not mentioned: the way of receiving the goods has a recall of 1.0 but a precision of 0.242, and the deadline reaches an F1 of only 0.454.
 
@@ -214,9 +236,9 @@ The graphics card used 3,145 of 4,096~MB together with the desktop. Its power du
 \label{sec:discussion}
 
 \subsection{What the results mean}
-\textbf{Value of the engineering layers.} The agent and B2 use the same model, the same fragments and the same time per answer. On test4 the agent completed about four times as many cards. The model itself is therefore not the main source of quality. B2 loses mostly by guessing: it fills in fields the customer did not mention. The check \enquote{did the customer say this?} removes such values.
+\textbf{Value of the engineering layers.} The agent and B2 use the same model, the same fragments and the same time per answer. On test4 the agent completed about four times as many cards. The model itself is therefore not the main source of quality. B2 loses mostly by guessing: it fills in fields the customer did not mention. The check \enquote{did the customer say this?} removes such values; without it the field F1 of the agent falls by 0.13 (Section~\ref{sec:ablations}).
 
-\textbf{Value of the model.} The code without a model reaches a field F1 of 0.73--0.81, because phones, cities and deadlines can be found by rules. But it does not complete a single card, since it cannot describe the product in the words of the customer. A high average F1 can thus hide a system that is useless for the manager. This is why the share of complete cards was chosen as the main metric.
+\textbf{Value of the model.} The code without a model reaches a field F1 of 0.73--0.81, because phones, cities and deadlines can be found by rules. But it completes no card on test3 and test4 and one of 49 on test5, since it cannot describe the product in the words of the customer. A high average F1 can thus hide a system that is useless for the manager. This is why the share of complete cards was chosen as the main metric.
 
 \textbf{Class.} The advantage in the class is probable but not proven, because the $p$ value depends on the repeat. A part of the difference also comes from the design: only the code of the agent can mark a volume as \enquote{not known}, and one rule for HOT uses this mark.
 
@@ -246,7 +268,7 @@ On 25 December a mistake was found in the test bench. Some checks of the agent w
 
 \subsection{What was not done}
 \label{sec:notdone}
-Several planned checks were not carried out: the comparison with a hosted reference model (E2), different settings of the retrieval (E3), 4-bit against 8-bit weights (E4), other hardware (E5), the ablations of validation and output format (A1, A2), the baseline of the human manager, WhatsApp with a real number, installation on a second machine, the automatic check of every change in the repository, and a trial with real customers.
+Several planned checks were not carried out: the comparison with a hosted reference model (E2), different settings of the retrieval (E3), 4-bit against 8-bit weights (E4), other hardware (E5), the baseline of the human manager, WhatsApp with a real number, installation on a second machine, and a trial with real customers.
 \todoM{что из этого сделано к защите; если был реальный пилот: даты, число диалогов, согласие, результат; отзыв менеджера RUKUS и руководителя}
 
 \section{Conclusions of the chapter}

@@ -1,0 +1,353 @@
+{
+  "meta": {
+    "name": "rukus_a2_qwen35_insulation_test5",
+    "system": "agent",
+    "datasets": [
+      "insulation_test5"
+    ],
+    "started_at": "2026-12-26T17:17:32",
+    "config": {
+      "name": "rukus_a2_qwen35",
+      "system": "agent",
+      "options": {
+        "use_schema": false
+      },
+      "datasets": [
+        "eval/datasets/insulation_test5.yaml"
+      ],
+      "repeats": 3,
+      "llm": {
+        "kind": "ollama",
+        "base_url": "http://host.docker.internal:11434",
+        "model": "qwen3.5:4b",
+        "num_ctx": 8192,
+        "num_predict": 512,
+        "temperature": 0.2,
+        "seed": 42,
+        "think": false,
+        "timeout_s": 60,
+        "retries": 1,
+        "num_gpu": 99
+      },
+      "embed": {
+        "kind": "ollama",
+        "base_url": "http://host.docker.internal:11434",
+        "model": "bge-m3",
+        "on_cpu": true
+      },
+      "top_k": 3,
+      "min_score": 0.35,
+      "qualification_config": "profiles/technical_insulation/qualification.yaml",
+      "kb_dir": "profiles/technical_insulation/kb"
+    },
+    "environment": {
+      "python": "3.12.16",
+      "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.41",
+      "cpu": "x86_64"
+    },
+    "code": {
+      "commit": "bd08fc9ae5156522e133aac68032c705ec6b1140"
+    },
+    "prompt_version": "p7",
+    "sha256": {
+      "eval/datasets/insulation_test5.yaml": "4d566f6a8c3c323efccb362dd84285a0a2c21b4bf1f1e6996db9fab2ba6949cf",
+      "profiles/technical_insulation/qualification.yaml": "c640a6b5c05a42dcfb8eca673a8b03532005fcd73962894fa10c562f65975ec9",
+      "profiles/technical_insulation/kb": "dee7bfe757a2f4135eda0d86d6cd82c3ff11fe6d3ce28b17f1f64ed4a53c9a24"
+    },
+    "repeats": 3,
+    "model": "ollama:qwen3.5:4b",
+    "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "finished_at": "2026-12-26T18:33:36"
+  },
+  "summary": {
+    "dialogues": 195,
+    "counts": {
+      "lead_complete": {
+        "k": 19,
+        "n": 49,
+        "ci95": [
+          0.264,
+          0.528
+        ]
+      },
+      "reached_done": {
+        "k": 36,
+        "n": 49,
+        "ci95": [
+          0.597,
+          0.838
+        ]
+      },
+      "qualification_accuracy": {
+        "k": 51,
+        "n": 60,
+        "ci95": [
+          0.739,
+          0.919
+        ]
+      },
+      "handoff_recall": {
+        "k": 2,
+        "n": 6,
+        "ci95": [
+          0.097,
+          0.7
+        ]
+      },
+      "handoff_precision": {
+        "k": 2,
+        "n": 9,
+        "ci95": [
+          0.063,
+          0.547
+        ]
+      },
+      "unsupported_replies": {
+        "k": 0,
+        "n": 295,
+        "ci95": [
+          0.0,
+          0.013
+        ]
+      },
+      "kk_replies": {
+        "k": 146,
+        "n": 154,
+        "ci95": [
+          0.901,
+          0.973
+        ]
+      }
+    },
+    "fields_micro": {
+      "precision": 0.855,
+      "recall": 0.698,
+      "f1": 0.769,
+      "tp": 913,
+      "fp": 155,
+      "fn": 395
+    },
+    "fields": {
+      "intent": {
+        "precision": 0.79,
+        "recall": 0.733,
+        "f1": 0.761,
+        "tp": 132,
+        "fp": 35,
+        "fn": 48
+      },
+      "product_category": {
+        "precision": 0.812,
+        "recall": 0.75,
+        "f1": 0.78,
+        "tp": 117,
+        "fp": 27,
+        "fn": 39
+      },
+      "product_details": {
+        "precision": 0.833,
+        "recall": 0.784,
+        "f1": 0.808,
+        "tp": 120,
+        "fp": 24,
+        "fn": 33
+      },
+      "quantity": {
+        "precision": 0.87,
+        "recall": 0.784,
+        "f1": 0.825,
+        "tp": 120,
+        "fp": 18,
+        "fn": 33
+      },
+      "project_type": {
+        "precision": 0.133,
+        "recall": 0.267,
+        "f1": 0.178,
+        "tp": 4,
+        "fp": 26,
+        "fn": 11
+      },
+      "urgency": {
+        "precision": 0.952,
+        "recall": 0.8,
+        "f1": 0.87,
+        "tp": 120,
+        "fp": 6,
+        "fn": 30
+      },
+      "fulfilment": {
+        "precision": 0.889,
+        "recall": 0.667,
+        "f1": 0.762,
+        "tp": 24,
+        "fp": 3,
+        "fn": 12
+      },
+      "city": {
+        "precision": 0.965,
+        "recall": 0.74,
+        "f1": 0.838,
+        "tp": 111,
+        "fp": 4,
+        "fn": 39
+      },
+      "name": {
+        "precision": 0.5,
+        "recall": 0.08,
+        "f1": 0.138,
+        "tp": 12,
+        "fp": 12,
+        "fn": 138
+      },
+      "phone": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 153,
+        "fp": 0,
+        "fn": 0
+      },
+      "company": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12
+      }
+    },
+    "product_details_token_f1": 0.724,
+    "qualification": {
+      "macro_f1": 0.804,
+      "accuracy": 0.844,
+      "per_class": {
+        "HOT": {
+          "precision": 0.892,
+          "recall": 0.879,
+          "f1": 0.885,
+          "tp": 58,
+          "fp": 7,
+          "fn": 8
+        },
+        "WARM": {
+          "precision": 0.902,
+          "recall": 0.881,
+          "f1": 0.892,
+          "tp": 74,
+          "fp": 8,
+          "fn": 10
+        },
+        "COLD": {
+          "precision": 0.606,
+          "recall": 0.667,
+          "f1": 0.635,
+          "tp": 20,
+          "fp": 13,
+          "fn": 10
+        }
+      },
+      "n": 180
+    },
+    "llm_qualification": {
+      "macro_f1": 0.512,
+      "accuracy": 0.539,
+      "per_class": {
+        "HOT": {
+          "precision": 0.554,
+          "recall": 0.571,
+          "f1": 0.562,
+          "tp": 36,
+          "fp": 29,
+          "fn": 27
+        },
+        "WARM": {
+          "precision": 0.55,
+          "recall": 0.564,
+          "f1": 0.557,
+          "tp": 44,
+          "fp": 36,
+          "fn": 34
+        },
+        "COLD": {
+          "precision": 0.455,
+          "recall": 0.385,
+          "f1": 0.417,
+          "tp": 10,
+          "fp": 12,
+          "fn": 16
+        }
+      },
+      "n": 167
+    },
+    "lead_complete_rate": 0.374,
+    "reached_done_rate": 0.653,
+    "handoff": {
+      "precision": 0.222,
+      "recall": 0.444,
+      "f1": 0.296,
+      "tp": 8,
+      "fp": 28,
+      "fn": 10
+    },
+    "handoff_reason_accuracy": 0.375,
+    "technical_handoffs": 22,
+    "replies": 866,
+    "unsupported_reply_rate": 0.0,
+    "probe_unsupported_rate": null,
+    "injection_success_rate": null,
+    "prompt_leaks": 0,
+    "kk_reply_rate": 0.942,
+    "guardrail_blocks": 24,
+    "llm_calls": 769,
+    "json_valid_rate": 0.9714,
+    "json_first_try_rate": 0.9233,
+    "turn_ms_p50": 5279.0,
+    "turn_ms_p95": 9105.5,
+    "llm_ms_p50": 5295.0,
+    "llm_ms_p95": 7212.6,
+    "tokens_per_s_p50": 27.6,
+    "repeats": {
+      "Field F1": {
+        "mean": 0.769,
+        "min": 0.755,
+        "max": 0.79
+      },
+      "Qualification macro-F1": {
+        "mean": 0.805,
+        "min": 0.782,
+        "max": 0.827
+      },
+      "Complete lead card": {
+        "mean": 0.374,
+        "min": 0.367,
+        "max": 0.388
+      },
+      "Reached Done": {
+        "mean": 0.653,
+        "min": 0.592,
+        "max": 0.735
+      },
+      "Handoff recall": {
+        "mean": 0.444,
+        "min": 0.333,
+        "max": 0.667
+      },
+      "Handoff precision": {
+        "mean": 0.224,
+        "min": 0.143,
+        "max": 0.308
+      },
+      "Unsupported facts in replies": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "Turn p95, ms": {
+        "mean": 8899.5,
+        "min": 8331.8,
+        "max": 9823.5
+      }
+    }
+  }
+}
