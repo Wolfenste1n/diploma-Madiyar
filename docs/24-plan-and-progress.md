@@ -56,14 +56,15 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 40 | Words that call the manager | DIP-61 | Must | FR-08 | Done 28 Dec | 28 Dec | #97 merged |
 | 41 | Questions of customers about materials | DIP-63 | Should | FR-09, NFR-06 | Done 28 Dec | 30 Dec | #98 merged |
 | 42 | Defects found by the review before the release | DIP-66 | Must | NFR-02, FR-08, FR-23 | Done 28 Dec | 5 Jan | #99 merged |
-| 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | In review | 5 Jan | #101 open |
+| 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | Done 28 Dec | 5 Jan | #101 merged |
 | 44 | One state of numbers and figures | DIP-64 | Should | — | In review | 31 Dec | #102 open |
 | 45 | Pages of the manufacturers in the knowledge base, check of statements about fire and temperature | DIP-67 | Should | FR-09 | Open | 6 Jan | — |
 | 46 | The number of sheets is not a second thickness in the card | DIP-68 | Must | FR-06, FR-23 | In review | 28 Dec | #104 open |
+| 47 | Defects found by new dialogues before the demonstration | DIP-69 | Must | FR-06, FR-08, FR-23 | In review | 30 Dec | #NNN open |
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 
-**State of all 68 tasks on 28 December:** 55 done, 3 in review, 7 in progress, 3 open.
+**State of all 69 tasks on 28 December:** 56 done, 3 in review, 7 in progress, 3 open.
 
 ### PA3 priority subset
 

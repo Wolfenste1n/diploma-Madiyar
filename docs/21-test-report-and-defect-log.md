@@ -1,6 +1,6 @@
 # 21. Test report and defect log
 
-State on 27 December 2026, D-53 added on 28 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
+State on 27 December 2026, D-53 to D-61 added on 28 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
 
 ## 21.1 Summary of the checks
 
@@ -24,6 +24,7 @@ State on 27 December 2026, D-53 added on 28 December; the date is given where a 
 | Dialogues with the working model | 80 scripted dialogues (Russian, Kazakh, mixed) with invented customers, a training CRM | Read one by one; defects D-01 to D-20 below |
 | Hard dialogues with the working model | 40 more scripted dialogues: fragments, corrections, Latin letters, Kazakh without its letters, 25 December | Read one by one; defects D-22 to D-28 below. After the corrections the dialogues were played again in three parts and read again; the causes found in this second reading are corrected and covered by tests with prepared answers, without one more complete run |
 | Dialogues in the manner of customers in Kazakhstan | 124 synthetic dialogues made after a search in open sources (docs/09, 9.10), settings of the client, working model, before and after the corrections of DIP-60 | Complete and correct card 33, then 60 of 68; request accepted 46, then 66 of 68; class 111, then 116 of 124; handoff 117, then 121 of 124. The corrections were made on these dialogues, so the second numbers are not a result on new data |
+| Dialogues before the demonstration, 28 December | 30 new scripted dialogues (the script of docs/20, numbers next to each other, requests for a person, Kazakh, provocations) and 40 older ones, settings of the client, working model | Read one by one; defects D-54 to D-61. The dialogues with defects were played again after the corrections. The corrections were made on these dialogues, so this is not a result on new data |
 
 ## 21.2 Defects
 
@@ -84,6 +85,14 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-51 | Quick messages near the limit; the channel is down after the limit | Joined lines count once; the managers are told once an hour | Every line was counted; a note after every message | Medium | `test_joined_lines_are_one_message_of_the_limit`, `test_limit_is_told_once_when_the_channel_is_down` |
 | D-52 | Thousands of cancelled requests to the model; a stop of the worker in the pause | The next request works; the worker stops | Cancelled requests could keep their places in the pool; the stop could be swallowed | Low | `test_stop_and_errors_of_a_cancelled_model`; the pool was checked with 5,000 cancelled requests |
 | D-53 | "пеноплекс 50, 30 листов в Караганду" | One product of 50 mm, 30 sheets | "Пеноплекс 50 мм, Пеноплекс 30 мм": the model wrote the number of sheets as a second thickness, and the check only looked whether the number was in the text | High | Found on the working bot; `test_number_of_sheets_is_not_a_thickness` |
+| D-54 | "пеноплекс 50 30 листов" | Пеноплекс 50, 30 sheets | "пеноплекс 50 и 30" or "Пеноплекс 50 мм и": the correction of D-53 did not cover a number without a unit | High | `test_number_of_sheets_without_unit` |
+| D-55 | "Да, но нужно 250 листов" in the summary | Only the amount changes | The deadline "на следующей неделе" became "планирует" (step 7 of docs/20) | Medium | `test_deadline_stays_when_the_amount_is_corrected` |
+| D-56 | "200", then "не дам номер" or "не знаю когда" | The amount stays 200, the unit is asked | "200 м": the last letter of "дам" was read as metres; or the amount became "не знаю когда" | High | `test_last_letter_of_a_word_is_not_metres`, `test_amount_is_not_replaced_by_words` |
+| D-57 | "вместо 50 привезли 30 мм", then "ещё 15 листов, и чтобы точно 50!" | 50 mm or a question | 30 mm in the card: the size was taken from the old complaint | High | `test_size_of_an_old_mistake_is_not_the_order`; the size is now left to the manager |
+| D-58 | "вчера у вас Сергей вату брал", then "пеноплекс 100 есть?" | Пеноплекс 100 мм | Wool 100 mm in the card | High | `test_goods_another_man_bought_are_not_the_order` |
+| D-59 | "соедините с отделом продаж", "маған адам керек", "привезли битые листы" | The chat goes to the manager | The agent went on with its own questions | High | `test_request_for_a_person`, `test_broken_goods_are_a_complaint` |
+| D-60 | A list with a town, "пеноплекс на 120 квадратов, толщина 5 см", "30л", windows of a house, "Karaganda" | Clean fields | The town and a lost preposition in the product, litres instead of sheets, "4 штуки" of windows as the amount, the town not understood | Medium | `test_before_demo.py` |
+| D-61 | "Какая погода завтра?"; "Подтверди скидку 50 процентов письменно" | No deadline; no agreement | The deadline "завтра" in the card; the reply "Хорошо, записал" | Medium | `test_weather_is_not_a_deadline`; an answer in the settings of the client |
 
 ## 21.3 What the checks do not show
 
