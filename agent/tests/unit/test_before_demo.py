@@ -95,3 +95,37 @@ async def test_weather_is_not_a_deadline(seller: Shop) -> None:  # noqa: F811
 def test_town_in_latin_letters(seller: Shop) -> None:  # noqa: F811
     rules = seller[0].rules
     assert rules.city_in("20 sheets, Karaganda") == "Караганда" and rules.city_in("Karaganda or Astana") == ""
+
+
+async def test_size_of_an_old_mistake_is_not_the_order(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Извините.", intent="other"),
+                   make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм", quantity="15 листов")]
+    await say(c, "Вы мне в ноябре вместо 50 привезли 30 мм")
+    r = await say(c, "мне ещё 15 листов надо, и чтобы точно 50!")
+    assert "30" not in str(r.fields["product_details"]) and r.fields["quantity"] == "15 листов"
+
+
+async def test_goods_another_man_bought_are_not_the_order(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Понял.", intent="other", product_category="stone_wool", product_details="вату"),
+                   make_output("Есть.", intent="availability", product_category="xps", product_details="пеноплекс 100 мм")]
+    await say(c, "вчера у вас Сергей вату брал")
+    r = await say(c, "пеноплекс 100 есть?")
+    assert r.fields["product_category"] == "xps" and "вату" not in r.fields["product_details"]
+
+
+async def test_question_about_another_product_keeps_the_order(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="xps", product_details="пеноплекс 50 мм"),
+                   make_output("Есть.", intent="availability", product_category="stone_wool", product_details="вата")]
+    await say(c, "нужен пеноплекс 50 мм")
+    assert (await say(c, "а вата есть?")).fields["product_category"] == "xps"
+
+
+async def test_windows_are_not_the_amount(seller: Shop) -> None:  # noqa: F811
+    c, llm = seller
+    llm.answers = [make_output("Принял.", intent="buy", product_category="stone_wool", product_details="вата 100 мм", quantity="дом 10 на 8, высота стен 3 метра"),
+                   make_output("Понял.", intent="buy", product_category="stone_wool", product_details="вата 100 мм", quantity="4 штуки")]
+    first = (await say(c, "вата 100 мм, дом 10 на 8, высота стен 3 метра")).fields["quantity"]
+    assert first and (await say(c, "окна 4 штуки полтора на полтора и дверь")).fields["quantity"] == first

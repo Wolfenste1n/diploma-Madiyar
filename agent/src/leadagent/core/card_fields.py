@@ -127,7 +127,7 @@ class CardFields:
             fields["phone"] = m.phone  # the model may copy an older number from the history
             res.flags.append("phone_from_text")
         if self.options.use_validation:
-            self._tidy_amounts(fields, before, m.texts, res)
+            self._tidy_amounts(fields, before, m.texts, res, m.text)
         if self.options.use_state_machine:
             self._read_details(fields, before, m, res)
             self._read_list(fields, before, m, res)
@@ -198,7 +198,8 @@ class CardFields:
             # with the most keywords in what the customer wrote wins over a category with fewer or none.
             fields["product_category"] = cat
             res.flags.append("cue:product_category")
-        if ("?" in m.text and before.get("product_category") not in (None, "", "other") and before.get("product_details")
+        ordered = any(self.rules.category_hits(x).get(str(before.get("product_category"))) and not _PAST_RE.search(x) for x in m.texts if x not in (m.text, m.fixed))
+        if ("?" in m.text and ordered and before.get("product_category") not in (None, "", "other") and before.get("product_details")
                 and fields.get("product_category") != before["product_category"] and not re.search(r"(?i)тогда|давайте|беру|возьм|лучше|онда|алайын", m.text)):
             fields["product_category"], fields["product_details"] = before["product_category"], before["product_details"]
             res.flags.append("asked_about_another")  # "а рубероида пол-рулона отрежете?" does not change the order
@@ -255,6 +256,8 @@ class CardFields:
         if weight and not m.correcting and re.search(r"(?i)\d\s*(?:вед[её]р|ведр|шелек|банк|мешк|рулон|пач|шт|канистр|баллон)", str(before.get("quantity") or "")):
             fields["quantity"] = before["quantity"]  # "20 кг болса" after "5 шелек": the size of one bucket, not the amount
             res.flags.append("pack_size")
+        if before.get("quantity") and re.search(r"(?i)(?<!\w)(?:окн[оа]|окон|двер[ьеи]|терезе|есік)", m.text) and not self.rules.category_hits(m.fixed):
+            fields["quantity"] = before["quantity"]  # "окна 4 штуки" after the sides of the house
         if before.get("quantity") and re.search(r"(?i)парти(?:ями|и)\s+по", m.text):
             fields["quantity"] = before["quantity"]  # "тремя партиями по 500" is how to deliver, not how much
         if re.search(r"(?i)точнее|вернее|дәлірек", m.text) and (qty := self.rules.quantity_in(m.text)):
@@ -674,7 +677,7 @@ class CardFields:
         return best[0] if len(best) == 1 else ""
 
     def _tidy_amounts(self, fields: dict[str, Any], before: dict[str, Any], customer_texts: list[str],
-                      res: TurnResult) -> None:
+                      res: TurnResult, now: str = "") -> None:
         """Keep "what is needed" and the amount apart and in the customer's own words.
 
         - "сто метров" -> "100 метров"; a bare "60" gets the unit the customer wrote next to it;
@@ -761,7 +764,7 @@ class CardFields:
                 elif not det:
                     # "ф22/13 нужно 50м": no product word, but the size is the customer's own.
                     det = (self._product_phrase(low, str(fields.get("product_category") or ""))
-                           or ", ".join(dict.fromkeys(" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(joined))))
+                           or ", ".join(dict.fromkeys(" ".join(m.group(0).split()) for m in _SIZE_RE.finditer(now))))  # not "вместо 50 привезли 30 мм" said before
                 res.flags.append("details_product_invented")
             det = re.sub(r"(?i)(?<!\w)(?:барма|бар\s+ма|есть\s*\?|почем|почём|қанша\s+тұрады|алайын|аламын|аламыз)(?!\w)", " ", _NEED_WORDS_RE.sub(" ", det))
             # Words the customer never wrote ("Основа", "парапетная") are taken out; his own stay.
@@ -838,7 +841,7 @@ class CardFields:
             res.flags.append("details_from_words")
         elif not any(re.search(p, new.lower()) for pats in self.rules.category_keywords.values() for p in pats):
             product = self._product_word(" ".join(customer_texts).lower(), category)
-            if product:
+            if product and product.lower() not in new.lower():
                 fields["product_details"] = f"{product[:1].upper()}{product[1:]}, {new}"
                 res.flags.append("details_product_added")
 
