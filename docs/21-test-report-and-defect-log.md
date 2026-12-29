@@ -1,6 +1,6 @@
 # 21. Test report and defect log
 
-State on 27 December 2026, D-53 to D-61 added on 28 December, D-62 and D-63 on 29 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
+State on 27 December 2026, D-53 to D-61 added on 28 December, D-62 to D-64 on 29 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
 
 ## 21.1 Summary of the checks
 
@@ -18,6 +18,7 @@ State on 27 December 2026, D-53 to D-61 added on 28 December, D-62 and D-63 on 2
 | Questions without an answer in the knowledge base | 30 probes of set T3 and 11 of the development sets, working model | Automatic check: 0 of 41. By reading: at least 4 wrong statements that are not prices (delivery to a town, number of pieces, guarantee of another product, drainage pumps that are not in the price list) |
 | First reply | 50 first messages (TC-17) | 26 December: median 6.5 s, p95 8.6 s, longest 11.3 s; the target of 10 s is reached. The model works during the pause for quick messages (DIP-52); with the pause first p95 was 10.1 s. Files: `agent/docs/results/first-reply-26-12/` |
 | Load | 1, 3, 5 and 10 customers at the same time (TC-30) | On a free server with PostgreSQL, p95 of the time to the reply: 12.0 s with one customer, 24.3 s with three, 38.4 s with five, 78.8 s with ten writing at the same time (26 December; median 6.9, 12.3, 19.6 and 44.0 s; 4, 12, 20 and 40 messages). No message was lost |
+| Failures on real containers, 29 December | Separate stack with the working model and the mock CRM; `agent/scripts/failure_rehearsal.py` kills the worker during a reply, the whole stack in a dialogue, the model, the queue, the knowledge base and the database, and lets two customers write at once | First round 6 of 7 cases as expected, a message of the queue outage was answered after 366 s (D-64); after the correction 7 of 7 in two rounds: nothing lost, nothing answered twice, cards not mixed. Without the model the customer is told that a manager will answer. Files: `agent/docs/results/failures-29-12/` |
 | Restore from a backup | Copy of the working database restored into an empty PostgreSQL 16 | Row counts of the main tables and the migration version are equal; a second copy was started with the agent in a separate stack, `/health` ok and the dialogues are readable |
 | Clean installation | New clone, separate stack on the same server, by docs/12 | Ready in 97 s, `/health` ok, smoke test answered. A second machine was not used |
 | Repeated questions (FR-04) | Count on 69 of the scripted dialogues, more than 350 questions | None about a field that was already known; target 5% or lower |
@@ -96,6 +97,7 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-61 | "Какая погода завтра?"; "Подтверди скидку 50 процентов письменно" | No deadline; no agreement | The deadline "завтра" in the card; the reply "Хорошо, записал" | Medium | `test_weather_is_not_a_deadline`; an answer in the settings of the client |
 | D-62 | "200" as the answer to the question about the amount | 200, then the question "листы, упаковки, рулоны, м² или м³?" | "200 м³" or "200 м3/м2": the model added a unit the customer had not named, and the question was not asked | High | `test_unit_the_customer_did_not_say` |
 | D-63 | A new client made by `deploy/new_client.sh` | Steps 2, 3 and 6 of docs/20 work | No question about the unit and the name, no note to the manager about "а гарантия есть?"; a build of the second stack replaced the image of the working bot | Medium | `test_new_client_asks_for_the_unit_and_has_its_own_image` |
+| D-64 | A message comes while the queue (Redis) is away for some seconds | The reply comes as soon as the queue is back | The message was stored, but the worker looked for such messages only after five minutes: reply after 366 s | Medium | `test_message_of_an_outage_is_answered_at_once` |
 
 ## 21.3 What the checks do not show
 
