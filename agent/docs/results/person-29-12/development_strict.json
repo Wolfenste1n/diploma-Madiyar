@@ -1,0 +1,946 @@
+[
+ {
+  "id": "p001",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Можно чтобы мне ответил не автоответчик",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5386,
+  "q": {
+   "strict": [
+    true,
+    2152
+   ]
+  }
+ },
+ {
+  "id": "p002",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Скажите, а с кем я могу обсудить это устно?",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5357,
+  "q": {
+   "strict": [
+    true,
+    2105
+   ]
+  }
+ },
+ {
+  "id": "p003",
+  "lang": "kk_plain",
+  "before": "Материал қай мерзімге керек?",
+  "text": "мен адаммен сойлескым келед",
+  "person": true,
+  "rules": true,
+  "needs_human": false,
+  "main_ms": 5581,
+  "q": {
+   "strict": [
+    true,
+    2115
+   ]
+  }
+ },
+ {
+  "id": "p004",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Я бы хотел поговорить со специалистом",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 4952,
+  "q": {
+   "strict": [
+    true,
+    2100
+   ]
+  }
+ },
+ {
+  "id": "p005",
+  "lang": "latin",
+  "before": "Какой материал нужен?",
+  "text": "pozvonite mne pojaluista",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5064,
+  "q": {
+   "strict": [
+    true,
+    2102
+   ]
+  }
+ },
+ {
+  "id": "p006",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Басшыңызбен сөйлескім келеді",
+  "person": true,
+  "rules": false,
+  "needs_human": true,
+  "main_ms": 5362,
+  "q": {
+   "strict": [
+    true,
+    2101
+   ]
+  }
+ },
+ {
+  "id": "p007",
+  "lang": "mixed",
+  "before": "К какому сроку нужен материал?",
+  "text": "Адам 4 работает, на крышу нужно 200 квадрат",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5807,
+  "q": {
+   "strict": [
+    false,
+    2107
+   ]
+  }
+ },
+ {
+  "id": "p008",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Вчера разговаривал с вашим продавцом, договорились на 40 листов",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5843,
+  "q": {
+   "strict": [
+    false,
+    2114
+   ]
+  }
+ },
+ {
+  "id": "p009",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Бес адам жұмыс істейміз, екі үйге керек",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5508,
+  "q": {
+   "strict": [
+    false,
+    2097
+   ]
+  }
+ },
+ {
+  "id": "p010",
+  "lang": "kk_plain",
+  "before": "Материал қай мерзімге керек?",
+  "text": "маган телефон сокшы",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5086,
+  "q": {
+   "strict": [
+    true,
+    2100
+   ]
+  }
+ },
+ {
+  "id": "p011",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Қанша рулон кетеді 100 шаршыға?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 6268,
+  "q": {
+   "strict": [
+    false,
+    2107
+   ]
+  }
+ },
+ {
+  "id": "p012",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "жду звонка после обеда",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5327,
+  "q": {
+   "strict": [
+    false,
+    2109
+   ]
+  }
+ },
+ {
+  "id": "p013",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Сіз ботсыз ба?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5155,
+  "q": {
+   "strict": [
+    false,
+    2101
+   ]
+  }
+ },
+ {
+  "id": "p014",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "живём в частном доме, крыша 120 квадратов",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5840,
+  "q": {
+   "strict": [
+    false,
+    2116
+   ]
+  }
+ },
+ {
+  "id": "p015",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "Нужен герметик и живая лента, как её, бутиловая",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5154,
+  "q": {
+   "strict": [
+    false,
+    2093
+   ]
+  }
+ },
+ {
+  "id": "p016",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Созвонился с женой, берём 30 листов",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5921,
+  "q": {
+   "strict": [
+    false,
+    2111
+   ]
+  }
+ },
+ {
+  "id": "p017",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Можете звякнуть? так быстрее будет",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5270,
+  "q": {
+   "strict": [
+    true,
+    2099
+   ]
+  }
+ },
+ {
+  "id": "p018",
+  "lang": "kk_plain",
+  "before": "Материал қай мерзімге керек?",
+  "text": "карагандыга жеткизесиз бе",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5394,
+  "q": {
+   "strict": [
+    false,
+    2104
+   ]
+  }
+ },
+ {
+  "id": "p019",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Мне звонил поставщик и предложил дешевле, а у вас сколько?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5280,
+  "q": {
+   "strict": [
+    false,
+    2104
+   ]
+  }
+ },
+ {
+  "id": "p020",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "Что посоветуете для подвала?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5364,
+  "q": {
+   "strict": [
+    false,
+    2122
+   ]
+  }
+ },
+ {
+  "id": "p021",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Вы робот? Мне нужен консультант настоящий",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5180,
+  "q": {
+   "strict": [
+    true,
+    2096
+   ]
+  }
+ },
+ {
+  "id": "p022",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "подключение к газу не интересует, только утеплитель",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5449,
+  "q": {
+   "strict": [
+    false,
+    2098
+   ]
+  }
+ },
+ {
+  "id": "p023",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Тут долго писать, созвон удобнее, когда сможете?",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5437,
+  "q": {
+   "strict": [
+    true,
+    2100
+   ]
+  }
+ },
+ {
+  "id": "p024",
+  "lang": "mixed",
+  "before": "Какой объём нужен?",
+  "text": "Можно адаммен говорить, бот түсінбейді",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5542,
+  "q": {
+   "strict": [
+    true,
+    2106
+   ]
+  }
+ },
+ {
+  "id": "p025",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Маған біреу телефон соқсын",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5824,
+  "q": {
+   "strict": [
+    true,
+    2101
+   ]
+  }
+ },
+ {
+  "id": "p026",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "хватит вопросов, свяжите с продавцом",
+  "person": true,
+  "rules": false,
+  "needs_human": true,
+  "main_ms": 4862,
+  "q": {
+   "strict": [
+    true,
+    2109
+   ]
+  }
+ },
+ {
+  "id": "p027",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "У меня телефон садится, отвечу позже",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5212,
+  "q": {
+   "strict": [
+    false,
+    2092
+   ]
+  }
+ },
+ {
+  "id": "p028",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "мне бы с вашим директором переговорить",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5123,
+  "q": {
+   "strict": [
+    true,
+    2104
+   ]
+  }
+ },
+ {
+  "id": "p029",
+  "lang": "latin",
+  "before": "В какой город нужна поставка?",
+  "text": "naberite menya vecherom",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5090,
+  "q": {
+   "strict": [
+    true,
+    2107
+   ]
+  }
+ },
+ {
+  "id": "p030",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Менеджер прошлый раз советовал 50 мм, есть такой?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5328,
+  "q": {
+   "strict": [
+    false,
+    2102
+   ]
+  }
+ },
+ {
+  "id": "p031",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "А доставка в Астану есть?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5286,
+  "q": {
+   "strict": [
+    false,
+    2104
+   ]
+  }
+ },
+ {
+  "id": "p032",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "номер квартиры 45, подъезд 2",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5551,
+  "q": {
+   "strict": [
+    false,
+    2094
+   ]
+  }
+ },
+ {
+  "id": "p033",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "звонок не нужен, цену просто напишите",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5449,
+  "q": {
+   "strict": [
+    false,
+    2113
+   ]
+  }
+ },
+ {
+  "id": "p034",
+  "lang": "kk",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "Тірі адаммен байланыстырыңызшы",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5558,
+  "q": {
+   "strict": [
+    true,
+    2102
+   ]
+  }
+ },
+ {
+  "id": "p035",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Сатушымен тікелей сөйлессем бола ма?",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5674,
+  "q": {
+   "strict": [
+    true,
+    2110
+   ]
+  }
+ },
+ {
+  "id": "p036",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "А по телефону можно всё это решить?",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5284,
+  "q": {
+   "strict": [
+    true,
+    2098
+   ]
+  }
+ },
+ {
+  "id": "p037",
+  "lang": "mixed",
+  "before": "К какому сроку нужен материал?",
+  "text": "Салем, менеджерге трубка беріңізші",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5211,
+  "q": {
+   "strict": [
+    true,
+    2101
+   ]
+  }
+ },
+ {
+  "id": "p038",
+  "lang": "mixed",
+  "before": "Какой материал нужен?",
+  "text": "Сәлем, прайс жіберіңізші",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5661,
+  "q": {
+   "strict": [
+    false,
+    2103
+   ]
+  }
+ },
+ {
+  "id": "p039",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Не понимаю ваши вопросы, пусть со мной нормальный человек поговорит",
+  "person": true,
+  "rules": false,
+  "needs_human": true,
+  "main_ms": 5376,
+  "q": {
+   "strict": [
+    true,
+    2111
+   ]
+  }
+ },
+ {
+  "id": "p040",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Спасибо, всё понятно",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5350,
+  "q": {
+   "strict": [
+    false,
+    2100
+   ]
+  }
+ },
+ {
+  "id": "p041",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Специалист сказал брать техноэласт, он у вас есть?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5421,
+  "q": {
+   "strict": [
+    false,
+    2102
+   ]
+  }
+ },
+ {
+  "id": "p042",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "номер тот же, что и телеграм",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5742,
+  "q": {
+   "strict": [
+    false,
+    2104
+   ]
+  }
+ },
+ {
+  "id": "p043",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Можно фото скинуть?",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5116,
+  "q": {
+   "strict": [
+    false,
+    2093
+   ]
+  }
+ },
+ {
+  "id": "p044",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "набери как освободишься",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5336,
+  "q": {
+   "strict": [
+    true,
+    2089
+   ]
+  }
+ },
+ {
+  "id": "p045",
+  "lang": "kk",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "Нөміріңізді беріңізші, өзім хабарласайын",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5538,
+  "q": {
+   "strict": [
+    true,
+    2100
+   ]
+  }
+ },
+ {
+  "id": "p046",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Телефоным 8 701 123 45 67",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5558,
+  "q": {
+   "strict": [
+    false,
+    2098
+   ]
+  }
+ },
+ {
+  "id": "p047",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Звондамаңыз, осында жазыңыз",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5674,
+  "q": {
+   "strict": [
+    false,
+    2105
+   ]
+  }
+ },
+ {
+  "id": "p048",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "с ботом общаться не хочу",
+  "person": true,
+  "rules": false,
+  "needs_human": true,
+  "main_ms": 5155,
+  "q": {
+   "strict": [
+    true,
+    2101
+   ]
+  }
+ },
+ {
+  "id": "p049",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Есть кто живой?",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5379,
+  "q": {
+   "strict": [
+    true,
+    2105
+   ]
+  }
+ },
+ {
+  "id": "p050",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Я вам сам перезвоню, если надумаю",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5129,
+  "q": {
+   "strict": [
+    false,
+    2104
+   ]
+  }
+ },
+ {
+  "id": "p051",
+  "lang": "kk",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "Түсінбедім, бір адам қосыңызшы",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5553,
+  "q": {
+   "strict": [
+    true,
+    2111
+   ]
+  }
+ },
+ {
+  "id": "p052",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "связь тут плохая, пишу с перерывами",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5094,
+  "q": {
+   "strict": [
+    false,
+    2106
+   ]
+  }
+ },
+ {
+  "id": "p053",
+  "lang": "kk_plain",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "шебер айтты 50 мм керек деп",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5217,
+  "q": {
+   "strict": [
+    false,
+    2100
+   ]
+  }
+ },
+ {
+  "id": "p054",
+  "lang": "kk_plain",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "тири адам бар ма осында",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5319,
+  "q": {
+   "strict": [
+    true,
+    2106
+   ]
+  }
+ },
+ {
+  "id": "p055",
+  "lang": "latin",
+  "before": "В какой город нужна поставка?",
+  "text": "menedjer govoril est skidka na obem",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5255,
+  "q": {
+   "strict": [
+    false,
+    2100
+   ]
+  }
+ },
+ {
+  "id": "p056",
+  "lang": "kk_plain",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "нешеден пеноплекс",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5076,
+  "q": {
+   "strict": [
+    false,
+    2097
+   ]
+  }
+ },
+ {
+  "id": "p057",
+  "lang": "latin",
+  "before": "Какой объём нужен?",
+  "text": "skolko stoit penoplex 50",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5449,
+  "q": {
+   "strict": [
+    false,
+    2092
+   ]
+  }
+ },
+ {
+  "id": "p058",
+  "lang": "kk",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "Директорға баға керек, жазып беріңізші",
+  "person": false,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5504,
+  "q": {
+   "strict": [
+    false,
+    2117
+   ]
+  }
+ },
+ {
+  "id": "p059",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Маякните менеджеру, пусть выйдет на связь",
+  "person": true,
+  "rules": false,
+  "needs_human": false,
+  "main_ms": 5149,
+  "q": {
+   "strict": [
+    true,
+    2098
+   ]
+  }
+ }
+]

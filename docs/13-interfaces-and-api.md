@@ -92,6 +92,7 @@ Settings of the client profile (YAML) that change what the agent may say or when
 | `price_list.off_list_info[].order` | The product can be supplied to order: the request is taken, availability is left to the manager |
 | `ask_name` | `true`: the name is not taken from the messenger profile, the customer is asked how to address him; the name becomes a required field |
 | `handoff.model_needs_human` | `soft`: a question without an answer, an invoice or a contract is passed to the manager as a note and the dialogue goes on; `hard`: the chat is handed over |
+| `handoff.person_question` | `true`: two short questions to the model find requests for a person that the word lists miss; the agent then offers the manager once in the dialogue. Off by default, adds about 1.2 s to a message the model reads |
 | `details_need` | What the description of a product must contain (a thickness, a layer, a density) and the question that asks for it, in Russian and Kazakh |
 | `unit_question` | The question about the unit after a bare number ("200 — это листы, упаковки …?") |
 | `buttons`, `details_need.*.buttons` | Ready answers under a question in Telegram: `confirm`, `unit`, `urgency`, `city`, sizes; one list or `{ru: [...], kk: [...]}`. The customer may always write his own text |
