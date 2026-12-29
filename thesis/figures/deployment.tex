@@ -2,9 +2,9 @@
 \node[b] (tp) at (0,0) {telegram (poller)};
 \node[b] (wk) at (0,-1.7) {worker};
 \node[b] (api) at (0,-3.4) {api, port 8000\\(local only)};
-\node[store,font=\scriptsize] (red) at (4.4,0) {Redis 7};
+\node[store,font=\scriptsize] (red) at (4.4,0) {Redis 7.4};
 \node[store,font=\scriptsize] (pg) at (4.4,-1.7) {PostgreSQL 16};
-\node[store,font=\scriptsize] (qd) at (4.4,-3.4) {Qdrant 1.20};
+\node[store,font=\scriptsize] (qd) at (4.4,-3.4) {Qdrant 1.21};
 \begin{scope}[on background layer]
 \node[zonebox,fill=white,fit=(tp)(api)(red)(qd),label={[font=\scriptsize\itshape]above:Docker Compose}] (dc) {};
 \end{scope}

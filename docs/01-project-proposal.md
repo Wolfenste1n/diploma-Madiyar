@@ -70,7 +70,7 @@ The work goes in two iterations. The state is that of 25 December 2026:
 | CRM | Bitrix24 lead or deal created and updated during the dialogue, stage by the state of the dialogue; mock CRM for tests: done on a demo portal | Stages agreed with the client on his own portal |
 | Handoff | On request, complaint, file or error; the agent stays silent after the handoff; manager commands in Telegram: done | Silence also when the manager replies from the WhatsApp Business app |
 | Reliability | Repeated deliveries of the same message are ignored; several clients on one server: done | Measured with several customers at once and with real traffic |
-| Evaluation | Local models compared (E1, in progress), agent against B1 and B2 on the same dialogues, security probes: done on synthetic data | E2–E5, ablations, real dialogues if the client agrees |
+| Evaluation | Local models compared (E1, in progress), agent against B1 and B2 on the same dialogues, security probes: done on synthetic data | E2, E4, E5, real dialogues if the client agrees; A1, A2 and E3 are done |
 | Demonstration | One lead in Telegram from the first message to the card in Bitrix24 | The same in WhatsApp |
 
 ## 1.7 Engineering complexity and realism of the scope

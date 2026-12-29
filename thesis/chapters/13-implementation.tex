@@ -151,7 +151,7 @@ The patterns must not be too wide. \enquote{The manager advised me last time} co
 \section{Knowledge base and prices}
 \label{sec:rag}
 
-The question of the customer is turned into a vector by the model bge-m3, which runs on the processor so that the memory of the graphics card stays free for the language model. Qdrant returns the three nearest fragments. Fragments with a similarity below 0.35 are dropped; then the prompt says that there is no data on this question. The numbers three and 0.35 were chosen by experience; an experiment with other values is planned (E3) but has not been run.
+The question of the customer is turned into a vector by the model bge-m3, which runs on the processor so that the memory of the graphics card stays free for the language model. Qdrant returns the three nearest fragments. Fragments with a similarity below 0.35 are dropped; then the prompt says that there is no data on this question. The numbers three and 0.35 were first chosen by experience; the experiment in Section~\ref{sec:e3} did not give a reason to change them.
 
 A price list line or an answer from the FAQ is one fragment. An update never changes the working collection: a new one is built, control questions are asked, and only then the alias is switched (\cref{fig:kb}).
 
@@ -167,7 +167,7 @@ Before a text of the model is sent, the function \code{check\_reply} compares it
   \item a word from a list of promises (free, discount, guarantee) that the evidence does not contain, or a promise of stock or delivery;
   \item parts of the instructions or the secret mark of the session.
 \end{itemize}
-A blocked reply is replaced by \enquote{the manager will clarify} and the next question. Unknown links are removed. In the last evaluation run the filter blocked 22 replies of the agent in 135 dialogues.
+A blocked reply is replaced by \enquote{the manager will clarify} and the next question. Unknown links are removed. In the evaluation runs the filter blocked 22 replies of the agent on test4 (135 played dialogues) and 22 on test5 (195).
 
 The filter has a clear limit. It finds only what it has a pattern for. The sentence \enquote{this wool is safe for children} contains no number and no word from the list. Such statements are reduced by short answers, by prepared texts for frequent questions and, in the pilot profile, by the rule that a Kazakh question without a prepared answer goes to the manager. They are not excluded, and Section~\ref{sec:safety-results} gives examples.
 
@@ -177,7 +177,7 @@ The filter has a clear limit. It finds only what it has a pattern for. The sente
 \subsection{Telegram and WhatsApp}
 The Telegram adapter asks for updates by long polling and saves the number of the last processed update. The customer may use buttons with ready answers, for example sizes or \enquote{yes, all correct}, but he can always write in his own words. The manager works in the same bot with commands: \code{/list} shows waiting chats, \code{/r} answers a customer, \code{/release} gives a chat back to the agent and \code{/delete} erases the data of a customer. The customer has the command \code{/delete} too. A manager logs in with a code of at least eight characters; the number of attempts is limited.
 
-The WhatsApp adapter receives a webhook, checks its signature (HMAC-SHA256) and uses the same intake. Free text is allowed only within 24 hours after the last message of the customer \cite{meta2026}, and the reminder job respects this. When the manager answers from the WhatsApp Business application, the agent becomes silent. The adapter has been tested only with a fake server. A real number has not been connected.
+The WhatsApp adapter receives a webhook, checks its signature (HMAC-SHA256) and uses the same intake. Free text is allowed only within 24 hours after the last message of the customer \cite{metasend2026}, and the reminder job respects this. When the manager answers from the WhatsApp Business application, the agent becomes silent. The adapter has been tested only with a fake server. A real number has not been connected.
 
 \subsection{Bitrix24}
 Bitrix24 can work with leads or, in the simple mode, only with deals. The adapter supports both and can ask the portal for its mode. The card appears with the first useful message and is updated after every message. One command (\code{leadagent bitrix-setup}) creates the fields of the request, names the stages and sets the layout of the card.
@@ -236,7 +236,8 @@ Threat & Measure\\
 \midrule
 Prompt injection, leak of instructions & no tools for the model; marked customer text; secret mark in the prompt; filter of replies\\
 Access from outside & storage publishes no ports; the API listens on 127.0.0.1; administration through a private network\\
-Foreign access to admin functions & token compared in constant time; in production a weak token stops the start\\
+Unauthorised access to admin functions & token compared in constant time; in production a weak token stops the start; three wrong codes or tokens in an hour are reported to the managers\\
+One customer keeps the model busy & at most 60 messages in an hour, then a person is called\\
 False webhook & signature is checked before the content is read\\
 Secrets in the repository & only an example of the settings is stored; the history is scanned\\
 Personal data kept too long & automatic deletion after 90 and 365 days; the command \code{/delete}\\
@@ -245,12 +246,12 @@ Changed model & the digest of the model is stored in every trace and compared wi
 \end{tabularx}
 \end{table}
 
-A request to delete the data in the customer's own words, for example \foreignlanguage{russian}{\enquote{Удалите, пожалуйста, мои данные}}, calls the manager; the common forms are covered by a test (TC-33). Two gaps remain. All administrators share one token without roles, and there is no limit on the number of messages from one customer.
+A request to delete the data in the customer's own words, for example \foreignlanguage{russian}{\enquote{Удалите, пожалуйста, мои данные}}, calls the manager; the common forms are covered by a test (TC-33). Two gaps remain. All administrators share one token without roles, and the limit of messages counts one customer, so several accounts together can still keep the graphics card busy.
 
 \section{Installation and operation}
 \label{sec:deploy}
 
-The system is started with Docker Compose. One image is used for the API, the worker, the Telegram poller and the database migration. The storage services are PostgreSQL 16, Redis 7 and Qdrant 1.20. Ollama runs on the host. The steps are given in Appendix~\ref{app:install}. Several clients can work on one server: each gets its own containers, database and settings, while the model is shared.
+The system is started with Docker Compose. One image is used for the API, the worker, the Telegram poller and the database migration. The storage services are PostgreSQL 16, Redis 7.4 and Qdrant 1.21. Ollama runs on the host. The steps are given in Appendix~\ref{app:install}. Several clients can work on one server: each gets its own containers, database and settings, while the model is shared.
 
 The health page shows the state of the database, the queue, the model and the knowledge base. The database is saved with \code{pg\_dump}, and copies older than 14 days are deleted. The knowledge base is not copied, because it can be built again from the price list.
 

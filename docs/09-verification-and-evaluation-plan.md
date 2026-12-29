@@ -92,7 +92,7 @@ Comparison of the agent with the baselines:
 
 ## 9.8 How the aim will be demonstrated
 
-The aim is shown by metrics measured on labeled dialogues and compared with B1–B3 and the reference R1. Plan: by pre-defense 2, the agent, A0, B1 and B2 measured on a new held-out set with the working model; at the final defense, E2–E5, ablations, the security run, error analysis and the reproducibility check.
+The aim is shown by metrics measured on labeled dialogues and compared with B1–B3 and the reference R1. Done by 27 December 2026: the agent, A0, B1 and B2 on held-out sets with the working model, the ablations A1 and A2, E3 and the security run. Open for the final defense: E2, E4, E5 and the check that another person can repeat the runs.
 
 ## 9.9 Threats to validity
 
@@ -103,14 +103,14 @@ What can make the numbers better or worse than the truth, and what was done abou
 | Construct | The labels of the class follow the written rules of docs/18, and the agent uses the same rules (in the development sets the class is even computed by them) | Accuracy and macro-F1 show how errors in the fields change the class, not agreement with a person | Said next to every number; labels of the client's manager are open |
 | Construct | The check of unsupported facts and the reply filter of the agent use the same patterns | A low value shows that the filter works, not that nothing is invented | Replies to 41 probes were read: at least 4 wrong statements (delivery, amount, guarantee, a product that is not in the list). A blind reading of replies of all systems is open |
 | Construct | B1 and B2 never set the mark "volume unknown", which can make a lead HOT | A part of their lower accuracy comes from the design of the bench | Said in `agent/docs/EVALUATION.md`; the main comparison is the complete card, not the class |
-| Internal | One person wrote the program, the dialogues and the labels | The dialogues may be easier for this agent than for others; the labels may repeat one opinion | test3 and test4 were written before their runs and without looking at the code; second pass over the labels; hash of the file before the run. The second pass was made by the same annotator, so kappa is not reported |
+| Internal | The program, the dialogues and the labels come from the same project; nobody from the client's side took part | The dialogues may be easier for this agent than for others; the labels may repeat one opinion | test3 and test4 were written before their runs and without looking at the code; second pass over the labels; hash of the file before the run. The second pass was not independent, so kappa is not reported for these sets |
 | Internal | Keywords and rules were tuned on the development sets | Numbers on these sets are too high | They are never reported as final |
 | Internal | An error of the bench in B2 (docs/21, D-21) | The first numbers of B2 were wrong in both directions | Corrected, covered by a test, B2 was run again; similar errors in other parts are possible |
 | Internal | Time limit of one model call: 60 s in the bench, 30 s by default in the service (`LLM_TIMEOUT_S`) | A very slow answer counts as correct in the bench and becomes a handoff in the service | Turn p95 was 7.6 s, so the effect on test4 is probably small; it was not measured |
 | Conclusion | Few cases: 34 complete cards, 6 handoffs in test4, 16 and 5 in test3 | Wide intervals; differences in the class and the handoff are not proven | Wilson intervals, exact McNemar test, Holm correction for the three comparisons |
 | Conclusion | Repeats of one dialogue are not independent | Counting them as separate cases would make the intervals too narrow | Intervals use the first repeat only; repeats show the spread |
 | External | All dialogues are synthetic, one line of business, Russian and Kazakh | Real customers may write differently | Real dialogues (T1) need consent; no claim about real traffic is made |
-| External | One graphics card, one quantization, one model for the main comparison | Time and quality may differ elsewhere | E1 compared three models on 16 dialogues; E2 to E5 are open |
+| External | One graphics card, one quantization, one model for the main comparison | Time and quality may differ elsewhere | E1 compared three models on 16 dialogues; E2, E4 and E5 are open |
 | External | Load: replies were measured mostly one after another | With several customers at once the waiting time grows | TC-30 in docs/16 |
 | Reproducibility | The answers of the model are not fully deterministic; the versions of indirect Python packages were not saved | A repeat gives slightly different numbers | Three repeats with a range; model digest, hashes and settings are stored |
 

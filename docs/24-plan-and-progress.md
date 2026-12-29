@@ -1,6 +1,6 @@
 # 24. Plan and progress
 
-State on 26 December 2026, 17:00. All dates of tasks come from YouTrack (project DIP: created, due date, state changes), all dates of pull requests from GitHub, in Astana time (UTC+5). The numbers were read through the API and can be checked there. This is the only document with the plan and the state of tasks; docs/10 refers to it.
+State of the tasks and pull requests on 27 December 2026; the indexes of sections 24.7 and 24.8 were calculated on 26 December and are not changed. All dates of tasks come from YouTrack (project DIP: created, due date, state changes), all dates of pull requests from GitHub, in Astana time (UTC+5). The numbers were read through the API and can be checked there. This is the only document with the plan and the state of tasks; docs/10 refers to it.
 
 **What was not recorded.** Working hours were not logged. This document therefore gives hours only as an estimate and uses tasks, pull requests and commits as evidence of progress. Actual effort and cost variance cannot be calculated.
 
@@ -21,7 +21,7 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 5 | Pilot profile, company field, rules, price list | DIP-26, 29, 31, 32 | Must | FR-04…06, FR-09, FR-10, FR-18 | Done 17–21 Dec | none | #21, #22, #26, #27, #30 merged |
 | 6 | Requests are not lost, card follows the customer | DIP-38 | Must | NFR-02, FR-07, FR-08 | Done 25 Dec | none | #46 merged |
 | 7 | Baselines and evaluation harness; fair baselines | DIP-18, DIP-39 | Must / Major | FR-06, FR-11 | Done 21 Dec; done 25 Dec | 11 Jan; none | #23, #47 merged |
-| 8 | Release `readiness-1` and demonstration | DIP-24 | Must / Critical | All Must | In progress: CI is done, the recording and the tag are open | 11 Jan | #70 merged |
+| 8 | Release `readiness-1` and demonstration | DIP-24 | Must / Critical | All Must | In progress: CI is done, the recording and the tag are open | 23 Jan, before: 11 Jan | #70 merged |
 | 9 | Answers in the context of the dialogue | DIP-42 | Must / Major | FR-04, FR-15 | Done 25 Dec | 28 Dec | #56 merged |
 | 10 | Simple deal card in Bitrix24 | DIP-43 | Should / Major | FR-07, FR-19 | Done 25 Dec | 28 Dec | #57 merged |
 | 11 | Personal data, security scans, pinned images, probe set T4 | DIP-44 | Must / Major | NFR-03, NFR-04, NFR-05 | Done 25 Dec | 28 Dec | #58 merged |
@@ -36,26 +36,33 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 20 | Model selection experiment E1 | DIP-23 | Should / Major | NFR-06, NFR-10 | In progress | 4 Jan | #40, #45, #51 merged |
 | 21 | Dataset and labelling protocol | DIP-16 | Must / Major | FR-06 | In progress | 4 Jan | — |
 | 22 | Knowledge base and the RUKUS catalogue | DIP-22 | Should / Major | FR-09, FR-10 | In progress | 28 Dec | #19 merged |
-| 23 | CI pipeline in GitHub Actions | DIP-24 | Must | NFR-08 | Done 25 Dec: runs for every pull request and for `main` | 11 Jan | #70 merged |
+| 23 | CI pipeline in GitHub Actions | DIP-24 | Must | NFR-08 | Done 25 Dec: runs for every pull request and for `main` | 23 Jan, before: 11 Jan | #70 merged |
 | 24 | Data residency, consent text, law of RK | DIP-27 | Must | NFR-04 | Open | 15 Feb | — |
 | 25 | Baseline metrics at RUKUS | DIP-28 | Should | — | In progress | 15 Feb | — |
 | 26 | Evidence: expert discussions, written confirmation | DIP-4 | Critical | — | In progress, overdue | 7 Nov | — |
 | 27 | Supervisor feedback log | DIP-12 | Normal | — | In progress, overdue | 7 Nov | #16 merged |
 | 28 | WhatsApp channel | DIP-17 | Must, iteration 2 | FR-02 | Open; adapter tested with a fake server | 15 Feb | — |
-| 29 | Experiments A1, A2 and E3 | DIP-58, DIP-59 | Should | NFR-10 | Open | 6 Jan; 8 Jan | — |
+| 29 | Experiments A1, A2 and E3 | DIP-58, DIP-59 | Should | NFR-10 | In review | 6 Jan; 8 Jan | #89, #93 open |
 | 30 | Experiments E2, E4, E5 | New | Should | NFR-07, NFR-10 | Planned for the final stage | — | — |
 | 31 | Final thesis text, slides, contribution statement | New | Must | — | Drafts begun in DIP-50 | — | — |
 | 32 | Requests in the manner of customers in Kazakhstan | DIP-60 | Should / Major | FR-04, FR-06, FR-23 | Done 26 Dec | 29 Dec | #81 merged |
-| 33 | New held-out set test5 and its runs | DIP-56, DIP-57 | Must | FR-06, FR-11 | In review | 4 Jan; 5 Jan | #82 open |
-| 34 | Documents after the merge | DIP-51 | Should | — | In progress | 26 Dec | this change |
-| 35 | First reply under 10 seconds | DIP-52 | Must | NFR-01 | Open | 27 Dec | — |
-| 36 | Limit of messages from one customer, note about failed logins | DIP-53 | Should | NFR-02, NFR-03 | Open | 28 Dec | — |
-| 37 | Typing errors in Latin letters | DIP-54 | Should | FR-23 | Open | 29 Dec | — |
-| 38 | Newer images of PostgreSQL, Redis and Qdrant | DIP-55 | Should | NFR-03 | Open | 30 Dec | — |
+| 33 | New held-out set test5 and its runs | DIP-56, DIP-57 | Must | FR-06, FR-11 | Done 26 Dec | 4 Jan; 5 Jan | #82 merged |
+| 34 | Documents after the merge | DIP-51 | Should | — | Done 26 Dec | 26 Dec | #83 merged |
+| 35 | First reply under 10 seconds | DIP-52 | Must | NFR-01 | In review | 27 Dec | #84 open |
+| 36 | Limit of messages from one customer, note about failed logins | DIP-53 | Should | NFR-02, NFR-03 | In review | 28 Dec | #85 open |
+| 37 | Typing errors in Latin letters | DIP-54 | Should | FR-23 | In review | 29 Dec | #86 open |
+| 38 | Newer images of PostgreSQL, Redis and Qdrant | DIP-55 | Should | NFR-03 | In review | 30 Dec | #87 open |
+| 39 | Tests with real PostgreSQL, Redis and Qdrant, clean installation in GitHub Actions | DIP-62 | Should | NFR-02, NFR-08 | In review | 29 Dec | #91 open |
+| 40 | Words that call the manager | DIP-61 | Must | FR-08 | In review | 28 Dec | #97 open |
+| 41 | Questions of customers about materials | DIP-63 | Should | FR-09, NFR-06 | In review | 30 Dec | #98 open |
+| 42 | Defects found by the review before the release | DIP-66 | Must | NFR-02, FR-08, FR-23 | In review | 5 Jan | #99 open |
+| 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | In review | 5 Jan | #101 open |
+| 44 | One state of numbers and figures | DIP-64 | Should | — | In review | 31 Dec | #102 open |
+| 45 | Pages of the manufacturers in the knowledge base, check of statements about fire and temperature | DIP-67 | Should | FR-09 | Open | 6 Jan | — |
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 
-**State of all 60 tasks:** 42 done, 2 in review, 8 in progress, 8 open.
+**State of all 67 tasks:** 45 done, 12 in review, 7 in progress, 3 open.
 
 ### PA3 priority subset
 
@@ -81,8 +88,8 @@ The syllabus asks for an agreed priority subset for PA3 (integrated implementati
 | S1. Core in the repository | 8–13 Dec | Local model documents; agent core | 1 task closed, 3 pull requests merged, 10 opened |
 | S2. Pilot profile and integration | 14–20 Dec | Telegram, Bitrix24, B2B profile, manager's rules | 6 tasks closed, 9 pull requests merged |
 | S3. Price list, reliability, evaluation | 21–27 Dec, not finished | Strict price list, no lost requests, held-out runs, documents for the readiness assessment | By 26 Dec 25 tasks closed, 25 pull requests opened, 26 merged (#26 and #27 were opened the week before), 1 waits |
-| S4. Readiness (plan) | 28 Dec – 11 Jan | Backlog items 8 and 20–22, 29, 33–38 | — |
-| S5. WhatsApp and real data (plan) | 12 Jan – 15 Feb | Items 24, 25, 28 | — |
+| S4. Readiness (plan) | 28 Dec – 23 Jan | Backlog items 8 and 20–22, 29, 33–38 | — |
+| S5. WhatsApp and real data (plan) | 24 Jan – 15 Feb | Items 24, 25, 28 | — |
 | S6. Experiments and thesis (plan) | 16 Feb – May | Items 30, 31 | — |
 
 ```mermaid
@@ -103,14 +110,15 @@ gantt
   DIP-36, 37           :done, 2026-12-23, 2026-12-24
   DIP-38 to 50         :done, 2026-12-24, 2026-12-25
   DIP-60 local requests :done, 2026-12-25, 2026-12-26
+  DIP-51, 56, 57 test5 :done, 2026-12-25, 2026-12-26
   section Open
-  DIP-56, 57 set test5 :active, 2026-12-25, 2027-01-05
-  DIP-51 to 55 small tasks :active, 2026-12-26, 2026-12-30
-  DIP-58, 59 experiments :2027-01-04, 2027-01-08
+  DIP-52 to 55 small tasks :active, 2026-12-26, 2026-12-30
+  DIP-58, 59 experiments :active, 2026-12-26, 2027-01-08
+  DIP-61 to 66 checks and corrections :active, 2026-12-26, 2027-01-05
   DIP-22 knowledge base :active, 2026-12-14, 2026-12-28
   DIP-16, 23 data, E1  :active, 2026-12-11, 2027-01-04
-  DIP-24 readiness-1   :crit, 2027-01-04, 2027-01-11
-  DIP-17 WhatsApp      :2027-01-12, 2027-02-15
+  DIP-24 readiness-1   :crit, 2027-01-04, 2027-01-23
+  DIP-17 WhatsApp      :2027-01-24, 2027-02-15
 ```
 
 ## 24.4 Effort estimate (three-point method)
@@ -158,7 +166,7 @@ E = (O + 4M + P) / 6, standard deviation σ = (P − O) / 6; O, M, P are optimis
 
 A part of the first table was finished on 25 and 26 December: the merge of the open work, the CI pipeline, the scans, the probe set T4, TC-20, the clean installation on the same server and the restore of the database into an empty copy. Hours were not recorded, so the estimate is left as it was made; the remaining work is smaller.
 
-Range for the readiness work with 95% confidence, if the packages are independent: 52–75 hours. From 28 December to 11 January there are 15 days, so the plan needs about 4.2 hours a day. The course gives 150 hours in total; the diploma project is larger than the course, so only the part agreed with the instructor belongs to it.
+Range for the readiness work with 95% confidence, if the packages are independent: 52–75 hours. From 28 December to 23 January there are 27 days, so the plan needs about 2.3 hours a day. The date of the committee became known on 27 December; before that the target was 11 January. No new functions are added after 16 January, and the working bot is not changed after 20 January. The course gives 150 hours in total; the diploma project is larger than the course, so only the part agreed with the instructor belongs to it.
 
 **Cost plan** at the assumed rate of 3 000 ₸ per hour (docs/23, A1): readiness 192 000 ₸; from readiness to the final defense 684 000 ₸. Risk reserve by EMV: 400 497 ₸ (docs/23). The equipment already exists; the optional GPU costs 160–185 thousand ₸ (docs/05). The actual cost was not recorded.
 
@@ -191,11 +199,11 @@ Range for the readiness work with 95% confidence, if the packages are independen
 | DIP-21 | PostgreSQL schema and migrations | — | 21 Dec | 21 Dec | — | 0 |
 | DIP-22 | Knowledge-base ingestion and the RUKUS catalog | — | 28 Dec | — | — | open, not due |
 | DIP-23 | Model selection experiment E1 | — | 4 Jan | — | — | open, not due |
-| DIP-24 | Release readiness-1 and demo | — | 11 Jan | — | — | open, not due |
+| DIP-24 | Release readiness-1 and demo | — | 23 Jan (before: 11 Jan) | — | — | open, not due |
 
 DIP-4 and DIP-12 had the due date 7 November in YouTrack from the start. DIP-1…11 were entered into YouTrack on 24 October between 19:23 and 19:27 and closed in the same minute, so 24 October is the date of registration. By git, the repository exists since 12 October and documents 01–11 were committed on 24 October.
 
-DIP-25…60 were added from 12 December on from the supervisor's review, the answers of the pilot client and tests.
+DIP-25…67 were added from 12 December on from the supervisor's review, the answers of the pilot client and tests.
 
 | Group | Tasks | Due date | State |
 |---|---|---|---|
@@ -204,14 +212,14 @@ DIP-25…60 were added from 12 December on from the supervisor's review, the ans
 | Closed after the merge | DIP-42…45, DIP-49 | 28 Dec | Done 25 Dec, 3 days early |
 | Closed after the merge | DIP-46; DIP-47, DIP-48, DIP-50 | 29 Dec; 30 Dec | Done 25 Dec, 4 and 5 days early |
 | Closed after the merge | DIP-60 | 29 Dec | Done 26 Dec, 3 days early |
-| Pull request open | DIP-56; DIP-57 | 4 Jan; 5 Jan | In review, not due |
-| One task a day | DIP-51…55 | 26–30 Dec | DIP-51 in progress, the others open |
-| Experiments | DIP-58; DIP-59 | 6 Jan; 8 Jan | Open |
+| Closed after the merge | DIP-51; DIP-56, DIP-57 | 26 Dec; 4 and 5 Jan | Done 26 Dec, the last two 9 and 10 days early |
+| Pull request open | DIP-52…55; DIP-58, DIP-59 | 27–30 Dec; 6 and 8 Jan | In review |
+| Pull request open | DIP-61…66 | see 24.2 | Entered on 26 and 27 December, in review |
 | Later | DIP-27, DIP-28 | 15 Feb | Open; in progress |
 
 The due dates of DIP-42…50 and DIP-60 were set on the day when the tasks were entered, so "early" says little about the planning.
 
-**15 of the 60 tasks have no due date:** DIP-25, 26 and DIP-29…41.
+**15 of the 67 tasks have no due date:** DIP-25, 26 and DIP-29…41.
 
 ## 24.6 Burndown
 

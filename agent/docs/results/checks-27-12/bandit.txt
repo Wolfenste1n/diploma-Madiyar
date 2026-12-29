@@ -1,0 +1,221 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.12.16
+Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:01
+Run started:2026-12-26 21:47:06.512135+00:00
+
+Test results:
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/api.py:117:8
+116	            await s.commit()
+117	        assert msg is not None
+118	        async with c.queue.lock(str(msg.conversation_id)):
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/core/crm_sync.py:60:12
+59	            conv = await s.get(Conversation, lead.conversation_id)
+60	            assert conv is not None
+61	            contact = await s.get(Contact, conv.contact_id)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/core/crm_sync.py:62:12
+61	            contact = await s.get(Contact, conv.contact_id)
+62	            assert contact is not None
+63	            rows = (await s.execute(
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/core/engine.py:135:12
+134	            conv = await s.get(Conversation, msg.conversation_id)
+135	            assert conv is not None
+136	            contact = await s.get(Contact, conv.contact_id)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/core/engine.py:137:12
+136	            contact = await s.get(Contact, conv.contact_id)
+137	            assert contact is not None
+138	            conv, restarted = await self._fresh_conversation(s, conv, msg)
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/core/engine.py:1362:12
+1361	            contact = await s.get(Contact, conv.contact_id)
+1362	            assert contact is not None
+1363	            sender = self.senders.get(contact.channel)
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: src/leadagent/eval/run.py:32:0
+31	import shutil
+32	import subprocess
+33	import sys
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/eval/run.py:88:8
+87	        d = self.dialogue
+88	        assert d is not None
+89	        fields: dict[str, Any] = {k: v for k, v in d.gold_fields.items() if k in LEAD_FIELDS}
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/eval/run.py:193:8
+192	            await s.commit()
+193	        assert msg is not None
+194	        res = await c.engine.handle_message(msg.id)
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: src/leadagent/eval/run.py:459:15
+458	    try:
+459	        head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=True)
+460	        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "."], capture_output=True, text=True, timeout=10,
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/leadagent/eval/run.py:459:15
+458	    try:
+459	        head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=True)
+460	        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "."], capture_output=True, text=True, timeout=10,
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: src/leadagent/eval/run.py:460:16
+459	        head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=True)
+460	        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "."], capture_output=True, text=True, timeout=10,
+461	                               check=True)
+462	        return {"commit": head.stdout.strip(), "uncommitted_changes": bool(dirty.stdout.strip())}
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/leadagent/eval/run.py:460:16
+459	        head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=True)
+460	        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "."], capture_output=True, text=True, timeout=10,
+461	                               check=True)
+462	        return {"commit": head.stdout.strip(), "uncommitted_changes": bool(dirty.stdout.strip())}
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: src/leadagent/eval/run.py:472:18
+471	        try:
+472	            out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
+473	                                 capture_output=True, text=True, timeout=10, check=False)
+474	            env["gpu"] = out.stdout.strip()
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/leadagent/eval/run.py:472:18
+471	        try:
+472	            out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
+473	                                 capture_output=True, text=True, timeout=10, check=False)
+474	            env["gpu"] = out.stdout.strip()
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: src/leadagent/jobs/followup.py:52:16
+51	            if can_send:
+52	                assert sender is not None
+53	                try:
+
+--------------------------------------------------
+>> Issue: [B113:request_without_timeout] Call to httpx with timeout set to None
+   Severity: Medium   Confidence: Low
+   CWE: CWE-400 (https://cwe.mitre.org/data/definitions/400.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b113_request_without_timeout.html
+   Location: src/leadagent/llm/ollama.py:52:29
+51	        # No limit of connections: a request cancelled in the pause for quick messages may keep its place in the pool.
+52	        self._http = http or httpx.AsyncClient(timeout=None, limits=httpx.Limits(max_connections=None))
+53	        self._digest: str | None = None
+
+--------------------------------------------------
+>> Issue: [B113:request_without_timeout] Call to httpx with timeout set to None
+   Severity: Medium   Confidence: Low
+   CWE: CWE-400 (https://cwe.mitre.org/data/definitions/400.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b113_request_without_timeout.html
+   Location: src/leadagent/llm/reference.py:26:29
+25	        self.name = f"reference:{model}"
+26	        self._http = http or httpx.AsyncClient(timeout=None)
+27	
+
+--------------------------------------------------
+>> Issue: [B113:request_without_timeout] Call to httpx with timeout set to None
+   Severity: Medium   Confidence: Low
+   CWE: CWE-400 (https://cwe.mitre.org/data/definitions/400.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b113_request_without_timeout.html
+   Location: src/leadagent/retrieval/embed.py:41:29
+40	        self.keep_alive = keep_alive
+41	        self._http = http or httpx.AsyncClient(timeout=None)
+42	
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 9094
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 16
+		Medium: 3
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 3
+		Medium: 0
+		High: 16
+Files skipped (0):

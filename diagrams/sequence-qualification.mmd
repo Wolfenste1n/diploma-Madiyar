@@ -23,7 +23,8 @@ sequenceDiagram
   end
   Q->>W: job, kept until ack
   W->>Q: lock the chat
-  W->>DB: join quick messages, read history
+  W->>DB: join waiting texts, read history
+  Note over W: the pause for quick messages starts
   alt complaint or file
     Note over W: Handoff without the model
   else any other message
@@ -35,6 +36,10 @@ sequenceDiagram
         L-->>W: JSON or error
       end
       Note over W,L: no valid answer: Handoff
+    end
+    opt another message before the pause is over
+      W->>L: stop
+      Note over W,L: rollback, the turn starts again with the joined text
     end
     Note over W: check fields and reply, class, next state
   end

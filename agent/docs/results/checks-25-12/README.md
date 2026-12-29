@@ -11,4 +11,4 @@ The checks are described in [docs/21](../../../../docs/21-test-report-and-defect
 
 Energy per dialogue (TC-41), as written by the measuring script: 38 dialogues in 1,200 s, 74.5 W on average for the graphics card, 0.65 Wh per dialogue.
 
-Not kept as files: the report of `trivy` for the images of PostgreSQL, Redis and Qdrant, the output of `tcpdump` (TC-20) and the logs of the test runs. They are to be stored at the next run.
+The logs of the test runs are `pytest-sqlite.txt` and `pytest-postgresql.txt`. Not kept as files: the output of `tcpdump` (TC-20). The reports of the images are described in docs/21.

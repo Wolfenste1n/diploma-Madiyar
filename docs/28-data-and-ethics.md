@@ -6,12 +6,12 @@ State on 25 December 2026.
 
 | Question | Answer |
 |---|---|
-| What is in the sets | Dialogues between a customer and the agent, with the expected fields, the handoff and, in `insulation_test3` and `insulation_test4`, the class |
+| What is in the sets | Dialogues between a customer and the agent, with the expected fields, the handoff and, since `insulation_test3`, the class |
 | Where | `agent/eval/datasets/*.yaml` |
 | Origin | All dialogues are synthetic. No message of a real customer is included |
 | People in the data | Invented. Names are common first names, phone numbers are examples |
 | Languages | Russian, Kazakh, mixed; about one third is Kazakh or mixed in the pilot sets |
-| Labels | One set of labels by the rules of docs/18; for the sets of 25 December (`insulation_local_dev`, `insulation_test5`) a second blind labelling of 30 dialogues gave the same class in 28. `insulation_test3` was checked in a second blind pass (class and handoff 30 of 30, intent 28 of 30), `insulation_test4` in a second pass (45 of 45), both by the same annotator. The client's manager has not labelled the sets, so agreement with a person is not known |
+| Labels | One set of labels by the rules of docs/18; for the sets of 25 December (`insulation_local_dev`, `insulation_test5`) a second blind labelling of 30 dialogues gave the same class in 28. `insulation_test3` was checked in a second blind pass (class and handoff 30 of 30, intent 28 of 30), `insulation_test4` in a second pass (45 of 45), both not independent of the first one. The client's manager has not labelled the sets, so agreement with a person is not known |
 | Use | `*_dev` for tuning; a set whose errors were used for corrections is no longer held-out (docs/09) |
 | Known bias | Dialogues are cleaner than real chats; most of them end with a complete request; prices and products of one client |
 | Licence | The licence of the repository |
@@ -67,4 +67,4 @@ State on 25 December 2026. "Written" means an answer in the questionnaire of the
 | Price list and other documents of the client | Knowledge base of the bot on the own server | Given to the author for the bot. Not published: the repository has invented example prices |
 | Real dialogues with customers | Nothing | **No permission.** One representative agreed on the condition that he sees the result first, the other one asked how it would look. The customers were not asked. No dialogue was collected |
 | Names of the two experts of October (docs/02) | Evidence of relevance | [MADIYAR: is there a consent to publish the names? If not, replace them with the roles] |
-| Scientific papers | Literature review | Only files whose licence allows it may be kept in the repository (papers/README.md) |
+| Scientific papers | Literature review | 13 PDF files are in the repository; papers/README.md names the licence of each and says for which of them no permission to distribute is known |

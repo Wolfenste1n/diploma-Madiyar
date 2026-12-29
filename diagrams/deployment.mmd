@@ -14,9 +14,9 @@ flowchart TB
         API["api<br/>127.0.0.1:8000"]
         MIG["migrate<br/>Alembic, runs once"]
       TUN["tunnel<br/>cloudflared, profile tunnel"]
-      RED[("redis:7, port 6379<br/>volume redisdata")]
-      PG[("postgres:16, port 5432<br/>volume pgdata")]
-      QD[("qdrant v1.20.3, port 6333<br/>volume qdrantdata")]
+      RED[("redis 7.4, port 6379<br/>volume redisdata")]
+      PG[("postgres 16, port 5432<br/>volume pgdata")]
+      QD[("qdrant v1.21, port 6333<br/>volume qdrantdata")]
     end
     OLL["Ollama on the host, port 11434<br/>qwen3.5:4b on the GPU<br/>bge-m3 on the CPU"]
     BK["cron: backup.sh<br/>pg_dump, 14 days"]

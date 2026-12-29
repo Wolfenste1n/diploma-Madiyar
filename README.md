@@ -13,7 +13,21 @@
 
 Small businesses receive leads in Telegram and WhatsApp in free text and at any hour. Some companies get more messages than one manager can answer; others, like the pilot client, get few requests, but nobody writes them into the CRM. The agent answers at once, asks only for the missing data, classifies the lead (HOT, WARM, COLD), writes a structured card to Bitrix24 and hands the chat to a manager when needed.
 
-State on 25 December 2026: the bot works in Telegram with a demo portal of Bitrix24. It has been tested on synthetic dialogues; no real customer has used it yet.
+State on 27 December 2026: the bot works in Telegram with a demo portal of Bitrix24. It has been tested on synthetic dialogues; no real customer has used it yet.
+
+## Results so far
+
+Held-out set test5, 65 synthetic dialogues in the manner of customers in Kazakhstan, first run on 26 December 2026 ([evaluation report](agent/docs/EVALUATION.md)):
+
+| | Agent | One prompt, the same model | Script |
+|---|---|---|---|
+| Complete and correct lead card | 24 of 49 | 9 of 49 | 2 of 49 |
+| Class HOT, WARM or COLD correct | 53 of 60 | 41 of 60 | 33 of 60 |
+| Handoff to a manager found (target 0.90) | 2 of 6, **not reached** | 2 of 6 | 1 of 6 |
+
+On the next held-out set, test6 (72 dialogues, 27 December), after corrections of the handoff: 17 of 30 handoffs and 23 of 49 complete cards, one prompt 15 and 16. The advantage in the cards is not proven there, and the corrections did not bring a proven improvement.
+
+The first reply comes within 8.6 s in 95% of the cases for one customer at a time. The limits are in [docs/15](docs/15-known-limitations.md).
 
 Pilot client: TOO «RUKUS», Karaganda (technical insulation, membranes, waterproofing, XPS; B2B). The first analysis was made for a plumbing and heating supplier; the client changed in December 2026 ([docs/11](docs/11-supervisor-feedback.md), [docs/18](docs/18-qualification-rules.md)). Profiles for other businesses are in `agent/profiles/`.
 
