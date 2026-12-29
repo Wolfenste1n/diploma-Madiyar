@@ -158,3 +158,7 @@ On test6 no version of the agent found one of the six requests for a person or a
 **Limits.** One author wrote the messages, their labels and the program, so both parts have the same manner, and the held-out part shows only that the wording was not fitted to its messages. A native speaker has not read the Kazakh messages.
 
 **Rule of the decision, set before the runs.** The question goes into the agent if on the held-out part it finds clearly more requests than the word lists alone, with at most 2 false calls of 31, and adds no more than 1.5 s to a reply.
+
+**First result (29 December, three runs).** A question of its own with six short examples found 28 of 28 requests on the held-out part in every run, the word lists 1 of 28. False calls: 5, 6 and 6 of 31, more than the 2 allowed. By the rule above this version does not go into the agent.
+
+**Second attempt.** The short question is asked first; only after "yes" a longer, stricter one is asked, and both must agree. Both wordings were chosen on the development part. The first held-out part has been read by now, so a second one was written before the run: `person_held_out2.yaml`, 64 messages, 24 requests and 40 others, SHA-256 `77c3c3acf460ebfbbf0fd9a1cc0f5fa7b248c446800d2455ab5921f5a745840a`. The decision, set before the runs: at least 20 of 24 requests, at most 2 false calls of 40 in each of three runs, no more than 1.5 s for a message without a request (p50).
