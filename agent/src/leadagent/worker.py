@@ -126,10 +126,22 @@ class Worker:
             log.warning("put %d unanswered messages back on the queue", count)
         return count
 
+    async def _after_outage(self) -> None:
+        try:
+            await self.requeue_unanswered(min_age=timedelta(0))
+        except Exception:
+            log.exception("could not look for unanswered messages")
+
     async def _loop(self) -> None:
+        was_away = False
         while not self._stop.is_set():
             try:
                 got = await self.c.queue.get(timeout=2.0)
+                if was_away:
+                    # A message that came meanwhile is stored, but its job is not: do not wait five minutes for it.
+                    # A job that is on the queue as well does no harm, an answered message is skipped.
+                    was_away = False
+                    await self._after_outage()
                 if got is None:
                     continue
                 job, token = got
@@ -139,6 +151,7 @@ class Worker:
                 await self.c.queue.ack(token)
             except Exception:
                 log.exception("the queue is not available, trying again in %.0f s", QUEUE_RETRY_S)
+                was_away = True
                 await asyncio.sleep(QUEUE_RETRY_S)
 
     async def _periodic(self) -> None:

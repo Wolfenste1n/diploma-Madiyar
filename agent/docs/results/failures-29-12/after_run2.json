@@ -1,0 +1,86 @@
+[
+ {
+  "case": "the worker is killed while it answers",
+  "checks": {
+   "killed before the reply": true,
+   "answered": true,
+   "answered once": true,
+   "nothing waits": true,
+   "card: product_details": true,
+   "card: quantity": true,
+   "card: city": true
+  },
+  "seconds": 44
+ },
+ {
+  "case": "the whole stack is switched off in a dialogue",
+  "checks": {
+   "answered": true,
+   "answered once": true,
+   "nothing waits": true,
+   "card: product_details": true,
+   "card: quantity": true,
+   "card: city": true,
+   "card: deadline_text": true
+  },
+  "seconds": 57
+ },
+ {
+  "case": "the model does not answer",
+  "checks": {
+   "told that a manager answers": true,
+   "handed over": true,
+   "the card is kept": true,
+   "the next customer is answered": true
+  },
+  "seconds": 34
+ },
+ {
+  "case": "the queue is away when a message comes",
+  "checks": {
+   "answered": true,
+   "answered once": true,
+   "nothing waits": true,
+   "card: product_details": true,
+   "card: quantity": true,
+   "card: city": true,
+   "the next customer is answered": true
+  },
+  "seconds": 52
+ },
+ {
+  "case": "the knowledge base is away",
+  "checks": {
+   "answered": true,
+   "answered once": true,
+   "nothing waits": true,
+   "card: product_details": true,
+   "card: quantity": true,
+   "card: city": true,
+   "the next customer is answered": true
+  },
+  "seconds": 48
+ },
+ {
+  "case": "the database is away while the model writes",
+  "checks": {
+   "answered": true,
+   "answered once": true,
+   "nothing waits": true,
+   "card: product_details": true,
+   "card: quantity": true,
+   "card: city": true
+  },
+  "seconds": 41
+ },
+ {
+  "case": "two customers at the same time",
+  "checks": {
+   "first card": true,
+   "second card": true,
+   "cards are not mixed": true,
+   "nothing waits": true
+  },
+  "seconds": 48
+ }
+]
