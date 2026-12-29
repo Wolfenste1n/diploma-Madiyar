@@ -1,6 +1,6 @@
 # Changelog
 
-One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A line is a pull request that was merged into `main`; the number in front is the YouTrack task. State on 27 December 2026.
+One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A line is a pull request that was merged into `main`; the number in front is the YouTrack task. State on 28 December 2026.
 
 ## Unreleased (next tag: `readiness-1`, planned for January 2027)
 
@@ -8,22 +8,29 @@ One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A
 
 In the order of the merge, every branch contains the one before it:
 
-- [#84](https://github.com/Wolfenste1n/diploma-Madiyar/pull/84) DIP-52: the model works during the pause for quick messages, first reply 8.6 s in 95% of the cases
-- [#85](https://github.com/Wolfenste1n/diploma-Madiyar/pull/85) DIP-53: limit of messages from one customer, note about failed logins
-- [#86](https://github.com/Wolfenste1n/diploma-Madiyar/pull/86) DIP-54: words of time in Latin letters with typing errors
-- [#87](https://github.com/Wolfenste1n/diploma-Madiyar/pull/87) DIP-55: newer images of PostgreSQL, Redis and Qdrant
-- [#89](https://github.com/Wolfenste1n/diploma-Madiyar/pull/89) DIP-58: ablations A1 and A2
-- [#91](https://github.com/Wolfenste1n/diploma-Madiyar/pull/91) DIP-62: tests with real services, clean installation in GitHub Actions
-- [#93](https://github.com/Wolfenste1n/diploma-Madiyar/pull/93) DIP-59: settings of the search, E3
-- [#97](https://github.com/Wolfenste1n/diploma-Madiyar/pull/97) DIP-61: words that call the manager
-- [#98](https://github.com/Wolfenste1n/diploma-Madiyar/pull/98) DIP-63: questions of customers about materials in Russian and Kazakh
-- [#99](https://github.com/Wolfenste1n/diploma-Madiyar/pull/99) DIP-66: defects found by the review before the release
 - [#101](https://github.com/Wolfenste1n/diploma-Madiyar/pull/101) DIP-65: held-out set test6 and its results
 - [#102](https://github.com/Wolfenste1n/diploma-Madiyar/pull/102) DIP-64: one state of numbers and figures
+- [#104](https://github.com/Wolfenste1n/diploma-Madiyar/pull/104) DIP-68: the number of sheets is not a second thickness in the card
 
-On 27 December: 53 pull requests, 40 merged, 12 open, 1 closed without a merge.
+On 28 December: 54 pull requests, 50 merged, 3 open, 1 closed without a merge.
 
 ### Merged into `main`
+
+**28 December 2026**
+
+- #99 DIP-66: defects found by the review before the release
+- #98 DIP-63: questions of customers about materials in Russian and Kazakh
+- #97 DIP-61: words that call the manager
+- #93 DIP-59: settings of the search, E3
+- #91 DIP-62: tests with real services, clean installation in GitHub Actions
+- #89 DIP-58: ablations A1 and A2
+- #87 DIP-55: newer images of PostgreSQL, Redis and Qdrant
+- #86 DIP-54: words of time in Latin letters with typing errors
+
+**27 December 2026**
+
+- #85 DIP-53: limit of messages from one customer, note about failed logins
+- #84 DIP-52: the model works during the pause for quick messages, first reply 8.6 s in 95% of the cases
 
 **26 December 2026**
 

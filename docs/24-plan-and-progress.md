@@ -42,27 +42,28 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 26 | Evidence: expert discussions, written confirmation | DIP-4 | Critical | — | In progress, overdue | 7 Nov | — |
 | 27 | Supervisor feedback log | DIP-12 | Normal | — | In progress, overdue | 7 Nov | #16 merged |
 | 28 | WhatsApp channel | DIP-17 | Must, iteration 2 | FR-02 | Open; adapter tested with a fake server | 15 Feb | — |
-| 29 | Experiments A1, A2 and E3 | DIP-58, DIP-59 | Should | NFR-10 | In review | 6 Jan; 8 Jan | #89, #93 open |
+| 29 | Experiments A1, A2 and E3 | DIP-58, DIP-59 | Should | NFR-10 | Done 28 Dec | 6 Jan; 8 Jan | #89, #93 merged |
 | 30 | Experiments E2, E4, E5 | New | Should | NFR-07, NFR-10 | Planned for the final stage | — | — |
 | 31 | Final thesis text, slides, contribution statement | New | Must | — | Drafts begun in DIP-50 | — | — |
 | 32 | Requests in the manner of customers in Kazakhstan | DIP-60 | Should / Major | FR-04, FR-06, FR-23 | Done 26 Dec | 29 Dec | #81 merged |
 | 33 | New held-out set test5 and its runs | DIP-56, DIP-57 | Must | FR-06, FR-11 | Done 26 Dec | 4 Jan; 5 Jan | #82 merged |
 | 34 | Documents after the merge | DIP-51 | Should | — | Done 26 Dec | 26 Dec | #83 merged |
-| 35 | First reply under 10 seconds | DIP-52 | Must | NFR-01 | In review | 27 Dec | #84 open |
-| 36 | Limit of messages from one customer, note about failed logins | DIP-53 | Should | NFR-02, NFR-03 | In review | 28 Dec | #85 open |
-| 37 | Typing errors in Latin letters | DIP-54 | Should | FR-23 | In review | 29 Dec | #86 open |
-| 38 | Newer images of PostgreSQL, Redis and Qdrant | DIP-55 | Should | NFR-03 | In review | 30 Dec | #87 open |
-| 39 | Tests with real PostgreSQL, Redis and Qdrant, clean installation in GitHub Actions | DIP-62 | Should | NFR-02, NFR-08 | In review | 29 Dec | #91 open |
-| 40 | Words that call the manager | DIP-61 | Must | FR-08 | In review | 28 Dec | #97 open |
-| 41 | Questions of customers about materials | DIP-63 | Should | FR-09, NFR-06 | In review | 30 Dec | #98 open |
-| 42 | Defects found by the review before the release | DIP-66 | Must | NFR-02, FR-08, FR-23 | In review | 5 Jan | #99 open |
+| 35 | First reply under 10 seconds | DIP-52 | Must | NFR-01 | Done 27 Dec | 27 Dec | #84 merged |
+| 36 | Limit of messages from one customer, note about failed logins | DIP-53 | Should | NFR-02, NFR-03 | Done 27 Dec | 28 Dec | #85 merged |
+| 37 | Typing errors in Latin letters | DIP-54 | Should | FR-23 | Done 28 Dec | 29 Dec | #86 merged |
+| 38 | Newer images of PostgreSQL, Redis and Qdrant | DIP-55 | Should | NFR-03 | Done 28 Dec | 30 Dec | #87 merged |
+| 39 | Tests with real PostgreSQL, Redis and Qdrant, clean installation in GitHub Actions | DIP-62 | Should | NFR-02, NFR-08 | Done 28 Dec | 29 Dec | #91 merged |
+| 40 | Words that call the manager | DIP-61 | Must | FR-08 | Done 28 Dec | 28 Dec | #97 merged |
+| 41 | Questions of customers about materials | DIP-63 | Should | FR-09, NFR-06 | Done 28 Dec | 30 Dec | #98 merged |
+| 42 | Defects found by the review before the release | DIP-66 | Must | NFR-02, FR-08, FR-23 | Done 28 Dec | 5 Jan | #99 merged |
 | 43 | Held-out set test6 for the handoff and its runs | DIP-65 | Must | FR-08 | In review | 5 Jan | #101 open |
 | 44 | One state of numbers and figures | DIP-64 | Should | — | In review | 31 Dec | #102 open |
 | 45 | Pages of the manufacturers in the knowledge base, check of statements about fire and temperature | DIP-67 | Should | FR-09 | Open | 6 Jan | — |
+| 46 | The number of sheets is not a second thickness in the card | DIP-68 | Must | FR-06, FR-23 | In review | 28 Dec | #104 open |
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 
-**State of all 67 tasks:** 45 done, 12 in review, 7 in progress, 3 open.
+**State of all 68 tasks on 28 December:** 55 done, 3 in review, 7 in progress, 3 open.
 
 ### PA3 priority subset
 
