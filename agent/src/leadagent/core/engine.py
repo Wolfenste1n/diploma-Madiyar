@@ -788,6 +788,8 @@ class Engine(CardFields):
                 reply = self._not_about_goods(t, text, lang)
                 no_question = True
                 res.flags.append("not_a_lead")
+                for name in ("urgency", "deadline_text"):
+                    fields[name] = before.get(name, "")  # "Какая погода завтра?" is not a deadline
         elif soft and asks and out.needs_human and not off_topic:
             # "Можно оплатить Каспи?": the manager gets the question, the request goes on.
             reply = self.rules.msg("question_passed", lang) or self.rules.msg("manager_will_clarify", lang)

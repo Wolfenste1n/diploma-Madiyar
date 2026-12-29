@@ -8,16 +8,17 @@ One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A
 
 In the order of the merge, every branch contains the one before it:
 
-- [#101](https://github.com/Wolfenste1n/diploma-Madiyar/pull/101) DIP-65: held-out set test6 and its results
 - [#102](https://github.com/Wolfenste1n/diploma-Madiyar/pull/102) DIP-64: one state of numbers and figures
 - [#104](https://github.com/Wolfenste1n/diploma-Madiyar/pull/104) DIP-68: the number of sheets is not a second thickness in the card
+- [#106](https://github.com/Wolfenste1n/diploma-Madiyar/pull/106) DIP-69: defects found by new dialogues before the demonstration
 
-On 28 December: 54 pull requests, 50 merged, 3 open, 1 closed without a merge.
+On 28 December: 55 pull requests, 51 merged, 3 open, 1 closed without a merge.
 
 ### Merged into `main`
 
 **28 December 2026**
 
+- #101 DIP-65: held-out set test6 and its results
 - #99 DIP-66: defects found by the review before the release
 - #98 DIP-63: questions of customers about materials in Russian and Kazakh
 - #97 DIP-61: words that call the manager
