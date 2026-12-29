@@ -34,6 +34,7 @@ from leadagent.core.lead_schema import (
     parse_model_output,
 )
 from leadagent.core.notify import ManagerNotifier
+from leadagent.core.person import asks_for_person
 from leadagent.core.phrases import (
     _ABOUT_ORDER_RE,
     _ACCEPTED_RE,
@@ -550,10 +551,15 @@ class Engine(CardFields):
             outcome = _LLMOutcome(ModelOutput(lead=LeadFields(), confidence=1.0), LLMResult(), 0, None, True)
         else:
             messages = build_messages(self.rules, ctx, canary, self.options.analysis)
-            call = self._call_llm(messages)
-            outcome = await (t.pause.during(call) if t.pause else call)
+            ask = bool(self.rules.person_question and self.options.use_state_machine and not pending and not reason and not _NO_CALL_RE.search(text)
+                       and re.search(r"[^\W\d_]{2}", text))
+            call = self._person_then_answer(t, text, messages, ask)
+            person, spent, outcome = await (t.pause.during(call) if t.pause else call)
+            if person:
+                pending = "customer_request"
+                res.flags.append("person_question")
             res.schema_valid_first_try = outcome.valid_first_try
-            res.latency_ms = outcome.result.latency_ms
+            res.latency_ms = outcome.result.latency_ms + spent
         trace = self._trace(t, outcome, chunks, res.flags)
         if outcome.attempts:
             t.s.add(trace)
@@ -945,6 +951,15 @@ class Engine(CardFields):
         except Exception as exc:
             log.warning("retrieval failed: %s", exc)
             return []
+
+    async def _person_then_answer(self, t: _Turn, text: str, messages: list[Any], ask: bool) -> tuple[bool, int, _LLMOutcome]:
+        """The question "is a person wanted?" and then the usual answer; the model still reads the message for the card."""
+        person, spent = False, 0
+        if ask:
+            last = next((body or "" for d, body in reversed(t.history) if d == "out"), "")
+            question = re.split(r"(?<=[.!?])\s+", last.strip())[-1][-200:]
+            person, spent = await asks_for_person(self.llm, text, question, self.options.llm_timeout_s)
+        return person, spent, await self._call_llm(messages)
 
     async def _call_llm(self, messages: list[Any]) -> _LLMOutcome:
         categories = list(self.rules.categories)
