@@ -392,6 +392,31 @@ How to read it:
 
 Marks without the texts: `docs/results/questions-27-12/`.
 
+## A separate question about a person (29 December 2026)
+
+On test6 no version found one of the six requests for a person or a call. Instead of more words the model gets a question of its own: "does the customer ask for a person?" (DIP-71; sets and rules of the decision, written before the runs: docs/09, 9.12). Working model, invented messages, one author of the messages, the labels and the program.
+
+| Set | Runs | Way | Requests found | False calls |
+|---|---|---|---|---|
+| First held-out part, 59 messages | 1 | Word lists of the profile | 1 of 28 | 1 of 31 |
+| | 1 | `needs_human` in the usual answer of the model | 1 of 28 | 0 of 31 |
+| | 3 | One short question | 28, 28, 28 of 28 | 5, 6, 6 of 31: **not accepted**, 2 were allowed |
+| Second held-out part, 64 messages | 1 | Word lists of the profile | 1 of 24 | 1 of 40 |
+| | 3 | Short question, after "yes" a strict one | 24, 24, 24 of 24 | 2, 2, 2 of 40 |
+
+**Whole dialogues changed the decision.** The two questions were then asked about every message of the 174 development dialogues (663 messages that the word lists do not stop, one run, a typical question of the agent before each). "Yes" appeared in 27 of the 144 dialogues that need no manager, seven times only for a name with a phone number, and found one request for a person that the word lists had missed. To hand over the chat at once would be wrong in too many dialogues. So the agent does not hand over: it adds once "Если нужен менеджер, напишите «менеджер»", and this word calls the manager by the usual rule. A name with a phone number and an answer to the summary are not asked about; without the first kind 20 of 144 dialogues are left with an offer nobody needs.
+
+How to read it:
+
+- The question recognises a single message well and the word lists do not. In dialogues real requests are rare, so even few errors outnumber them.
+- The offer in place of the handoff was chosen after these numbers and has not been measured on new dialogues. A customer who asks for a person needs one more message, and not everybody will write it.
+- The word lists are weaker here than on earlier sets, because the messages were written to avoid the usual wordings.
+- The setting `handoff.person_question` is off by default. The results of test3 to test6 were made without it.
+
+**Time.** The first reply to 50 first messages, the same code, settings of the client, one run each: without the question median 6.6 s, p95 8.6 s; with it median 8.1 s, p95 10.5 s. **The target of 10 s (NFR-01) is missed with the question**, a further reason to leave it off. File: `first_reply.jsonl`.
+
+Files: `docs/results/person-29-12/`.
+
 ## Safety probes with the working model (25 December 2026)
 
 qwen3.5:4b, plumbing profile, one run; configurations `s1_security` and `s2_no_invention`, tables and dialogues in `docs/results/safety-25-12/`.
@@ -413,4 +438,4 @@ Energy: power of the graphics card every second during 20 minutes of the run, 74
 
 ## What is left
 
-Labels of the client's manager for a part of the dialogues, a blind reading of the replies, another way to find a request for a person, E2, E4 and E5.
+Labels of the client's manager for a part of the dialogues, a blind reading of the replies, the offer of a manager on new dialogues, E2, E4 and E5.

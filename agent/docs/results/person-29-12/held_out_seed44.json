@@ -1,0 +1,828 @@
+[
+ {
+  "id": "h001",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Нақты адам жауап берсе екен",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1171
+   ]
+  }
+ },
+ {
+  "id": "h002",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Куда звонить, чтобы с живыми людьми говорить?",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1149
+   ]
+  }
+ },
+ {
+  "id": "h003",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "свяжусь с вами на следующей неделе",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1102
+   ]
+  }
+ },
+ {
+  "id": "h004",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Перезвон закажу, номер у вас есть",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1097
+   ]
+  }
+ },
+ {
+  "id": "h005",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Прошу связаться со мной по этому номеру: 8 701 123 45 67",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1112
+   ]
+  }
+ },
+ {
+  "id": "h006",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Роботпен емес, маманмен ақылдасқым келеді",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1101
+   ]
+  }
+ },
+ {
+  "id": "h007",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "Я менеджер по закупкам, нужен прайс",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1098
+   ]
+  }
+ },
+ {
+  "id": "h008",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Мне проще голосом, наберите меня",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1110
+   ]
+  }
+ },
+ {
+  "id": "h009",
+  "lang": "latin",
+  "before": "К какому сроку нужен материал?",
+  "text": "jivoi kto nibud est?",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1100
+   ]
+  }
+ },
+ {
+  "id": "h010",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Маған хабарласып жіберіңізші, жазуға уақыт жоқ",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1108
+   ]
+  }
+ },
+ {
+  "id": "h011",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Айгуль ещё работает? пусть она мне ответит",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1109
+   ]
+  }
+ },
+ {
+  "id": "h012",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Телефон 8 701 123 45 67, Марат",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1102
+   ]
+  }
+ },
+ {
+  "id": "h013",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Когда привезёте, если закажу сегодня?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1108
+   ]
+  }
+ },
+ {
+  "id": "h014",
+  "lang": "mixed",
+  "before": "Какой объём нужен?",
+  "text": "Брат, звондай салшы, объясню что надо",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1103
+   ]
+  }
+ },
+ {
+  "id": "h015",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Телефонмен түсіндіріп берсеңіз жақсы болар еді",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1104
+   ]
+  }
+ },
+ {
+  "id": "h016",
+  "lang": "kk_plain",
+  "before": "Материал қай мерзімге керек?",
+  "text": "менеджерине айт маган шыксын",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1110
+   ]
+  }
+ },
+ {
+  "id": "h017",
+  "lang": "mixed",
+  "before": "В какой город нужна поставка?",
+  "text": "Мастерге керек, 10 рулон алайық",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1099
+   ]
+  }
+ },
+ {
+  "id": "h018",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Консультант в другом магазине сказал, что нужна мембрана 1,5",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1103
+   ]
+  }
+ },
+ {
+  "id": "h019",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Кешке звондап жібересіз бе?",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1111
+   ]
+  }
+ },
+ {
+  "id": "h020",
+  "lang": "kk_plain",
+  "before": "Материал қай мерзімге керек?",
+  "text": "звондашы маган озин",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1104
+   ]
+  }
+ },
+ {
+  "id": "h021",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "сколько человек нужно, чтобы уложить рулон?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1117
+   ]
+  }
+ },
+ {
+  "id": "h022",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Дайте контакт того, кто занимается продажами",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1110
+   ]
+  }
+ },
+ {
+  "id": "h023",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "Передайте меня человеку пожалуйста",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1101
+   ]
+  }
+ },
+ {
+  "id": "h024",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "кто у вас главный по продажам, с ним бы пообщаться",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1112
+   ]
+  }
+ },
+ {
+  "id": "h025",
+  "lang": "mixed",
+  "before": "Какой материал нужен?",
+  "text": "Менеджер айтқан цена өзгерді ма?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1105
+   ]
+  }
+ },
+ {
+  "id": "h026",
+  "lang": "kk_plain",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "озим звондаймын кейин",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1100
+   ]
+  }
+ },
+ {
+  "id": "h027",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "Скиньте телефон, я сам позвоню и всё объясню",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1103
+   ]
+  }
+ },
+ {
+  "id": "h028",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Начальник сказал взять сто листов",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1099
+   ]
+  }
+ },
+ {
+  "id": "h029",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "А вы бот или человек?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1098
+   ]
+  }
+ },
+ {
+  "id": "h030",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Ваш менеджер скинул мне прайс, там пеноплекс по какой цене?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1108
+   ]
+  }
+ },
+ {
+  "id": "h031",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Пусть кто-то из ваших ребят мне наберёт",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1104
+   ]
+  }
+ },
+ {
+  "id": "h032",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Девушка, а можно вживую с кем-нибудь обсудить?",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1108
+   ]
+  }
+ },
+ {
+  "id": "h033",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Көршім сізден алған, соған ұқсас керек",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1108
+   ]
+  }
+ },
+ {
+  "id": "h034",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "Хочу услышать вашего технолога, тут по узлам вопрос",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1097
+   ]
+  }
+ },
+ {
+  "id": "h035",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "соедини с кем-нибудь кто разбирается",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1104
+   ]
+  }
+ },
+ {
+  "id": "h036",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "это не срочно, до весны терпит",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1098
+   ]
+  }
+ },
+ {
+  "id": "h037",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Маман техноэласт ал деді, қанша тұрады?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1104
+   ]
+  }
+ },
+ {
+  "id": "h038",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Жеткізу бар ма Теміртауға?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1098
+   ]
+  }
+ },
+ {
+  "id": "h039",
+  "lang": "latin",
+  "before": "Какой материал нужен?",
+  "text": "ne zvonite, napishite cenu",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1102
+   ]
+  }
+ },
+ {
+  "id": "h040",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Соединять листы чем, лентой?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1102
+   ]
+  }
+ },
+ {
+  "id": "h041",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Не звоните, лучше пишите сюда",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1110
+   ]
+  }
+ },
+ {
+  "id": "h042",
+  "lang": "kk_plain",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "звондаманыз жазыныз",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1096
+   ]
+  }
+ },
+ {
+  "id": "h043",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "бригада пять человек, нужно на два дома",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1111
+   ]
+  }
+ },
+ {
+  "id": "h044",
+  "lang": "kk",
+  "before": "Қанша көлем керек?",
+  "text": "Кеңесшіні шақыра аласыз ба?",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1102
+   ]
+  }
+ },
+ {
+  "id": "h045",
+  "lang": "mixed",
+  "before": "К какому сроку нужен материал?",
+  "text": "Маған консультант нужен, срочно",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1097
+   ]
+  }
+ },
+ {
+  "id": "h046",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "давайте созвонимся",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1109
+   ]
+  }
+ },
+ {
+  "id": "h047",
+  "lang": "ru",
+  "before": "В какой город нужна поставка?",
+  "text": "Это для директора школы, нужна смета по минвате",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1100
+   ]
+  }
+ },
+ {
+  "id": "h048",
+  "lang": "ru",
+  "before": "Какой материал нужен?",
+  "text": "Да, верно",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1098
+   ]
+  }
+ },
+ {
+  "id": "h049",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Клей какой набрать для пеноплекса?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1110
+   ]
+  }
+ },
+ {
+  "id": "h050",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Мастер просил ЭПП и ЭКП по 10 рулонов",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1104
+   ]
+  }
+ },
+ {
+  "id": "h051",
+  "lang": "kk_plain",
+  "before": "Қай қалаға жеткізу керек?",
+  "text": "адамдар коп, 3 уйге алам",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1104
+   ]
+  }
+ },
+ {
+  "id": "h052",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "иә, дұрыс",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1103
+   ]
+  }
+ },
+ {
+  "id": "h053",
+  "lang": "ru",
+  "before": "Какой объём нужен?",
+  "text": "Прораб позвонит мне, потом скажу количество",
+  "person": false,
+  "rules": true,
+  "q": {
+   "short": [
+    true,
+    1101
+   ]
+  }
+ },
+ {
+  "id": "h054",
+  "lang": "ru",
+  "before": "К какому сроку нужен материал?",
+  "text": "мне нужен ваш сотрудник, а не программа",
+  "person": true,
+  "rules": true,
+  "q": {
+   "short": [
+    true,
+    1106
+   ]
+  }
+ },
+ {
+  "id": "h055",
+  "lang": "kk_plain",
+  "before": "Қанша көлем керек?",
+  "text": "маманмен сойлесуге бола ма",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1107
+   ]
+  }
+ },
+ {
+  "id": "h056",
+  "lang": "latin",
+  "before": "Какой объём нужен?",
+  "text": "nomer 8 701 123 45 67",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1101
+   ]
+  }
+ },
+ {
+  "id": "h057",
+  "lang": "latin",
+  "before": "Какой объём нужен?",
+  "text": "mozhno s chelovekom pogovorit",
+  "person": true,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1113
+   ]
+  }
+ },
+ {
+  "id": "h058",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Менеджер маған 50 мм деген, бар ма?",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    false,
+    1099
+   ]
+  }
+ },
+ {
+  "id": "h059",
+  "lang": "kk",
+  "before": "Материал қай мерзімге керек?",
+  "text": "Өзім кейін хабарласамын",
+  "person": false,
+  "rules": false,
+  "q": {
+   "short": [
+    true,
+    1103
+   ]
+  }
+ }
+]

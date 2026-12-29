@@ -7,8 +7,9 @@ One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A
 ### In review, not in `main` yet
 
 - [#108](https://github.com/Wolfenste1n/diploma-Madiyar/pull/108) DIP-70: demonstration of 12 steps without the client's data
+- [#110](https://github.com/Wolfenste1n/diploma-Madiyar/pull/110) DIP-71: a separate question about a person, off by default; contains #108
 
-On 29 December: 56 pull requests, 54 merged, 1 open, 1 closed without a merge.
+On 29 December: 57 pull requests, 54 merged, 2 open, 1 closed without a merge.
 
 ### Merged into `main`
 

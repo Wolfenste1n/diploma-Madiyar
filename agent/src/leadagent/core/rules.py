@@ -243,6 +243,9 @@ class Rules:
     # "soft": a question the model cannot answer goes to the manager as a note and the dialogue goes on;
     # "hard": the whole chat is handed over.
     model_handoff: str = "hard"
+    # True: a separate short question to the model finds requests for a person that the word lists miss,
+    # and the agent offers the manager once in the dialogue (about 1.2 s a message).
+    person_question: bool = False
     # True: an answer that is only a phone, a city, an amount, a date or a name is read by code, without the model
     # (an instant reply instead of 6-8 seconds).
     fast_answers: bool = False
@@ -349,6 +352,7 @@ class Rules:
             size_buttons={str(k): _choices(v["buttons"]) for k, v in (data.get("details_need") or {}).items() if v.get("buttons")},
             size_slang=[str(c) for c in data.get("size_slang") or []],
             fast_answers=bool(data.get("fast_answers", False)),
+            person_question=bool((data.get("handoff") or {}).get("person_question", False)),
             model_handoff=str((data.get("handoff") or {}).get("model_needs_human", "hard")),
             questions_again={"ru": data.get("fallback_questions_again") or {}, "kk": data.get("fallback_questions_again_kk") or {}},
             first_note=bool((data.get("notifications") or {}).get("first_note", False)),

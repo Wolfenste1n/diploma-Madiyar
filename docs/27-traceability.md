@@ -111,6 +111,6 @@ Most statuses rest on automatic tests with a fake CRM, fake channels and prepare
 
 - FR-01: reply time of the real bot in Telegram.
 - FR-02: round trip with a real WhatsApp test number.
-- FR-06: labels of the client's manager. FR-08: another way to find a request for a person; more words did not help on test6.
+- FR-06: labels of the client's manager. FR-08: a separate question to the model finds requests for a person in single messages (DIP-71, off by default); the effect in new dialogues is not measured.
 - FR-23: a run with the working model on a new set.
 - TC-22: installation on a second machine.

@@ -62,10 +62,11 @@ Priority: MoSCoW from docs/06, then the YouTrack priority. "New" means that a ta
 | 46 | The number of sheets is not a second thickness in the card | DIP-68 | Must | FR-06, FR-23 | Done 29 Dec | 28 Dec | #104 merged |
 | 47 | Defects found by new dialogues before the demonstration | DIP-69 | Must | FR-06, FR-08, FR-23 | Done 29 Dec | 30 Dec | #106 merged |
 | 48 | Demonstration of 12 steps without the client's data | DIP-70 | Must | FR-04, FR-08, NFR-02 | In review | 29 Dec | #108 open |
+| 49 | A separate question about a person | DIP-71 | Must | FR-08 | In review | 4 Jan | #110 open |
 
 Done and not listed: DIP-1…3 and DIP-5…11 (pre-defense 1), DIP-19 and DIP-20 (documents, moving the code; #2, #3), DIP-30 (several clients on one server; #24), DIP-33…37 (unusual messages, Telegram commands, advice, typos, server upkeep; #32, #34, #36, #39, #41).
 
-**State of all 70 tasks on 29 December:** 59 done, 1 in review, 7 in progress, 3 open.
+**State of all 71 tasks on 29 December:** 59 done, 2 in review, 7 in progress, 3 open.
 
 ### PA3 priority subset
 
