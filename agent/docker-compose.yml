@@ -17,7 +17,7 @@
 
 x-app: &app
   build: .
-  image: leadagent:latest
+  image: leadagent:${IMAGE_TAG:-latest}   # one tag per client: a build of one stack does not replace the image of another
   env_file: ${CLIENT_DIR:-.}/.env
   environment:
     APP_ENV: prod

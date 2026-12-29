@@ -43,7 +43,7 @@ ss -ltnp | grep -E ':8000|:11434' || echo "ports are free"
 
 If 8000 is taken, set another `API_PORT` in `.env`.
 
-Two copies of the project on one machine get the same Compose project name and the same image name `leadagent:latest`. For a second copy set `COMPOSE_PROJECT_NAME` in its `.env`; a build with `--build` in one copy still replaces the image of the other at its next start.
+Two copies of the project on one machine get the same Compose project name and the same image name `leadagent:latest`. For a second copy set `COMPOSE_PROJECT_NAME` and `IMAGE_TAG` in its `.env`; without its own `IMAGE_TAG` a build with `--build` in one copy replaces the image of the other at its next start. `deploy/new_client.sh` sets both.
 
 ## 2. Copying the project to the server
 
