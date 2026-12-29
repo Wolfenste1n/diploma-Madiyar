@@ -146,3 +146,15 @@ The run on `insulation_test5` showed that the agent hands over too few dialogues
 **Labels.** By docs/18, sections 18.1–18.4, without looking at the word lists of the handoff in the profile and at test5. One set of labels, read a second time; two dialogues were corrected. Agreement between two annotators was not measured. A native speaker has not read the Kazakh texts. Examples of `insulation_local_dev` were looked at for the format, so the types of situations are not completely independent of the development part.
 
 **Use.** One run after the program is ready. The file and its SHA-256 are committed before the run. The agent is compared with its own state before DIP-61 and DIP-63 on the same dialogues, and with B1, B2 and the agent without a model.
+
+## 9.12 Messages for the question "does the customer ask for a person?" (29 December 2026)
+
+On test6 no version of the agent found one of the six requests for a person or a call. A separate short question to the model is tried instead of more words in the profile (DIP-71). The set is written down before the first experiment.
+
+**Composition.** 118 invented single messages: 56 ask for a person or a call, 62 do not, most of them with the same words ("менеджер", "позвонит", "человек"). 66 are in Russian, 24 in Kazakh, 12 in Kazakh without its letters, 8 in Latin letters, 8 mixed. Every message has the question of the agent that came before it.
+
+**Division.** At random inside the language and the label, with a fixed seed: `eval/questions/person_dev.yaml` (59, of them 28 requests) for the choice of the wording, `person_held_out.yaml` (59, 28 requests) for one measurement after the choice. SHA-256 of the held-out part: `22e5b91499b8433a76046409ef6d3b606c887a9b6a73e9915caff889321d51b9`. It is committed before the first run.
+
+**Limits.** One author wrote the messages, their labels and the program, so both parts have the same manner, and the held-out part shows only that the wording was not fitted to its messages. A native speaker has not read the Kazakh messages.
+
+**Rule of the decision, set before the runs.** The question goes into the agent if on the held-out part it finds clearly more requests than the word lists alone, with at most 2 false calls of 31, and adds no more than 1.5 s to a reply.

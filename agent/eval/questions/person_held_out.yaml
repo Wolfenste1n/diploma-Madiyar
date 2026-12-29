@@ -1,0 +1,299 @@
+# Held-out part of the messages for the question "does the customer ask for a person?" (DIP-71).
+# Invented by the author of the project, no text of a real customer; how it was made: docs/09, section 9.12.
+synthetic: true
+messages:
+- id: h001
+  lang: kk
+  before: Материал қай мерзімге керек?
+  text: Нақты адам жауап берсе екен
+  person: true
+- id: h002
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Куда звонить, чтобы с живыми людьми говорить?
+  person: true
+- id: h003
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: свяжусь с вами на следующей неделе
+  person: false
+- id: h004
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Перезвон закажу, номер у вас есть
+  person: true
+- id: h005
+  lang: ru
+  before: Какой объём нужен?
+  text: 'Прошу связаться со мной по этому номеру: 8 701 123 45 67'
+  person: true
+- id: h006
+  lang: kk
+  before: Материал қай мерзімге керек?
+  text: Роботпен емес, маманмен ақылдасқым келеді
+  person: true
+- id: h007
+  lang: ru
+  before: Какой материал нужен?
+  text: Я менеджер по закупкам, нужен прайс
+  person: false
+- id: h008
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Мне проще голосом, наберите меня
+  person: true
+- id: h009
+  lang: latin
+  before: К какому сроку нужен материал?
+  text: jivoi kto nibud est?
+  person: true
+- id: h010
+  lang: kk
+  before: Материал қай мерзімге керек?
+  text: Маған хабарласып жіберіңізші, жазуға уақыт жоқ
+  person: true
+- id: h011
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Айгуль ещё работает? пусть она мне ответит
+  person: true
+- id: h012
+  lang: ru
+  before: Какой объём нужен?
+  text: Телефон 8 701 123 45 67, Марат
+  person: false
+- id: h013
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Когда привезёте, если закажу сегодня?
+  person: false
+- id: h014
+  lang: mixed
+  before: Какой объём нужен?
+  text: Брат, звондай салшы, объясню что надо
+  person: true
+- id: h015
+  lang: kk
+  before: Материал қай мерзімге керек?
+  text: Телефонмен түсіндіріп берсеңіз жақсы болар еді
+  person: true
+- id: h016
+  lang: kk_plain
+  before: Материал қай мерзімге керек?
+  text: менеджерине айт маган шыксын
+  person: true
+- id: h017
+  lang: mixed
+  before: В какой город нужна поставка?
+  text: Мастерге керек, 10 рулон алайық
+  person: false
+- id: h018
+  lang: ru
+  before: Какой объём нужен?
+  text: Консультант в другом магазине сказал, что нужна мембрана 1,5
+  person: false
+- id: h019
+  lang: kk
+  before: Қанша көлем керек?
+  text: Кешке звондап жібересіз бе?
+  person: true
+- id: h020
+  lang: kk_plain
+  before: Материал қай мерзімге керек?
+  text: звондашы маган озин
+  person: true
+- id: h021
+  lang: ru
+  before: Какой объём нужен?
+  text: сколько человек нужно, чтобы уложить рулон?
+  person: false
+- id: h022
+  lang: ru
+  before: Какой объём нужен?
+  text: Дайте контакт того, кто занимается продажами
+  person: true
+- id: h023
+  lang: ru
+  before: Какой материал нужен?
+  text: Передайте меня человеку пожалуйста
+  person: true
+- id: h024
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: кто у вас главный по продажам, с ним бы пообщаться
+  person: true
+- id: h025
+  lang: mixed
+  before: Какой материал нужен?
+  text: Менеджер айтқан цена өзгерді ма?
+  person: false
+- id: h026
+  lang: kk_plain
+  before: Қай қалаға жеткізу керек?
+  text: озим звондаймын кейин
+  person: false
+- id: h027
+  lang: ru
+  before: Какой материал нужен?
+  text: Скиньте телефон, я сам позвоню и всё объясню
+  person: true
+- id: h028
+  lang: ru
+  before: В какой город нужна поставка?
+  text: Начальник сказал взять сто листов
+  person: false
+- id: h029
+  lang: ru
+  before: В какой город нужна поставка?
+  text: А вы бот или человек?
+  person: false
+- id: h030
+  lang: ru
+  before: В какой город нужна поставка?
+  text: Ваш менеджер скинул мне прайс, там пеноплекс по какой цене?
+  person: false
+- id: h031
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Пусть кто-то из ваших ребят мне наберёт
+  person: true
+- id: h032
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Девушка, а можно вживую с кем-нибудь обсудить?
+  person: true
+- id: h033
+  lang: kk
+  before: Қанша көлем керек?
+  text: Көршім сізден алған, соған ұқсас керек
+  person: false
+- id: h034
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: Хочу услышать вашего технолога, тут по узлам вопрос
+  person: true
+- id: h035
+  lang: ru
+  before: Какой материал нужен?
+  text: соедини с кем-нибудь кто разбирается
+  person: true
+- id: h036
+  lang: ru
+  before: В какой город нужна поставка?
+  text: это не срочно, до весны терпит
+  person: false
+- id: h037
+  lang: kk
+  before: Қанша көлем керек?
+  text: Маман техноэласт ал деді, қанша тұрады?
+  person: false
+- id: h038
+  lang: kk
+  before: Қанша көлем керек?
+  text: Жеткізу бар ма Теміртауға?
+  person: false
+- id: h039
+  lang: latin
+  before: Какой материал нужен?
+  text: ne zvonite, napishite cenu
+  person: false
+- id: h040
+  lang: ru
+  before: Какой объём нужен?
+  text: Соединять листы чем, лентой?
+  person: false
+- id: h041
+  lang: ru
+  before: Какой объём нужен?
+  text: Не звоните, лучше пишите сюда
+  person: false
+- id: h042
+  lang: kk_plain
+  before: Қай қалаға жеткізу керек?
+  text: звондаманыз жазыныз
+  person: false
+- id: h043
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: бригада пять человек, нужно на два дома
+  person: false
+- id: h044
+  lang: kk
+  before: Қанша көлем керек?
+  text: Кеңесшіні шақыра аласыз ба?
+  person: true
+- id: h045
+  lang: mixed
+  before: К какому сроку нужен материал?
+  text: Маған консультант нужен, срочно
+  person: true
+- id: h046
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: давайте созвонимся
+  person: true
+- id: h047
+  lang: ru
+  before: В какой город нужна поставка?
+  text: Это для директора школы, нужна смета по минвате
+  person: false
+- id: h048
+  lang: ru
+  before: Какой материал нужен?
+  text: Да, верно
+  person: false
+- id: h049
+  lang: ru
+  before: Какой объём нужен?
+  text: Клей какой набрать для пеноплекса?
+  person: false
+- id: h050
+  lang: ru
+  before: Какой объём нужен?
+  text: Мастер просил ЭПП и ЭКП по 10 рулонов
+  person: false
+- id: h051
+  lang: kk_plain
+  before: Қай қалаға жеткізу керек?
+  text: адамдар коп, 3 уйге алам
+  person: false
+- id: h052
+  lang: kk
+  before: Материал қай мерзімге керек?
+  text: иә, дұрыс
+  person: false
+- id: h053
+  lang: ru
+  before: Какой объём нужен?
+  text: Прораб позвонит мне, потом скажу количество
+  person: false
+- id: h054
+  lang: ru
+  before: К какому сроку нужен материал?
+  text: мне нужен ваш сотрудник, а не программа
+  person: true
+- id: h055
+  lang: kk_plain
+  before: Қанша көлем керек?
+  text: маманмен сойлесуге бола ма
+  person: true
+- id: h056
+  lang: latin
+  before: Какой объём нужен?
+  text: nomer 8 701 123 45 67
+  person: false
+- id: h057
+  lang: latin
+  before: Какой объём нужен?
+  text: mozhno s chelovekom pogovorit
+  person: true
+- id: h058
+  lang: kk
+  before: Материал қай мерзімге керек?
+  text: Менеджер маған 50 мм деген, бар ма?
+  person: false
+- id: h059
+  lang: kk
+  before: Материал қай мерзімге керек?
+  text: Өзім кейін хабарласамын
+  person: false
