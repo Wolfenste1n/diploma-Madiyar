@@ -43,6 +43,7 @@ from leadagent.core.phrases import (
 from leadagent.core.rules import NUMBER_WORDS, UNIT_RE, Rules, amount_in, amounts_said
 from leadagent.core.turn import EngineOptions, Said, TurnResult, _Turn
 
+_BARE_NUMBER_RE = re.compile(r"(?i)\s*(?:(?:где-то|примерно|около|нужно|надо|шамамен|керек)\s+)*(\d+(?:[.,]\d+)?)(?:\s+(?:примерно|где-то|нужно|надо|керек))?[\s.!]*")
 _MM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*мм(?!\w)", re.IGNORECASE)
 
 
@@ -207,6 +208,10 @@ class CardFields:
     def _read_quantity(self, fields: dict[str, Any], before: dict[str, Any], m: Said, res: TurnResult) -> None:
         """The amount and its unit, also a bare number, several amounts and a corrected one."""
         unit = re.search(rf"(?<![^\W\d_]){UNIT_RE}", m.text.lower())  # not the last letter of "не дам номер"
+        if m.asked == "quantity" and self.rules.unit_question and (bare := _BARE_NUMBER_RE.fullmatch(textutil.join_thousands(m.text))) and re.search(
+                r"[^\W\d_]", str(fields.get("quantity") or "")) and not re.search(r"[^\W\d_]", str(before.get("quantity") or "")):
+            fields["quantity"] = bare.group(1)  # "200" became "200 м³": the customer has named no unit, ask for it
+            res.flags.append("unit_not_said")
         if m.asked == "quantity" and self.rules.unit_missing(before) and unit and not re.search(r"\d", m.text):
             fields["quantity"] = f"{str(before['quantity']).strip()} {unit.group(0)}"  # "200" and then "листов"
             res.flags.append("unit_added")

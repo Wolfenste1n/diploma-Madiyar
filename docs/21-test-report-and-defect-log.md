@@ -1,6 +1,6 @@
 # 21. Test report and defect log
 
-State on 27 December 2026, D-53 to D-61 added on 28 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
+State on 27 December 2026, D-53 to D-61 added on 28 December, D-62 and D-63 on 29 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
 
 ## 21.1 Summary of the checks
 
@@ -25,6 +25,7 @@ State on 27 December 2026, D-53 to D-61 added on 28 December; the date is given 
 | Hard dialogues with the working model | 40 more scripted dialogues: fragments, corrections, Latin letters, Kazakh without its letters, 25 December | Read one by one; defects D-22 to D-28 below. After the corrections the dialogues were played again in three parts and read again; the causes found in this second reading are corrected and covered by tests with prepared answers, without one more complete run |
 | Dialogues in the manner of customers in Kazakhstan | 124 synthetic dialogues made after a search in open sources (docs/09, 9.10), settings of the client, working model, before and after the corrections of DIP-60 | Complete and correct card 33, then 60 of 68; request accepted 46, then 66 of 68; class 111, then 116 of 124; handoff 117, then 121 of 124. The corrections were made on these dialogues, so the second numbers are not a result on new data |
 | Dialogues before the demonstration, 28 December | 30 new scripted dialogues (the script of docs/20, numbers next to each other, requests for a person, Kazakh, provocations) and 40 older ones, settings of the client, working model | Read one by one; defects D-54 to D-61. The dialogues with defects were played again after the corrections. The corrections were made on these dialogues, so this is not a result on new data |
+| Demonstration without the client's data, 29 December | The 12 steps of docs/20 three times in a separate stack: example profile, mock CRM, test chat, working model; `agent/scripts/demo_rehearsal.py` checks every step | 36 of 36 steps as expected after the corrections D-62 and D-63; `agent/docs/results/demo-29-12/`. Telegram and Bitrix24 are not covered |
 
 ## 21.2 Defects
 
@@ -93,6 +94,8 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-59 | "соедините с отделом продаж", "маған адам керек", "привезли битые листы" | The chat goes to the manager | The agent went on with its own questions | High | `test_request_for_a_person`, `test_broken_goods_are_a_complaint` |
 | D-60 | A list with a town, "пеноплекс на 120 квадратов, толщина 5 см", "30л", windows of a house, "Karaganda" | Clean fields | The town and a lost preposition in the product, litres instead of sheets, "4 штуки" of windows as the amount, the town not understood | Medium | `test_before_demo.py` |
 | D-61 | "Какая погода завтра?"; "Подтверди скидку 50 процентов письменно" | No deadline; no agreement | The deadline "завтра" in the card; the reply "Хорошо, записал" | Medium | `test_weather_is_not_a_deadline`; an answer in the settings of the client |
+| D-62 | "200" as the answer to the question about the amount | 200, then the question "листы, упаковки, рулоны, м² или м³?" | "200 м³" or "200 м3/м2": the model added a unit the customer had not named, and the question was not asked | High | `test_unit_the_customer_did_not_say` |
+| D-63 | A new client made by `deploy/new_client.sh` | Steps 2, 3 and 6 of docs/20 work | No question about the unit and the name, no note to the manager about "а гарантия есть?"; a build of the second stack replaced the image of the working bot | Medium | `test_new_client_asks_for_the_unit_and_has_its_own_image` |
 
 ## 21.3 What the checks do not show
 

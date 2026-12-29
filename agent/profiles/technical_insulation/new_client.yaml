@@ -1,0 +1,9 @@
+
+# ---------------------------------------------------------------- added by deploy/new_client.sh
+# Settings for a real dialogue that the profile itself leaves out: the evaluation of docs/09 runs on
+# the profile, and a change there would make the new results incomparable with the old ones.
+ask_name: true   # the name in the messenger may be anything: ask the customer
+fast_answers: true
+unit_question:
+  ru: "{n} — это листы, упаковки, рулоны, м² или м³?"
+  kk: "{n} — бұл лист пе, қаптама ма, рулон ба, м² ме, әлде м³ ме?"

@@ -22,6 +22,11 @@ fi
 
 mkdir -p "$DIR/config" "$DIR/kb"
 cp "profiles/$PROFILE/qualification.yaml" "$DIR/config/qualification.yaml"
+if [ -f "profiles/$PROFILE/new_client.yaml" ]; then   # what the evaluated profile leaves out, see the header of that file
+  cat "profiles/$PROFILE/new_client.yaml" >> "$DIR/config/qualification.yaml"
+  # a question without an answer goes to the manager as a note and the dialogue goes on
+  sed -i 's/^handoff:$/handoff:\n  model_needs_human: soft/' "$DIR/config/qualification.yaml"
+fi
 if [ -d "profiles/$PROFILE/kb" ]; then cp profiles/"$PROFILE"/kb/* "$DIR/kb/"; fi
 cp .env.example "$DIR/.env"
 sed -i "s/^ADMIN_TOKEN=.*/ADMIN_TOKEN=$(openssl rand -hex 24)/" "$DIR/.env"
@@ -31,6 +36,7 @@ cat >> "$DIR/.env" <<EOT
 
 # ---------------------------------------------------------------- stack of this client
 COMPOSE_PROJECT_NAME=la-$NAME
+IMAGE_TAG=$NAME
 CLIENT_DIR=./$DIR
 EOT
 chmod 600 "$DIR/.env"

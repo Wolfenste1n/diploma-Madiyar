@@ -56,7 +56,15 @@ bash deploy/client.sh demo run --rm api leadagent ingest /app/kb
 - **With Telegram:** put the token of an own test bot into `clients/demo/.env` and start `bash deploy/client.sh demo --profile telegram up -d`.
 - **What is different:** the prices are examples, the company is called ТеплоДемо, there are no buttons until `buttons` is filled in, no price list file is sent, and there is no deal with stages and a task, because these belong to Bitrix24. The words of the replies can differ, because the model writes a part of them.
 
-This variant was put together from the commands above on 25 December 2026; the complete dialogue of 20.2 was not run with it.
+- **What `new_client.sh` adds to the profile:** the question about the unit, the question about the name and the note to the manager about a question without an answer. The profile itself does not have them, because the evaluation runs on it.
+
+All 12 steps can be checked with one command, for example before the demonstration; it refuses a stack with a real CRM:
+
+```bash
+python3 scripts/demo_rehearsal.py demo --runs 3
+```
+
+**Result of 29 December 2026** (home server, `qwen3.5:4b`, separate stack next to the working bot): 36 of 36 steps as expected in three runs in a row, one lead in each run, one unchanged lead after the repeated delivery, no reply after the handoff. The first reply came within 9.6 s at most, later replies that need the model within 6.6 s, the others at once. The short dialogue in Kazakh was completed three times out of three; the name of the category in its summary is still Russian. Before the corrections steps 2 and 3 failed (D-62, D-63 in docs/21). Files: `agent/docs/results/demo-29-12/`. Not covered: Telegram itself and Bitrix24.
 
 ## 20.3 Rehearsal on 12 December 2026
 

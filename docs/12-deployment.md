@@ -37,9 +37,9 @@ Without a GPU the system starts too, but a reply takes much longer; this was not
 | `API_PORT=8010` | A free port on the server. `smoke_test.sh` reads it from the same file |
 | `COMPOSE_PROJECT_NAME=leadagent-test` | Without it two clones have the same project name `agent`, that is the same containers and the same database |
 
-The image is always called `leadagent:latest`. A build in the second copy replaces the image of the first one at its next start, so do not build a test copy on the server of a working bot without a saved image (section 12.10).
+The image is called `leadagent:latest` unless `IMAGE_TAG` is set in `.env`. With the same tag a build in the second copy replaces the image of the first one at its next start, so give a test copy on the server of a working bot its own tag, for example `IMAGE_TAG=test`.
 
-Several clients on one server: `bash deploy/new_client.sh <name> <profile>`, then every command goes through `bash deploy/client.sh <name> …`. Each client has its own containers, database and settings in `clients/<name>/`, which is not in git.
+Several clients on one server: `bash deploy/new_client.sh <name> <profile>`, then every command goes through `bash deploy/client.sh <name> …`. Each client has its own containers, image tag, database and settings in `clients/<name>/`, which is not in git. A client made before 29 December 2026 has no `IMAGE_TAG` and keeps using `leadagent:latest`.
 
 ## 12.3 A model on another computer (optional)
 
