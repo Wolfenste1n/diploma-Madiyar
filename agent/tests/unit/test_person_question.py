@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from leadagent.core.person import SHORT, STRICT
+from leadagent.core.person import PERSON_OFFER, SHORT, STRICT
 from leadagent.core.rules import Rules
 from leadagent.llm.base import ChatMessage, LLMResult
 from leadagent.llm.scripted import make_output
@@ -41,8 +41,11 @@ async def test_request_the_words_miss(asking: Shop) -> None:
     asked: list[str] = []
     llm.responder = model({"person": True}, {"person": True}, asked)
     r = await say(c, "Пеноплекс 50 мм. " + WANTS)
-    assert r.state == "Handoff" and r.handoff_reason == "customer_request" and "person_question" in r.flags
-    assert asked == ["short", "strict"] and r.fields["product_details"] == "Пеноплекс 50 мм"
+    assert r.state == "Collecting" and (r.reply or "").endswith(PERSON_OFFER["ru"]) and asked == ["short", "strict"]
+    r = await say(c, "и ещё, с кем это обсудить?")
+    assert PERSON_OFFER["ru"] not in (r.reply or "") and len(asked) == 2  # offered once
+    r = await say(c, "менеджер")
+    assert r.state == "Handoff" and r.handoff_reason == "customer_request" and r.fields["product_details"] == "Пеноплекс 50 мм"
 
 
 @pytest.mark.parametrize(("short", "strict", "calls"), [
@@ -53,10 +56,10 @@ async def test_both_answers_must_be_yes(asking: Shop, short: Any, strict: Any, c
     asked: list[str] = []
     llm.responder = model(short, strict, asked)
     r = await say(c, "Пеноплекс 50 мм, менеджер мне его советовал")
-    assert r.state == "Collecting" and asked == calls
+    assert r.state == "Collecting" and asked == calls and PERSON_OFFER["ru"] not in (r.reply or "")
 
 
-@pytest.mark.parametrize("text", ["Не звоните, лучше пишите сюда", "позовите менеджера"])
+@pytest.mark.parametrize("text", ["Не звоните, лучше пишите сюда", "позовите менеджера", "Анна 8 701 123 45 67"])
 async def test_not_asked_when_the_words_are_clear(asking: Shop, text: str) -> None:
     c, llm = asking
     asked: list[str] = []
@@ -73,6 +76,11 @@ async def test_plain_answers_stay_quick(asking: Shop) -> None:
     before = len(llm.calls)
     await say(c, "30 пачек")
     assert len(llm.calls) == before
+
+
+@pytest.mark.parametrize("word", ["менеджер", "Менеджер", "менеджер."])
+def test_the_offered_word_calls_the_manager(word: str) -> None:
+    assert Rules.load(ROOT_PROFILE).handoff_reason(word) == "customer_request"
 
 
 def test_off_in_the_evaluated_profile() -> None:

@@ -34,7 +34,7 @@ from leadagent.core.lead_schema import (
     parse_model_output,
 )
 from leadagent.core.notify import ManagerNotifier
-from leadagent.core.person import asks_for_person
+from leadagent.core.person import PERSON_OFFER, asks_for_person, worth_asking
 from leadagent.core.phrases import (
     _ABOUT_ORDER_RE,
     _ACCEPTED_RE,
@@ -551,13 +551,13 @@ class Engine(CardFields):
             outcome = _LLMOutcome(ModelOutput(lead=LeadFields(), confidence=1.0), LLMResult(), 0, None, True)
         else:
             messages = build_messages(self.rules, ctx, canary, self.options.analysis)
-            ask = bool(self.rules.person_question and self.options.use_state_machine and not pending and not reason and not _NO_CALL_RE.search(text)
-                       and re.search(r"[^\W\d_]{2}", text))
+            ask = (self.rules.person_question and self.options.use_state_machine and not pending and not reason and not correcting
+                   and "injection_suspected" not in res.flags and worth_asking(text, phone)
+                   and not any(offer in (body or "") for d, body in t.history if d == "out" for offer in PERSON_OFFER.values()))  # offered once
             call = self._person_then_answer(t, text, messages, ask)
             person, spent, outcome = await (t.pause.during(call) if t.pause else call)
             if person:
-                pending = "customer_request"
-                res.flags.append("person_question")
+                res.flags.append("person_offered")
             res.schema_valid_first_try = outcome.valid_first_try
             res.latency_ms = outcome.result.latency_ms + spent
         trace = self._trace(t, outcome, chunks, res.flags)
@@ -953,7 +953,7 @@ class Engine(CardFields):
             return []
 
     async def _person_then_answer(self, t: _Turn, text: str, messages: list[Any], ask: bool) -> tuple[bool, int, _LLMOutcome]:
-        """The question "is a person wanted?" and then the usual answer; the model still reads the message for the card."""
+        """The question "is a person wanted?" and then the usual answer."""
         person, spent = False, 0
         if ask:
             last = next((body or "" for d, body in reversed(t.history) if d == "out"), "")
@@ -1010,6 +1010,8 @@ class Engine(CardFields):
 
     async def _reply(self, t: _Turn, res: TurnResult, text: str, fields: dict[str, Any], state: State,
                      ask_phone: bool = False) -> TurnResult:
+        if "person_offered" in res.flags:
+            text = f"{text}\n\n{PERSON_OFFER['kk' if t.language == 'kk' else 'ru']}"
         self._save_lead(t, fields)
         t.conv.state = state
         res.choices = self._offered(t, text, fields, State(state))

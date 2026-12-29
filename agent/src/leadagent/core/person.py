@@ -2,12 +2,15 @@
 
 The word lists of the profile find the usual wordings only. Here the model is asked twice: a short question about every
 message, and after "yes" a stricter one; both must agree. The texts are those of the measurement: a change needs a new one.
+In whole dialogues a "yes" is wrong too often to stop the agent, so it only offers the manager; the word "менеджер" then calls him.
 """
 
 from __future__ import annotations
 
 import json
+import re
 
+from leadagent.core.phrases import _NO_CALL_RE
 from leadagent.llm.base import ChatMessage, LLMClient
 
 SCHEMA = {"type": "object", "properties": {"person": {"type": "boolean"}}, "required": ["person"]}
@@ -37,6 +40,15 @@ STRICT_EXAMPLES = [
     ("Агент: Қай қалаға?\nКлиент: Бастыққа прайс керек", False),
     ("Агент: Какой срок?\nКлиент: ваш сотрудник обещал привезти", False),
 ]
+
+PERSON_OFFER = {"ru": "Если нужен менеджер, напишите «менеджер» — он подключится.",
+                "kk": "Менеджер керек болса, «менеджер» деп жазыңыз — ол қосылады."}
+
+
+def worth_asking(text: str, phone: str | None) -> bool:
+    """False for "Не звоните" and for "Анна 8 701 123 45 67", the answer to the question about the phone."""
+    words = re.findall(r"[^\W\d_]{2,}", text)
+    return bool(words) and not _NO_CALL_RE.search(text) and not (phone and len(words) <= 3)
 
 
 def _messages(system: str, examples: list[tuple[str, bool]], user: str) -> list[ChatMessage]:

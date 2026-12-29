@@ -243,7 +243,8 @@ class Rules:
     # "soft": a question the model cannot answer goes to the manager as a note and the dialogue goes on;
     # "hard": the whole chat is handed over.
     model_handoff: str = "hard"
-    # True: a separate short question to the model finds requests for a person that the word lists miss (about 1.2 s a message).
+    # True: a separate short question to the model finds requests for a person that the word lists miss,
+    # and the agent offers the manager once in the dialogue (about 1.2 s a message).
     person_question: bool = False
     # True: an answer that is only a phone, a city, an amount, a date or a name is read by code, without the model
     # (an instant reply instead of 6-8 seconds).
