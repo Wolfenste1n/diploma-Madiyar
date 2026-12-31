@@ -1,21 +1,25 @@
 # Changelog
 
-One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A line is a pull request that was merged into `main`; the number in front is the YouTrack task. State on 29 December 2026.
+One section per tag. Dates are those of git and GitHub in Astana time (UTC+5). A line is a pull request that was merged into `main`; the number in front is the YouTrack task. State on 31 December 2026.
 
 ## Unreleased (next tag: `readiness-1`, planned for January 2027)
 
 ### In review, not in `main` yet
 
-- [#108](https://github.com/Wolfenste1n/diploma-Madiyar/pull/108) DIP-70: demonstration of 12 steps without the client's data
-- [#110](https://github.com/Wolfenste1n/diploma-Madiyar/pull/110) DIP-71: a separate question about a person, off by default; contains #108
-- [#112](https://github.com/Wolfenste1n/diploma-Madiyar/pull/112) DIP-72: failures on real containers; contains #110
+- [#114](https://github.com/Wolfenste1n/diploma-Madiyar/pull/114) DIP-73: help for a customer who does not know the material
 
-On 29 December: 58 pull requests, 54 merged, 3 open, 1 closed without a merge.
+On 31 December: 59 pull requests, 57 merged, 1 open, 1 closed without a merge.
 
 ### Merged into `main`
 
+**30 December 2026**
+
+- #112 DIP-72: failures on real containers
+
 **29 December 2026**
 
+- #110 DIP-71: a separate question about a person, off by default
+- #108 DIP-70: demonstration of 12 steps without the client's data
 - #106 DIP-69: defects found by new dialogues before the demonstration
 - #104 DIP-68: the number of sheets is not a second thickness in the card
 - #102 DIP-64: one state of numbers and figures

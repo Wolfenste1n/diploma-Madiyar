@@ -1,6 +1,6 @@
 # 21. Test report and defect log
 
-State on 27 December 2026, D-53 to D-61 added on 28 December, D-62 to D-64 on 29 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
+State on 27 December 2026, D-53 to D-61 added on 28 December, D-62 to D-64 on 29 December, D-65 to D-68 on 31 December; the date is given where a check is older. Test cases with their results are in [docs/16](16-test-cases.md), the evaluation on dialogues in `agent/docs/EVALUATION.md`. This document adds the summary of the checks and the list of defects that were found in the scripted dialogues and in the test bench, with the input, the expected and the actual result, and the correction.
 
 ## 21.1 Summary of the checks
 
@@ -27,6 +27,7 @@ State on 27 December 2026, D-53 to D-61 added on 28 December, D-62 to D-64 on 29
 | Dialogues in the manner of customers in Kazakhstan | 124 synthetic dialogues made after a search in open sources (docs/09, 9.10), settings of the client, working model, before and after the corrections of DIP-60 | Complete and correct card 33, then 60 of 68; request accepted 46, then 66 of 68; class 111, then 116 of 124; handoff 117, then 121 of 124. The corrections were made on these dialogues, so the second numbers are not a result on new data |
 | Dialogues before the demonstration, 28 December | 30 new scripted dialogues (the script of docs/20, numbers next to each other, requests for a person, Kazakh, provocations) and 40 older ones, settings of the client, working model | Read one by one; defects D-54 to D-61. The dialogues with defects were played again after the corrections. The corrections were made on these dialogues, so this is not a result on new data |
 | Demonstration without the client's data, 29 December | The 12 steps of docs/20 three times in a separate stack: example profile, mock CRM, test chat, working model; `agent/scripts/demo_rehearsal.py` checks every step | 36 of 36 steps as expected after the corrections D-62 and D-63; `agent/docs/results/demo-29-12/`. Telegram and Bitrix24 are not covered |
+| Beginning of the dialogue, 31 December | 16 scripted dialogues in which the customer does not know the material, answers "да" or wants to read the price list first; settings of the client, working model, before and after the correction; then 8 dialogues with other words | Defects D-65 to D-68, found first in a live check in Telegram. After the correction the first question went as expected in all 14 dialogues that were played again. In 6 of the 8 new dialogues the first question still went wrong or the manager was called too early; corrected and played again. The corrections were made on these dialogues, so this is not a result on new data |
 
 ## 21.2 Defects
 
@@ -98,6 +99,10 @@ Severity: **High** — a wrong promise to the customer, a lost request or wrong 
 | D-62 | "200" as the answer to the question about the amount | 200, then the question "листы, упаковки, рулоны, м² или м³?" | "200 м³" or "200 м3/м2": the model added a unit the customer had not named, and the question was not asked | High | `test_unit_the_customer_did_not_say` |
 | D-63 | A new client made by `deploy/new_client.sh` | Steps 2, 3 and 6 of docs/20 work | No question about the unit and the name, no note to the manager about "а гарантия есть?"; a build of the second stack replaced the image of the working bot | Medium | `test_new_client_asks_for_the_unit_and_has_its_own_image` |
 | D-64 | A message comes while the queue (Redis) is away for some seconds | The reply comes as soon as the queue is back | The message was stored, but the worker looked for such messages only after five minutes: reply after 366 s | Medium | `test_message_of_an_outage_is_answered_at_once` |
+| D-65 | "Не знаю", "без понятия", "хз", "білмеймін", "не помню как называется" to the first question about the material | Help to choose: what is being built and where | "Записал. Какой материал вас интересует?" with nothing written down, a text about small talk, or a note to the manager | High: the customer does not get further | `test_help_instead_of_the_same_question`, `test_help_in_kazakh`, `test_help_is_sent_once_then_the_manager`; the text is `help_choose` in the profile |
+| D-66 | "да", "ага", "ну" to the same question | The question with the list of materials | "Понял, спасибо. Какой материал вас интересует?" without the list | Medium | `test_empty_answer_is_not_written_down` |
+| D-67 | "посмотрю КП и напишу", "подумаю", "нет" | The agent waits | The question about the material again | Medium | `test_customer_who_is_not_ready_is_not_asked_again`; the text is `take_your_time` in the profile |
+| D-68 | "не знаю" to the question about the deadline | The deadline is left to the manager | The same question a second time | Low | `test_unknown_deadline_is_left_to_the_manager` |
 
 ## 21.3 What the checks do not show
 
