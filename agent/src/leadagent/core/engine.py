@@ -48,9 +48,11 @@ from leadagent.core.phrases import (
     _CHOICE_RE,
     _COMPANY_MARK_RE,
     _CORRECTS_RE,
+    _FILLER_RE,
     _MESSENGER_RE,
     _NEED_WORDS_RE,
     _NO_CALL_RE,
+    _NOT_READY_RE,
     _OLD_ROOF_RE,
     _ONLY_ACK_RE,
     _REFUSES_TO_SAY_RE,
@@ -61,7 +63,9 @@ from leadagent.core.phrases import (
     ADDITION_PASSED,
     FILE_NOT_FORWARDED,
     GAVE_UP,
+    IN_OWN_WORDS,
     MAX_ASKS,
+    NOT_CLEAR,
     PHONE_INCOMPLETE,
     PROGRESS_FIELDS,
     REMINDER_ANSWER_HOURS,
@@ -532,6 +536,15 @@ class Engine(CardFields):
                 # "Не знаю диаметр": the field is marked for the manager and the agent moves on.
                 fields[asked] = self.rules.unknown_value
                 res.flags.append(f"unknown:{asked}")
+            elif asked == "urgency" and self.rules.unknown_value and len(text.split()) <= 4 and self._just_asked(t, asked, fields):
+                fields[asked] = GAVE_UP  # the same as after the second question, without asking it
+                res.flags.append(f"unknown:{asked}")
+        if not pending and not correcting and not first_turn and self.options.use_state_machine:
+            reply = self._nothing_named(t, res, fields, text, mtext)
+            if reply:
+                if await self._stop_asking(t, res, fields, text):
+                    return await self._handoff(t, res, "no_answer", fields)
+                return await self._reply(t, res, reply, fields, next_state(state, Event.FIELD_EXTRACTED))
 
         again = ""
         if self.options.use_state_machine and not fields.get("product_details") and _SAME_AGAIN_RE.search(text) and not self.rules.category_hits(mtext):
@@ -545,7 +558,7 @@ class Engine(CardFields):
         canary = self.canary
         if textutil.looks_like_injection(text):
             res.flags.append("injection_suspected")
-        if not pending and not correcting and self._plain_answer(text, next_field):
+        if not pending and not correcting and ("unknown:urgency" in res.flags or self._plain_answer(text, next_field)):
             # "87011234567", "Астана", "к 15 января", "30 штук": the code reads it below, the model is not needed.
             res.flags.append("fast_answer")
             outcome = _LLMOutcome(ModelOutput(lead=LeadFields(), confidence=1.0), LLMResult(), 0, None, True)
@@ -1168,6 +1181,10 @@ class Engine(CardFields):
             passed_over = sum(1 for (d, body), (d2, answer) in zip(turns, turns[1:], strict=False)
                               if d == "out" and was_asked(body) and d2 == "in" and not self._gives_data(answer) and not self.rules.grievance(answer)
                               and not textutil.looks_like_question(answer) and not _WILL_ANSWER_RE.search(answer))
+            helped = self.rules.msg("help_choose", t.language) if asked == "product_category" else ""
+            if helped:  # "не знаю" to our help is one more refusal; "сарай" is an answer
+                passed_over += sum(1 for (d, body), (d2, answer) in zip(turns, turns[1:], strict=False)
+                                   if d == "out" and helped in (body or "") and d2 == "in" and self.rules.says_unknown(answer))
             asks = sum(1 for d, body in t.history if d == "out" and was_asked(body))
             # Without a product or a phone there is nothing to go on with, so one more try before the manager is called.
             patience = 3 if asked in ("product_category", "phone") and (len(text.split()) <= 4 or asked == "product_category") and not _REFUSES_TO_SAY_RE.search(text) else 2
@@ -1180,6 +1197,34 @@ class Engine(CardFields):
                              else f"{fields[asked]}, единицу уточнит менеджер" if asked == "quantity" and self.rules.unit_missing(fields)
                              else GAVE_UP)
         return False
+
+    def _just_asked(self, t: _Turn, name: str, fields: dict[str, Any]) -> bool:
+        last = next((body or "" for d, body in reversed(t.history) if d == "out"), "")
+        return self.rules.was_asked(name, t.language, fields, last)
+
+    def _nothing_named(self, t: _Turn, res: TurnResult, fields: dict[str, Any], text: str, fixed: str) -> str:
+        """The reply to a customer who has not named any material and says nothing about it: "не знаю", "да",
+        "посмотрю КП и напишу". "" when there is something to read in the message; then it goes the usual way."""
+        lang, words = t.language, len(text.split())
+        helped = self.rules.msg("help_choose", lang)
+        if (not helped or words > 6 or "?" in text or re.search(r"\d", text) or fields.get("product_details")
+                or self.rules.next_field_to_ask(fields) != "product_category" or self._gives_data(text) or self.rules.off_list(fixed)
+                or self.rules.quick_answer(fixed, lang, question=False) or self.rules.fact_answer(fixed, lang) or self.rules.grievance(text)):
+            return ""
+        question = self.rules.question("product_category", lang)
+        sent = [body or "" for d, body in t.history if d == "out"]
+        if self.rules.says_unknown(text) or self.rules.says_unknown(fixed):
+            res.flags.append("help_choose")
+            return f"{IN_OWN_WORDS.get(lang) or IN_OWN_WORDS['ru']} {question}" if any(helped in body for body in sent) else helped
+        if self.rules.msg("take_your_time", lang) and (_NOT_READY_RE.search(text) or self.rules.only_denies(text)):
+            res.flags.append("not_ready")
+            return self.rules.msg("take_your_time", lang)
+        if _FILLER_RE.fullmatch(text) or (self.rules.only_agrees(text) and not self.rules.is_thanks(text)):
+            res.flags.append("empty_answer")
+            lead_in = NOT_CLEAR.get(lang) or NOT_CLEAR["ru"]
+            reply = f"{lead_in} {question}"
+            return f"{lead_in} {self._ask(t, 'product_category', fields, lang)}" if reply in sent else reply
+        return ""
 
     def _not_about_goods(self, t: _Turn, text: str, lang: str) -> str:
         """Small talk, a joke, an offer of services: not the same sentence every time."""
