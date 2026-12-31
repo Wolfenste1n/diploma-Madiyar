@@ -20,7 +20,7 @@ _LATIN_SURE = re.compile(
 _LATIN_KAZAKH = re.compile(r"(?i)(?<![\w@.])(?:sal[ea]m\w*|kerek|[qk]ansha|bagas\w+|kelesi|apta\w*|bar\s*ma|beresiz\w*|jetki\w+|zhetki\w+|ma[gğ]an|emes|aidan|keiin|r[ae][qkh]+met|durys|j[ao][qk]\w*)(?!\w)")
 _LATIN_PRODUCTS = {"epp": "эпп", "ekp": "экп", "pvh": "пвх", "pvx": "пвх", "tehnoelast": "техноэласт", "technoelast": "техноэласт", "uniflex": "унифлекс", "bipol": "биполь",
                    "bipol'": "биполь", "roklait": "роклайт", "roklayt": "роклайт", "rocklight": "роклайт", "geotekstil": "геотекстиль", "geotekstil'": "геотекстиль", "penopleks": "пеноплекс"}
-_LATIN_SHORT = {"da", "net", "ia", "iya", "est", "est'", "bar", "ma", "na", "i", "po", "mne", "nam", "eto", "tak", "zhok"}
+_LATIN_SHORT = {"ne", "znayu", "znaiu", "znaju", "bez", "ponyatiya", "hz", "bilmeimin", "bilmeymin", "da", "net", "ia", "iya", "est", "est'", "bar", "ma", "na", "i", "po", "mne", "nam", "eto", "tak", "zhok"}
 _PAIRS = [("shch", "щ"), ("zh", "ж"), ("kh", "х"), ("ch", "ч"), ("sh", "ш"), ("ts", "ц"), ("yu", "ю"), ("ya", "я"), ("yo", "ё"), ("ye", "е"), ("ia", "ия")]
 _LETTERS = dict(zip("abcdefghijklmnopqrstuvwxz", ["а", "б", "к", "д", "е", "ф", "г", "х", "и", "ж", "к", "л", "м", "н", "о", "п", "қ", "р", "с", "т", "у", "в",
                                                   "в", "кс", "з"], strict=True))
